@@ -117,6 +117,7 @@ async function setView(view) {
       if (!map3d) {
         map3d = mod.createMap3D($('map3d'), { zoneColors: ZONE_COLORS, onNodeTap, onFriendTap: (ids) => openPlace(ids) });
         layers.forEach((l) => map3d.addLayer(l));
+        map3d.setCrowdVisible(state.mapMode !== 'friends');
       }
     } catch (err) {
       setMsg('3D nu merge pe acest dispozitiv, rămânem pe 2D.', 'error');
@@ -218,6 +219,12 @@ function drawMap() {
     svg.append(g);
   }
   updateLive2d();
+  // 🔦 lanterna activă: unde pulsatorii peste prieten (2D)
+  if (beacon) {
+    const f = state.members.find((m) => m.id === beacon.id);
+    const n = f && node(f.nodeId);
+    if (n) for (let i = 0; i < 3; i++) svg.append(el('circle', { cx: n.x, cy: n.y, r: 3, class: 'beacon2d', style: `stroke:${beacon.code[0]};animation-delay:${i * 0.5}s` }));
+  }
   for (const l of layers) {
     try { l.draw2d?.(svg, { state, node, el }); } catch (err) { console.warn('layer', l.id, err); }
   }
@@ -312,6 +319,132 @@ function openZone(id) {
   $('group-card').classList.remove('hidden');
   document.body.classList.add('card-open');
   map3d?.focusNode(id);
+}
+
+
+// ---------- 👯 Prieteni / 🌍 Toată lumea ----------
+const MODE_KEY = 'festivalos.mapmode.v1';
+function setMapMode(mode) {
+  state.mapMode = mode;
+  localStorage.setItem(MODE_KEY, mode);
+  document.body.classList.toggle('friends-only', mode === 'friends');
+  $('mode-friends').classList.toggle('active', mode === 'friends');
+  $('mode-all').classList.toggle('active', mode === 'all');
+  map3d?.setCrowdVisible(mode === 'all');
+}
+
+// ---------- 🔦 Lanterna gașcii: „Găsește-mă în mulțime” ----------
+// Amândoi țineți telefonul sus: ecranele clipesc în același cod de culori (unic pentru voi doi),
+// săgeata arată direcția, iar pe hartă apare un stâlp de lumină deasupra prietenului.
+const BEACON_COLORS = ['#ff4fa3', '#36e0ff', '#ffe14d', '#7cff6b', '#b46bff', '#ff8a3d'];
+let beacon = null;
+function beaconCode(a, b) {
+  let h = 7;
+  for (const ch of [a, b].sort().join('|')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const code = [];
+  for (let i = 0; i < 3; i++) {
+    let c = BEACON_COLORS[(h >>> (i * 4)) % BEACON_COLORS.length];
+    if (c === code[i - 1]) c = BEACON_COLORS[(BEACON_COLORS.indexOf(c) + 1) % BEACON_COLORS.length];
+    code.push(c);
+  }
+  return code;
+}
+function bearingTo(from, to) {
+  // nordul = sus pe hartă; unghi în grade, 0 = înainte/sus, în sensul acelor de ceas
+  return (Math.atan2(to.x - from.x, -(to.y - from.y)) * 180) / Math.PI;
+}
+let heading = null;
+function onOrient(e) {
+  const h = e.webkitCompassHeading ?? (e.absolute && e.alpha != null ? 360 - e.alpha : null);
+  if (h != null) {
+    heading = h;
+    drawBeaconArrow();
+  }
+}
+function drawBeaconArrow() {
+  if (!beacon) return;
+  const f = state.members.find((m) => m.id === beacon.id);
+  const a = node(me().nodeId), b = node(f.nodeId);
+  const here = a.id === b.id;
+  const rot = bearingTo(a, b) - (heading ?? 0);
+  $('bc-arrow').style.transform = `rotate(${rot}deg)`;
+  $('bc-arrow').style.visibility = here ? 'hidden' : 'visible';
+  if (here) $('bc-dist').textContent = 'Sunteți în același loc! Uită-te după culoarea asta 👀';
+}
+
+async function startBeacon(id) {
+  const f = state.members.find((m) => m.id === id);
+  if (!f || f.id === 'me') return;
+  closeFriend();
+  const code = beaconCode(me().id + me().name, f.id + f.name);
+  beacon = { id, code, step: 0 };
+  $('bc-avatar').textContent = f.avatar.emoji;
+  $('bc-avatar').style.background = f.color;
+  $('bc-name').textContent = f.name;
+  $('bc-code').replaceChildren(...code.map((c) => Object.assign(document.createElement('i'), { style: `background:${c}` })));
+  $('bc-hint').textContent = `Ține telefonul sus deasupra capului. ${f.name} vede pe ecranul ei/lui exact același cod de culori care clipește.`;
+  $('bc-dist').textContent = '…';
+  $('beacon').classList.remove('hidden');
+  // ecranul clipește în codul vostru: culoare, culoare, culoare, pauză
+  clearInterval(beacon.t);
+  beacon.t = setInterval(() => {
+    const seq = [...code, '#0b0a12'];
+    const c = seq[beacon.step++ % seq.length];
+    $('beacon').style.setProperty('--bc', c);
+    $('beacon-chip').style.setProperty('--bc', code[0]);
+  }, 320);
+  navigator.vibrate?.([200, 120, 200, 120, 400]);
+  try { beacon.lock = await navigator.wakeLock?.request('screen'); } catch { /* ecranul se poate stinge */ }
+  // busola telefonului (pe iPhone trebuie cerută permisiunea, la tap)
+  try { if (typeof DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch {}
+  window.addEventListener('deviceorientationabsolute', onOrient);
+  window.addEventListener('deviceorientation', onOrient);
+  map3d?.setBeacon({ nodeId: f.nodeId, color: code[0], meNodeId: me().nodeId, meColor: me().color });
+  drawMap();
+  drawBeaconArrow();
+  if (f.nodeId !== me().nodeId) {
+    const r = await api.plan(me().nodeId, f.nodeId).catch(() => null);
+    if (beacon?.id === id) {
+      $('bc-dist').textContent = r?.status === 'ok'
+        ? `~${Math.round(r.meters)} m · ~${Math.max(1, Math.round(r.meters / 70))} min pe jos${heading == null ? ' (direcția după hartă)' : ''}`
+        : 'Nu găsesc rută acum; urmărește lumina de pe hartă';
+    }
+  }
+  $('beacon-chip').textContent = `🔦 Lanterna activă · ${f.name}`;
+}
+function hideBeaconScreen() {
+  $('beacon').classList.add('hidden');
+  if (beacon) $('beacon-chip').classList.remove('hidden');
+}
+function stopBeacon(found = false) {
+  if (!beacon) return;
+  clearInterval(beacon.t);
+  beacon.lock?.release?.();
+  const f = state.members.find((m) => m.id === beacon.id);
+  beacon = null;
+  window.removeEventListener('deviceorientationabsolute', onOrient);
+  window.removeEventListener('deviceorientation', onOrient);
+  $('beacon').classList.add('hidden');
+  $('beacon-chip').classList.add('hidden');
+  map3d?.setBeacon(null);
+  drawMap();
+  if (found) {
+    showBanner(`🎉 Te-ai găsit cu ${f?.name ?? 'gașca'}!`);
+    navigator.vibrate?.([80, 60, 80, 60, 300]);
+    for (let i = 0; i < 26; i++) {
+      const e = document.createElement('div');
+      e.className = 'burst';
+      e.textContent = ['🎉', '✨', '💖', '🔦', '🎶'][i % 5];
+      e.style.left = '50%';
+      e.style.top = '45%';
+      const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 180;
+      e.style.setProperty('--dx', Math.cos(a) * d + 'px');
+      e.style.setProperty('--dy', Math.sin(a) * d + 'px');
+      e.style.setProperty('--r', (Math.random() * 720 - 360) + 'deg');
+      document.body.append(e);
+      setTimeout(() => e.remove(), 1500);
+    }
+  }
 }
 
 let lastLevels = -1, lastRebuild = 0;
@@ -455,6 +588,7 @@ function openFriend(id, here = null) {
   back.addEventListener('click', () => openPlace(here));
   if ((here ?? []).length > 1) $('fc-name').prepend(back);
   $('fc-go').classList.toggle('hidden', hidden || m.id === 'me');
+  $('fc-find').classList.toggle('hidden', hidden || m.id === 'me');
   $('group-card').classList.add('hidden');
   $('friend-card').classList.remove('hidden');
   document.body.classList.add('card-open');
@@ -786,6 +920,17 @@ async function main() {
     await routeToNode(go);
     map3d?.focusNode?.(go);
   }
+
+  // Prieteni / Toată lumea
+  setMapMode(localStorage.getItem(MODE_KEY) === 'friends' ? 'friends' : 'all');
+  $('mode-friends').addEventListener('click', () => setMapMode('friends'));
+  $('mode-all').addEventListener('click', () => setMapMode('all'));
+  // 🔦 lanterna gașcii
+  $('fc-find').addEventListener('click', () => cardFor && startBeacon(cardFor));
+  $('bc-stop').addEventListener('click', () => stopBeacon());
+  $('bc-found').addEventListener('click', () => stopBeacon(true));
+  $('bc-map').addEventListener('click', hideBeaconScreen);
+  $('beacon-chip').addEventListener('click', () => $('beacon').classList.remove('hidden'));
 
   // aglomerație live: trimit anonim unde sunt (la 10 s) și citesc harta mulțimii (la 3 s)
   $('share-anon').checked = shareAnon();

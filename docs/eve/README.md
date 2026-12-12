@@ -164,3 +164,8 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - Demo: simulator cu 1.600 de oameni virtuali (`crowd-sim.ts`), headliner-ul se mută între scene la 2 min. `CROWD_SIM=off` îl oprește, `CROWD_SIM_COUNT`, `CROWD_SIM_SPEED`; `POST /api/presence/sim { running, count, speed }`.
 - Eveniment nou `crowd.updated` (doar numere agregate) când o zonă își schimbă culoarea.
 - Pe hartă: buline gri (oameni) care se mișcă live, care sar la scene, căldură pe zone, „🔥 312” peste zonele pline, pastila „LIVE · 1.601”, chip-uri cu zonele pline sus (tap = card zonă).
+
+## Pas 7 — Prieteni / Toată lumea + 🔦 Lanterna gașcii
+- Comutator sus: „👯 Prieteni” (doar gașca, fără mulțime) / „🌍 Toată lumea” (bulinele gri, căldura, zonele pline). Se ține minte în localStorage.
+- 🔦 pe cardul unui prieten: ecranul clipește într-un cod de 3 culori unic pentru voi doi (ridici telefonul deasupra mulțimii), săgeată spre prieten (busola telefonului dacă există, altfel după hartă), distanță și minute, vibrație, ecranul nu se stinge (Wake Lock). Pe hartă apare un stâlp de lumină deasupra prietenului (3D) sau unde pulsatorii (2D). „Ne-am găsit!” = confetti.
+- Momentan lanterna e doar pe telefonul tău. Sincronizarea cu telefonul prietenului se poate face prin WS-ul Anei (eveniment crew.beacon).

@@ -24,7 +24,12 @@
         <button class="me-btn" id="btn-profile" aria-label="Profilul meu"></button>
       </div>
     </header>
+    <div class="mode-toggle" role="group" aria-label="Ce vezi pe hartă">
+      <button data-mode="friends" id="mode-friends">👯 Prieteni</button>
+      <button data-mode="all" id="mode-all" class="active">🌍 Toată lumea</button>
+    </div>
     <div class="hot-chips" id="hot-chips" aria-label="Unde e lume acum"></div>
+    <button class="beacon-chip hidden" id="beacon-chip"></button>
     <div class="banner hidden" id="banner" role="status"></div>
 
     <div class="fab-col">
@@ -53,6 +58,7 @@
       </div>
       <div class="fc-actions">
         <button class="btn small primary" id="fc-go">Du-mă</button>
+        <button class="btn small find" id="fc-find" title="Găsește-mă în mulțime">🔦</button>
         <button class="btn small" id="fc-edit">✏️</button>
         <button class="btn small ghost" id="fc-close" aria-label="Închide">✕</button>
       </div>
@@ -106,6 +112,23 @@
       </ul>
     </div>
   </section>
+
+  <!-- 🔦 Lanterna gașcii: ecranul clipește în culorile voastre, ca să vă găsiți în mulțime -->
+  <div class="beacon hidden" id="beacon" role="dialog" aria-label="Găsește-mă în mulțime">
+    <div class="bc-top"><span class="bc-tag">🔦 LANTERNA GAȘCII</span><button class="bc-x" id="bc-stop" aria-label="Oprește">✕</button></div>
+    <div class="bc-center">
+      <div class="bc-avatar" id="bc-avatar"></div>
+      <div class="bc-name" id="bc-name"></div>
+      <div class="bc-code" id="bc-code" title="Codul vostru de culori"></div>
+      <svg class="bc-arrow" id="bc-arrow" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6 L82 78 L50 62 L18 78 Z" /></svg>
+      <div class="bc-dist" id="bc-dist"></div>
+    </div>
+    <p class="bc-hint" id="bc-hint"></p>
+    <div class="bc-actions">
+      <button class="btn" id="bc-map">🗺️ Vezi pe hartă</button>
+      <button class="btn primary" id="bc-found">🎉 Ne-am găsit!</button>
+    </div>
+  </div>
 
   <a class="sos-fab" href="./sos.html" aria-label="Cere ajutor (SOS)">SOS</a>
   <a class="lu-fab" href="./lineup.html" aria-label="Lineup și favorite">🎵 Lineup</a>

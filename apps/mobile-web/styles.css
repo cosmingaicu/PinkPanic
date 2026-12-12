@@ -200,7 +200,7 @@ h2 { font-size: 16px; margin: 12px 2px 4px; }
 .live-pill i { width: 8px; height: 8px; border-radius: 50%; background: #ff3b5c; box-shadow: 0 0 0 0 #ff3b5c88; animation: live-pulse 1.6s infinite; }
 .live-pill b { font-variant-numeric: tabular-nums; }
 @keyframes live-pulse { 0% { box-shadow: 0 0 0 0 #ff3b5c88; } 70% { box-shadow: 0 0 0 8px #ff3b5c00; } 100% { box-shadow: 0 0 0 0 #ff3b5c00; } }
-.hot-chips { position: absolute; top: calc(58px + env(safe-area-inset-top)); left: 12px; right: 74px; z-index: 6; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+.hot-chips { position: absolute; top: calc(104px + env(safe-area-inset-top)); left: 12px; right: 74px; z-index: 6; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
 .hot-chips::-webkit-scrollbar { display: none; }
 .hot-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 12px; font-weight: 700; color: #fff; background: #15112ae6; border: 1px solid #ffffff22; border-radius: 999px; padding: 6px 10px; cursor: pointer; }
 .hot-chip i { width: 8px; height: 8px; border-radius: 50%; background: #3ddc97; }
@@ -218,3 +218,34 @@ h2 { font-size: 16px; margin: 12px 2px 4px; }
 .lp-share input { accent-color: #ff4fa3; width: 18px; height: 18px; }
 /* panoul ridicat acoperă harta: butoanele plutitoare se ascund până îl cobori */
 .snap:has(.bottom-sheet.open) .sos-fab, .snap:has(.bottom-sheet.open) .lu-fab { display: none; }
+
+/* ---------- Prieteni / Toată lumea ---------- */
+.mode-toggle { position: absolute; top: calc(60px + env(safe-area-inset-top)); left: 12px; z-index: 6; display: inline-flex; background: #0f0b1acc; backdrop-filter: blur(8px); border: 1px solid #ffffff1f; border-radius: 999px; padding: 3px; }
+.mode-toggle button { font: inherit; font-size: 13px; font-weight: 700; color: #cfc9e6; background: none; border: 0; border-radius: 999px; padding: 7px 12px; cursor: pointer; }
+.mode-toggle button.active { background: #ff4fa3; color: #fff; box-shadow: 0 2px 12px #ff4fa366; }
+body.friends-only .hot-chips, body.friends-only .live-pill { display: none; }
+body.friends-only .live-dots { display: none; }
+
+/* ---------- 🔦 Lanterna gașcii ---------- */
+.fc-actions .find { font-size: 16px; }
+.beacon { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; justify-content: space-between; padding: calc(16px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom)); background: var(--bc, #ff4fa3); transition: background .12s linear; color: #fff; text-shadow: 0 2px 10px #0008; }
+.bc-top { display: flex; justify-content: space-between; align-items: center; }
+.bc-tag { font-weight: 900; letter-spacing: 2px; font-size: 13px; background: #0006; padding: 6px 12px; border-radius: 999px; }
+.bc-x { width: 42px; height: 42px; border-radius: 50%; border: 0; background: #0006; color: #fff; font-size: 18px; cursor: pointer; }
+.bc-center { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.bc-avatar { width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center; font-size: 66px; border: 6px solid #fff; box-shadow: 0 0 0 10px #ffffff33, 0 0 60px #fff8; animation: bc-pulse 1s infinite; }
+@keyframes bc-pulse { 50% { transform: scale(1.07); box-shadow: 0 0 0 22px #ffffff22, 0 0 90px #fff; } }
+.bc-name { font-size: 30px; font-weight: 900; }
+.bc-code { display: flex; gap: 8px; }
+.bc-code i { width: 26px; height: 26px; border-radius: 50%; border: 3px solid #fff; }
+.bc-arrow { width: 120px; height: 120px; fill: #fff; filter: drop-shadow(0 4px 14px #0008); transition: transform .3s ease-out; margin-top: 10px; }
+.bc-dist { font-size: 22px; font-weight: 800; text-align: center; }
+.bc-hint { text-align: center; font-size: 15px; font-weight: 600; background: #0005; border-radius: 14px; padding: 10px 12px; margin: 0; }
+.bc-actions { display: flex; gap: 10px; }
+.bc-actions .btn { flex: 1; min-height: 50px; font-size: 16px; }
+.beacon-chip { position: absolute; top: calc(146px + env(safe-area-inset-top)); left: 12px; z-index: 7; font: inherit; font-size: 13px; font-weight: 800; color: #fff; border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer; background: var(--bc, #ff4fa3); box-shadow: 0 0 18px var(--bc, #ff4fa3); animation: bc-chip 1s infinite; }
+@keyframes bc-chip { 50% { filter: brightness(1.35); } }
+.burst { position: fixed; z-index: 300; font-size: 30px; pointer-events: none; animation: burst 1.4s ease-out forwards; }
+@keyframes burst { to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; } }
+.beacon2d { fill: none; stroke-width: .7; transform-box: fill-box; transform-origin: center; animation: beacon2d 1.5s ease-out infinite; pointer-events: none; }
+@keyframes beacon2d { from { transform: scale(.4); opacity: 1; } to { transform: scale(4); opacity: 0; } }

@@ -1124,6 +1124,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
       const pill = label('', 'heat-pill');
       pill.position.copy(P(n)).setY(3.2);
       pill.visible = false;
+      mesh.visible = crowdVisible;
       scene.add(mesh, pill);
       h = { mesh, pill, op: 0, sc: 10, opT: 0, scT: 10 };
       heatPool.set(n.id, h);
@@ -1189,15 +1190,91 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
       h.opT = c.count < 8 ? 0 : 0.15 + f * 0.5;
       h.scT = 12 + f * 26;
       h.mesh.material.color.setHex(LIVE_HEAT[c.level]);
-      h.pill.visible = c.level === 'high';
+      h.pill.visible = crowdVisible && c.level === 'high';
       if (h.pill.visible) h.pill.element.textContent = `🔥 ${c.count}${c.trend >= 15 ? ' ↑' : ''}`;
     }
   }
+
+  // ---------- modul „doar prieteni”: ascunde mulțimea ----------
+  let crowdVisible = true;
+  function setCrowdVisible(v) {
+    crowdVisible = v;
+    crowdBodies.visible = crowdHeads.visible = v;
+    for (const h of heatPool.values()) {
+      h.mesh.visible = v;
+      if (!v) h.pill.visible = false;
+    }
+  }
+
+  // ---------- 🔦 „Găsește-mă în mulțime”: stâlp de lumină deasupra prietenului ----------
+  let beamTex = null;
+  function beamTexture() {
+    if (beamTex) return beamTex;
+    const c = document.createElement('canvas');
+    c.width = 4; c.height = 128;
+    const g = c.getContext('2d');
+    const grd = g.createLinearGradient(0, 128, 0, 0);
+    grd.addColorStop(0, 'rgba(255,255,255,1)');
+    grd.addColorStop(0.25, 'rgba(255,255,255,.55)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 4, 128);
+    beamTex = new THREE.CanvasTexture(c);
+    return beamTex;
+  }
+  const beaconGroup = new THREE.Group();
+  scene.add(beaconGroup);
+  let beaconAnim = null;
+  function makeBeam(pos, color, height, radius) {
+    const g = new THREE.Group();
+    const m = (op) => new THREE.MeshBasicMaterial({ map: beamTexture(), color, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+    const outer = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.8, radius * 2.4, height, 24, 1, true), m(0.35));
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.5, radius * 0.7, height, 16, 1, true), m(0.9));
+    outer.position.y = core.position.y = height / 2;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1, 1.35, 48), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.3;
+    g.add(outer, core, ring);
+    g.position.copy(pos);
+    g.userData = { outer, core, ring };
+    return g;
+  }
+  function setBeacon(b) {
+    clear(beaconGroup);
+    beaconAnim = null;
+    if (!b || !lastMap) return;
+    const byId = Object.fromEntries(lastMap.nodes.map((n) => [n.id, n]));
+    const friend = byId[b.nodeId], mine = byId[b.meNodeId];
+    if (!friend) return;
+    const fb = makeBeam(P(friend), new THREE.Color(b.color), 140, 1.6);
+    beaconGroup.add(fb);
+    const mb = mine && b.meNodeId !== b.nodeId ? makeBeam(P(mine), new THREE.Color(b.meColor ?? '#ff4fa3'), 70, 0.9) : null;
+    if (mb) beaconGroup.add(mb);
+    beaconAnim = (t) => {
+      for (const g of [fb, mb]) {
+        if (!g) continue;
+        const { outer, core, ring } = g.userData;
+        const pulse = (Math.sin(t * 6) + 1) / 2; // clipește ca lanterna de pe telefon
+        core.material.opacity = 0.55 + pulse * 0.45;
+        outer.material.opacity = 0.18 + pulse * 0.25;
+        const k = (t * 0.8) % 1; // unde care pornesc din bază
+        ring.scale.setScalar(2 + k * 14);
+        ring.material.opacity = 0.9 * (1 - k);
+      }
+    };
+    // camera încadrează amândoi stâlpii
+    const mid = mine ? P(friend).add(P(mine)).multiplyScalar(0.5) : P(friend);
+    const span = mine ? P(friend).distanceTo(P(mine)) : 0;
+    flyTo(mid, Math.max(90, span * 1.6));
+  }
+  ambient.push((t) => beaconAnim?.(t));
 
   return {
     update,
     addLayer,
     setLive,
+    setCrowdVisible,
+    setBeacon,
     focusNode(nodeId) {
       const n = lastMap?.nodes.find((x) => x.id === nodeId);
       if (n) flyTo(P(n), 75);
