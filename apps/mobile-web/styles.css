@@ -487,6 +487,8 @@ body:not(.vibe-mode) .vibe2d { display: none; }
 .gps-chip.offline { border-color: #ffb547; background: #2a1f08e6; color: #ffe2a8; }
 .gps-chip span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gps-chip button { flex: none; }
+.gps-chip #gps-mode[aria-pressed="true"] { background: #3aa0ff; border-color: #fff; }
+@media (max-width: 600px) { .gps-chip { flex-wrap: wrap; } .gps-chip span { flex-basis: 100%; } }
 .gps-chip button { font: inherit; font-size: 11px; font-weight: 800; color: #fff; background: #ffffff1a; border: 1px solid #ffffff2a; border-radius: 999px; padding: 5px 9px; cursor: pointer; }
 #gps2d .gps-dot { fill: #3aa0ff; stroke: #fff; stroke-width: .6; }
 #gps2d .gps-acc { fill: #3aa0ff22; stroke: #3aa0ff66; stroke-width: .2; }

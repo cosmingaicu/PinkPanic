@@ -1,12 +1,12 @@
 // Service worker FestivalOS (EVE-08 offline cache).
 // Strategie: întâi rețeaua (ca să vezi mereu codul/datele noi), iar dacă pică
 // Wi-Fi-ul sau serverul -> ultima versiune salvată. POST-urile (SOS, publish) nu se cache-uiesc.
-const CACHE = 'festivalos-v3';
+const CACHE = 'festivalos-v4';
 const SHELL = [
   './', './index.html', './styles.css', './app.js', './api.js', './realtime.js', './map3d.js',
   './sos.html', './sos.js', './sos-client.js', './sos.css', './responders-layer.js',
   './lineup.html', './lineup.js', './lineup-core.js', './lineup.css', './offline.js',
-  './vibe.js', './gps-core.js', './offline-route.js', './avatar.js', './wrapped.js', './wrapped-core.js', './advisories.js',
+  './vibe.js', './gps-core.js', './offline-route.js', './pdr-core.js', './avatar.js', './wrapped.js', './wrapped-core.js', './advisories.js',
   '/api/map', '/api/lineup', '/api/routes/version',
 ];
 

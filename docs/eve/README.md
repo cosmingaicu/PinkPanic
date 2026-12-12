@@ -218,3 +218,8 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - Punctul albastru (2D + 3D, cu inel pulsatoriu și precizia ±m) se lipește de alei; locul cel mai apropiat devine „unde sunt” → rutele, punctul de întâlnire și „Aproape” pornesc de unde ești de fapt. Ping-ul anonim de prezență folosește poziția GPS.
 - Fără internet: GPS-ul merge (nu are nevoie de net), harta e salvată de service worker (cache v2 cu toate fișierele), chip-ul arată „📴 Offline”, iar poziția se trimite automat când revine semnalul.
 - Logica: `gps-core.js` (GPS → hartă, lipire de alei, netezire) + teste.
+
+## Pas 13 — 📴 Mod Fără Semnal: rute pe telefon + 👣 pași și busolă
+- **Rute fără net**: `offline-route.js` = același Dijkstra și același punct de întâlnire ca serverul (testat că dă aceleași rute), rulat pe ultima hartă salvată (localStorage + service worker). `api.js` trece singur pe varianta locală când nu e rețea; mesajul arată „📴 calculat pe telefon, fără net”.
+- **Fără GPS** (mulțime, cort, sală): `pdr-core.js` numără pașii din accelerometru (vârfuri, min. 280 ms între pași) și ia direcția din busolă (iPhone `webkitCompassHeading`, Android `deviceorientationabsolute`); fiecare pas mută punctul 0,7 m × scara, lipit de alei.
+- Chip-ul 📍: **📍 auto** = GPS când are precizie ≤30 m și e proaspăt, altfel pași; **👣 doar pași** = forțat (perfect pentru demo în sală). 🎯 Calibrează pune punctul unde atingi.
