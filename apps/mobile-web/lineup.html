@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f0b1a" />
+  <title>FestivalOS · Lineup</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./lineup.css" />
+</head>
+<body class="lu-page">
+  <header class="top">
+    <a class="lu-back" href="./" aria-label="Înapoi la hartă">← Hartă</a>
+    <div class="brand">FestivalOS <span>Lineup</span></div>
+    <span class="lu-clock" id="clock">--:--</span>
+  </header>
+
+  <div class="lu-toast hidden" id="toast" role="status"></div>
+
+  <main>
+    <section>
+      <h2 class="lu-h2"><span class="lu-live-dot"></span>Acum live</h2>
+      <div class="lu-now" id="now"></div>
+    </section>
+
+    <section class="lu-clash hidden" id="clash"></section>
+
+    <section>
+      <div class="lu-bar">
+        <h2 class="lu-h2">Program</h2>
+        <div class="lu-seg" role="group" aria-label="Filtru">
+          <button class="active" id="f-all" aria-pressed="true">Toate</button>
+          <button id="f-fav" aria-pressed="false">★ Favorite <b id="fav-count">0</b></button>
+        </div>
+      </div>
+      <div class="lu-timeline" id="timeline" aria-label="Program pe scene"></div>
+      <p class="lu-note">Artiști fictivi pentru demo. Atinge un set pentru detalii, ★ ca să-l salvezi. Te anunțăm cu 15 minute înainte.</p>
+    </section>
+
+    <section>
+      <h2 class="lu-h2">Favoritele mele</h2>
+      <ol class="lu-favs" id="favs"></ol>
+    </section>
+  </main>
+
+  <div class="lu-sheet hidden" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-artist">
+    <div class="lu-sheet-card">
+      <div class="lu-grip"></div>
+      <div class="lu-sh-stage" id="sh-stage"></div>
+      <h3 id="sh-artist"></h3>
+      <p class="lu-sh-meta" id="sh-meta"></p>
+      <p class="lu-sh-walk" id="sh-walk"></p>
+      <div class="row">
+        <button class="btn" id="sh-fav">☆ Salvează</button>
+        <a class="btn primary" id="sh-go" href="./">Du-mă acolo</a>
+      </div>
+      <button class="lu-close" id="sh-close">Închide</button>
+    </div>
+  </div>
+
+  <script type="module" src="./lineup.js"></script>
+  <script type="module" src="./offline.js"></script>
+  <script type="module" src="./advisories.js"></script>
+</body>
+</html>

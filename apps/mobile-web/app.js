@@ -1,0 +1,1248 @@
+import { api } from './api.js';
+import { subscribeRoutes } from './realtime.js';
+import { defaultAvatar, loadSaved, saveAvatars, ACCENTS, HAIR_COLORS, EMOJIS, HAIR, OUTFITS } from './avatar.js';
+
+const SVG = 'http://www.w3.org/2000/svg';
+const $ = (id) => document.getElementById(id);
+
+const ZONE_COLORS = {
+  entrance: '#6ec6ff', stage: '#ff4fa3', food: '#ffb547', medical: '#3ddc97', info: '#b388ff',
+  wc: '#8d99ae', merch: '#f72585', bar: '#ff9e00', chill: '#4cc9f0',
+  beach: '#e8d3a0', tent: '#7a5cff', camping: '#7f9a6a', parking: '#8a8d96', transport: '#c9a64a', ticket: '#d8b4a0',
+  exit: '#2bff88', art: '#d0c8e8', ride: '#ff9ec9', vip: '#c9a64a', water: '#4f86b8', charging: '#3ddc97', lockers: '#6c6878',
+};
+const CROWD_COLORS = { low: '#3ddc97', medium: '#ffb547', high: '#ff6b3b' };
+const CROWD_LABEL = { low: 'liber', medium: 'mediu', high: 'aglomerat' };
+const STATUS_LABEL = {
+  sharing_on: 'Partajează',
+  sharing_off: 'Locație ascunsă',
+  stale: 'Poziție veche',
+  offline: 'Offline',
+};
+const STATUS_ORDER = ['sharing_on', 'sharing_off', 'stale', 'offline'];
+
+// Crew sintetic de 20 pentru demo (fără date reale de locație).
+function makeCrew() {
+  const names = ['Eu', 'Ioana', 'Radu', 'Mara', 'Tudor', 'Sara', 'Andrei', 'Bianca', 'Vlad', 'Irina',
+    'Matei', 'Delia', 'Luca', 'Ilinca', 'Sebi', 'Carla', 'Paul', 'Alexia', 'Dragoș', 'Teo'];
+  const spots = ['gate', 'stage-main', 'j-north', 'food', 'stage-second', 'bar', 'stage-main', 'merch', 'chill',
+    'info', 'stage-main', 'food', 'j-west', 'stage-second', 'bar', 'j-east', 'gate', 'chill', 'stage-main', 'food'];
+  const saved = loadSaved();
+  return names.map((name, i) => {
+    const id = i === 0 ? 'me' : name.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '');
+    return {
+      id,
+      avatar: { ...defaultAvatar(name, i), ...(saved[id] ?? {}) },
+      // name/color vin din avatar (editabile din profil)
+      get name() { return this.avatar.nickname; },
+      get color() { return this.avatar.accentColor; },
+      // câteva stări diferite ca să se vadă consimțământul (T4) în demo
+      status: name === 'Teo' ? 'sharing_off' : name === 'Paul' ? 'stale' : name === 'Dragoș' ? 'offline' : 'sharing_on',
+      nodeId: spots[i],
+      // date sintetice pentru card (ca la Snap Map)
+      seenMin: name === 'Paul' ? 18 : name === 'Dragoș' ? 42 : i === 0 ? 0 : (i * 3) % 7,
+      battery: i === 0 ? 81 : 15 + ((i * 37) % 84),
+    };
+  });
+}
+
+const state = {
+  map: null,
+  members: makeCrew(),
+  showCrowd: false,
+  showAllCrew: false,
+  meetAt: null, // varianta aleasă manual
+  view: '2d', // '2d' | '3d'
+  selected: null,
+  mode: null, // 'meet' | 'route' | null
+  result: null,
+};
+
+const node = (id) => state.map.nodes.find((n) => n.id === id);
+const me = () => state.members.find((m) => m.id === 'me');
+
+function el(tag, attrs = {}, text) {
+  const e = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function setMsg(text, kind = '') {
+  const m = $('msg');
+  m.textContent = text;
+  m.className = 'msg ' + kind;
+}
+
+function showBanner(text) {
+  const b = $('banner');
+  b.textContent = text;
+  b.classList.remove('hidden');
+  clearTimeout(showBanner.t);
+  showBanner.t = setTimeout(() => b.classList.add('hidden'), 6000);
+}
+
+// ---------- desen hartă ----------
+function zoneOf(nodeId) {
+  return state.map.zones.find((z) => z.nodeId === nodeId);
+}
+
+let map3d = null;
+
+// ---------- straturi extra pe hartă (ex. echipe de salvare, din alt modul) ----------
+// window.FestivalMap.registerLayer({
+//   id: 'rescue',
+//   draw2d(svg, { state, node, el }) { ... },          // apelat după fiecare redesenare 2D
+//   init3d({ THREE, scene, P, animate }) { ... },      // o dată, când pornește 3D
+//   update3d(state) { ... },                           // după fiecare actualizare 3D
+// });
+const layers = [];
+window.FestivalMap = {
+  registerLayer(layer) {
+    if (layers.some((l) => l.id === layer.id)) return;
+    layers.push(layer);
+    map3d?.addLayer(layer);
+    if (state.map) drawMap();
+  },
+  get state() { return state; },
+  node: (id) => node(id),
+  refresh: () => refresh(),
+};
+
+async function setView(view) {
+  if (view === '3d') {
+    try {
+      const mod = await import('./map3d.js');
+      if (!mod.webglAvailable()) throw new Error('WebGL indisponibil');
+      if (!map3d) {
+        map3d = mod.createMap3D($('map3d'), { zoneColors: ZONE_COLORS, onNodeTap, onFriendTap: (ids) => openPlace(ids) });
+        layers.forEach((l) => map3d.addLayer(l));
+        map3d.setCrowdVisible(state.mapMode !== 'friends');
+      }
+    } catch (err) {
+      setMsg('3D nu merge pe acest dispozitiv, rămânem pe 2D.', 'error');
+      console.warn(err);
+      view = '2d';
+    }
+  }
+  state.view = view;
+  const is3d = view === '3d';
+  $('map3d').classList.toggle('hidden', !is3d);
+  $('map').classList.toggle('hidden', is3d);
+  $('btn-3d').classList.toggle('active', is3d);
+  $('btn-2d').classList.toggle('active', !is3d);
+  $('btn-3d').setAttribute('aria-pressed', String(is3d));
+  $('btn-2d').setAttribute('aria-pressed', String(!is3d));
+  if (is3d) { map3d.start(); map3d.update(state); } else map3d?.stop();
+}
+
+function drawMap() {
+  if (state.view === '3d' && map3d) map3d.update(state);
+  const svg = $('map');
+  svg.replaceChildren();
+  // suprafețe decorative (lacul) sub tot restul
+  for (const a of state.map.areas ?? []) {
+    svg.append(el('ellipse', { cx: a.cx, cy: a.cy, rx: a.rx, ry: a.ry, class: 'area-' + a.type }));
+    svg.append(el('text', { x: a.cx - 2, y: a.cy + 3, 'text-anchor': 'middle', class: 'area-label' }, a.label));
+  }
+  const { nodes, edges } = state.map;
+
+  // muchii (cele închise roșu punctat)
+  for (const e of edges) {
+    const a = node(e.from), b = node(e.to);
+    const crowd = state.showCrowd && !e.closed ? ` crowd-${e.crowdLevel}` : '';
+    svg.append(el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: 'edge' + (e.closed ? ' closed' : '') + crowd }));
+  }
+
+  // halouri de aglomerație pe locații
+  if (state.showCrowd) {
+    for (const n of nodes) {
+      if (n.kind !== 'location' || n.crowdLevel === 'low') continue;
+      const r = n.crowdLevel === 'high' ? 9 : 6.5;
+      svg.append(el('circle', { cx: n.x, cy: n.y, r, fill: CROWD_COLORS[n.crowdLevel], class: 'halo ' + n.crowdLevel }));
+    }
+  }
+
+  // rute (sub noduri, peste muchii)
+  if (state.result) {
+    for (const r of state.result.routes) {
+      if (!r.found) continue;
+      const color = state.members.find((m) => m.id === r.memberId)?.color ?? '#fff';
+      const pts = r.nodes.map((id) => `${node(id).x},${node(id).y}`).join(' ');
+      svg.append(el('polyline', { points: pts, class: 'route-casing' }));
+      svg.append(el('polyline', { points: pts, class: 'route', stroke: color, 'stroke-width': r.memberId === 'me' ? 2.2 : 1.1 }));
+    }
+  }
+
+  // noduri
+  for (const n of nodes) {
+    if (n.kind === 'junction') {
+      svg.append(el('circle', { cx: n.x, cy: n.y, r: 1.2, class: 'node-junction' }));
+    } else {
+      const z = zoneOf(n.id);
+      svg.append(el('circle', { cx: n.x, cy: n.y, r: 2, class: 'node-location', fill: ZONE_COLORS[z?.type] ?? '#ccc' }));
+      const below = n.y < 15;
+      svg.append(el('text', { x: n.x, y: below ? n.y + 4.6 : n.y - 3, 'text-anchor': 'middle', class: 'node-label' }, n.label));
+    }
+    // zonă mare de atingere (pentru mutarea membrilor)
+    const tap = el('circle', { cx: n.x, cy: n.y, r: 3.5, class: 'tap' });
+    tap.addEventListener('click', () => onNodeTap(n.id));
+    svg.append(tap);
+  }
+
+  // punctul de întâlnire
+  const mp = state.result?.meetingPoint;
+  if (mp) {
+    const n = node(mp.nodeId);
+    svg.append(el('circle', { cx: n.x, cy: n.y, r: 3.2, class: 'meet', 'pointer-events': 'none' }));
+    svg.append(el('text', { x: n.x, y: n.y + 1.3, 'text-anchor': 'middle', class: 'member-label', fill: '#ff4fa3', style: 'fill:#ff4fa3' }, '★'));
+  }
+
+  // membri: doar sharing_on (și stale, marcat ca vechi). sharing_off/offline NU apar (T4).
+  // prietenii: bule cu avatar, grupate pe loc („+N”), ca pe Snap Map
+  const visible = state.members.filter((m) => m.status === 'sharing_on' || m.status === 'stale');
+  const groups = {};
+  for (const m of visible) (groups[m.nodeId] ??= []).push(m);
+  for (const [nodeId, ms] of Object.entries(groups)) {
+    const n = node(nodeId);
+    ms.sort((a, b) => (a.id === 'me' ? -1 : b.id === 'me' ? 1 : 0));
+    const lead = ms.find((m) => m.id === state.selected) ?? ms[0];
+    const cx = n.x + 3.2, cy = n.y - 3.2;
+    const g = el('g', { class: 'bubble2d' + (lead.status === 'stale' ? ' stale' : ''), transform: `translate(${cx} ${cy})` });
+    g.append(el('circle', { r: 2.6, fill: lead.color, stroke: lead.id === 'me' ? '#ff4fa3' : '#fff', 'stroke-width': 0.55 }));
+    g.append(el('text', { y: 0.95, 'text-anchor': 'middle', class: 'member-emoji big' }, lead.avatar.emoji || lead.name[0]));
+    if (ms.length > 1) {
+      g.append(el('circle', { cx: 2.2, cy: 1.9, r: 1.25, fill: '#15112a', stroke: '#fff', 'stroke-width': 0.25 }));
+      g.append(el('text', { x: 2.2, y: 2.45, 'text-anchor': 'middle', class: 'bubble-count' }, '+' + (ms.length - 1)));
+    }
+    g.addEventListener('click', (ev) => { ev.stopPropagation(); openPlace(ms.map((m) => m.id)); });
+    svg.append(g);
+  }
+  updateLive2d();
+  updateEvac2d();
+  // 🔦 lanterna activă: unde pulsatorii peste prieten (2D)
+  if (beacon) {
+    const f = state.members.find((m) => m.id === beacon.id);
+    const n = f && node(f.nodeId);
+    if (n) for (let i = 0; i < 3; i++) svg.append(el('circle', { cx: n.x, cy: n.y, r: 3, class: 'beacon2d', style: `stroke:${beacon.code[0]};animation-delay:${i * 0.5}s` }));
+  }
+  for (const l of layers) {
+    try { l.draw2d?.(svg, { state, node, el }); } catch (err) { console.warn('layer', l.id, err); }
+  }
+}
+
+// ---------- mulțimea LIVE (toți participanții, anonim) ----------
+// un singur <path> cu mii de cercuri mici gri: rapid chiar și pe telefoane slabe
+function updateLive2d() {
+  const svg = $('map');
+  svg.querySelector('.live-dots')?.remove();
+  const d = state.live?.dots;
+  if (!d?.length) return;
+  const r = 0.42;
+  let path = '';
+  for (let i = 0; i < d.length; i += 2) path += `M${d[i] - r} ${d[i + 1]}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+  const p = el('path', { d: path, class: 'live-dots' });
+  svg.insertBefore(p, svg.querySelector('.bubble2d'));
+}
+
+const DEVICE_KEY = 'festivalos.device.v1';
+const SHARE_KEY = 'festivalos.presence.v1';
+function deviceId() {
+  let id = localStorage.getItem(DEVICE_KEY);
+  if (!id) {
+    id = 'dev-' + [...crypto.getRandomValues(new Uint8Array(10))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem(DEVICE_KEY, id);
+  }
+  return id;
+}
+const shareAnon = () => localStorage.getItem(SHARE_KEY) !== 'off';
+
+async function sendPresence() {
+  if (!shareAnon() || me().status !== 'sharing_on' && me().status !== 'stale') return;
+  const n = node(me().nodeId);
+  if (!n) return;
+  // poziția mea (pe telefonul real ar veni din GPS); serverul o păstrează doar 90 s
+  await api.presence(deviceId(), n.x + (Math.random() - 0.5) * 2, n.y + (Math.random() - 0.5) * 2).catch(() => {});
+}
+
+const CROWD_WORD = { low: 'liber', medium: 'se umple', high: 'plin' };
+function drawLivePanel() {
+  const h = state.live;
+  $('live-pill').classList.toggle('hidden', !h || !h.total);
+  if (!h || !h.total) return;
+  $('live-total').textContent = h.total.toLocaleString('ro-RO');
+  // chip-uri „trending” sus pe hartă: unde e plin acum și unde vine lumea
+  const nodesById = Object.fromEntries(h.nodes.map((n) => [n.id, n]));
+  const rising = h.nodes
+    .filter((n) => node(n.id)?.kind === 'location' && n.trend >= 20 && !h.hot.some((x) => x.id === n.id))
+    .sort((a, b) => b.trend - a.trend)
+    .slice(0, 1);
+  const chips = [...h.hot.slice(0, 3), ...rising.map((n) => ({ ...n, label: node(n.id).label }))];
+  $('hot-chips').replaceChildren(
+    ...chips.map((c) => {
+      const n = nodesById[c.id] ?? c;
+      const b = document.createElement('button');
+      b.className = 'hot-chip lvl-' + n.level;
+      const arrow = n.trend >= 15 ? `<em>↑ ${n.trend}</em>` : n.trend <= -15 ? `<em class="down">↓ ${-n.trend}</em>` : '';
+      b.innerHTML = `<i></i>${c.label.replace(' · Pink', '')} <b>${n.count}</b>${arrow}`;
+      b.title = `${c.label}: ${n.count} oameni, ${CROWD_WORD[n.level]}`;
+      b.addEventListener('click', () => openZone(c.id));
+      return b;
+    }),
+  );
+  $('lp-sub').textContent = `${h.real} telefon(oane) reale${h.simulated ? ` + ${h.simulated.toLocaleString('ro-RO')} simulate (demo)` : ''}`;
+}
+
+// card pentru o zonă: câtă lume e, cum evoluează, „Du-mă” / ocolește
+function openZone(id) {
+  const c = state.live?.nodes.find((n) => n.id === id);
+  const n = node(id);
+  if (!c || !n) return;
+  const friends = state.members.filter((m) => m.nodeId === id && (m.status === 'sharing_on' || m.status === 'stale'));
+  $('gc-title').textContent = `🔥 ${n.label}`;
+  const trend = c.trend >= 15 ? ` · vin oameni (+${c.trend} în 2 min)` : c.trend <= -15 ? ` · se golește (${c.trend})` : '';
+  $('gc-meta').textContent = `${c.count} oameni acum · ${CROWD_WORD[c.level]}${trend}`;
+  $('gc-go').classList.toggle('hidden', id === me().nodeId);
+  $('gc-go').onclick = () => { closeFriend(); routeToNode(id); };
+  $('gc-list').replaceChildren(
+    ...(friends.length
+      ? friends.map((m) => {
+          const b = document.createElement('button');
+          b.className = 'gc-row';
+          b.innerHTML = `<span class="bub" style="background:${m.color}">${m.avatar.emoji}<i style="background:${STATUS_DOT[m.status]}"></i></span>
+            <b>${m.id === 'me' ? `${m.name} (tu)` : m.name}</b><small>${ago(m)}</small><span class="chev">›</span>`;
+          b.addEventListener('click', () => openFriend(m.id, hereWith(m)));
+          return b;
+        })
+      : [Object.assign(document.createElement('p'), { className: 'fc-meta', textContent: 'Niciun prieten aici. Rutele te ocolesc automat dacă e plin.' })]),
+  );
+  if (IS_OPERATOR) {
+    // doar pentru operator / demo (?operator): exercițiu de evacuare pornit de aici
+    const b = document.createElement('button');
+    b.className = 'btn zone-op';
+    const on = state.evac?.active;
+    b.textContent = on ? '⏹ Oprește exercițiul de evacuare' : `🚨 Exercițiu de evacuare: ${n.label}`;
+    b.addEventListener('click', async () => {
+      await fetch('/api/evacuate', on ? { method: 'DELETE' } : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ zoneNodeId: id, radiusM: 120, reason: 'exercițiu demo' }) });
+      closeFriend();
+      pollEvac();
+    });
+    $('gc-list').append(b);
+  }
+  $('friend-card').classList.add('hidden');
+  $('group-card').classList.remove('hidden');
+  document.body.classList.add('card-open');
+  map3d?.focusNode(id);
+}
+
+
+// ---------- 👯 Prieteni / 🌍 Toată lumea ----------
+const MODE_KEY = 'festivalos.mapmode.v1';
+function setMapMode(mode) {
+  state.mapMode = mode;
+  localStorage.setItem(MODE_KEY, mode);
+  document.body.classList.toggle('friends-only', mode === 'friends');
+  $('mode-friends').classList.toggle('active', mode === 'friends');
+  $('mode-all').classList.toggle('active', mode === 'all');
+  map3d?.setCrowdVisible(mode === 'all');
+}
+
+// ---------- 🔦 Lanterna gașcii: „Găsește-mă în mulțime” ----------
+// Amândoi țineți telefonul sus: ecranele clipesc în același cod de culori (unic pentru voi doi),
+// săgeata arată direcția, iar pe hartă apare un stâlp de lumină deasupra prietenului.
+const BEACON_COLORS = ['#ff4fa3', '#36e0ff', '#ffe14d', '#7cff6b', '#b46bff', '#ff8a3d'];
+let beacon = null;
+function beaconCode(a, b) {
+  let h = 7;
+  for (const ch of [a, b].sort().join('|')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const code = [];
+  for (let i = 0; i < 3; i++) {
+    let c = BEACON_COLORS[(h >>> (i * 4)) % BEACON_COLORS.length];
+    if (c === code[i - 1]) c = BEACON_COLORS[(BEACON_COLORS.indexOf(c) + 1) % BEACON_COLORS.length];
+    code.push(c);
+  }
+  return code;
+}
+function bearingTo(from, to) {
+  // nordul = sus pe hartă; unghi în grade, 0 = înainte/sus, în sensul acelor de ceas
+  return (Math.atan2(to.x - from.x, -(to.y - from.y)) * 180) / Math.PI;
+}
+let heading = null;
+function onOrient(e) {
+  const h = e.webkitCompassHeading ?? (e.absolute && e.alpha != null ? 360 - e.alpha : null);
+  if (h != null) {
+    heading = h;
+    drawBeaconArrow();
+    drawEvacArrow();
+  }
+}
+function drawBeaconArrow() {
+  if (!beacon) return;
+  const f = state.members.find((m) => m.id === beacon.id);
+  const a = node(me().nodeId), b = node(f.nodeId);
+  const here = a.id === b.id;
+  const rot = bearingTo(a, b) - (heading ?? 0);
+  $('bc-arrow').style.transform = `rotate(${rot}deg)`;
+  $('bc-arrow').style.visibility = here ? 'hidden' : 'visible';
+  if (here) $('bc-dist').textContent = 'Sunteți în același loc! Uită-te după culoarea asta 👀';
+}
+
+async function startBeacon(id) {
+  const f = state.members.find((m) => m.id === id);
+  if (!f || f.id === 'me') return;
+  closeFriend();
+  const code = beaconCode(me().id + me().name, f.id + f.name);
+  beacon = { id, code, step: 0 };
+  $('bc-avatar').textContent = f.avatar.emoji;
+  $('bc-avatar').style.background = f.color;
+  $('bc-name').textContent = f.name;
+  $('bc-code').replaceChildren(...code.map((c) => Object.assign(document.createElement('i'), { style: `background:${c}` })));
+  $('bc-hint').textContent = `Ține telefonul sus deasupra capului. ${f.name} vede pe ecranul ei/lui exact același cod de culori care clipește.`;
+  $('bc-dist').textContent = '…';
+  $('beacon').classList.remove('hidden');
+  // ecranul clipește în codul vostru: culoare, culoare, culoare, pauză
+  clearInterval(beacon.t);
+  beacon.t = setInterval(() => {
+    const seq = [...code, '#0b0a12'];
+    const c = seq[beacon.step++ % seq.length];
+    $('beacon').style.setProperty('--bc', c);
+    $('beacon-chip').style.setProperty('--bc', code[0]);
+  }, 320);
+  navigator.vibrate?.([200, 120, 200, 120, 400]);
+  try { beacon.lock = await navigator.wakeLock?.request('screen'); } catch { /* ecranul se poate stinge */ }
+  // busola telefonului (pe iPhone trebuie cerută permisiunea, la tap)
+  try { if (typeof DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch {}
+  window.addEventListener('deviceorientationabsolute', onOrient);
+  window.addEventListener('deviceorientation', onOrient);
+  map3d?.setBeacon({ nodeId: f.nodeId, color: code[0], meNodeId: me().nodeId, meColor: me().color });
+  drawMap();
+  drawBeaconArrow();
+  if (f.nodeId !== me().nodeId) {
+    const r = await api.plan(me().nodeId, f.nodeId).catch(() => null);
+    if (beacon?.id === id) {
+      $('bc-dist').textContent = r?.status === 'ok'
+        ? `~${Math.round(r.meters)} m · ~${Math.max(1, Math.round(r.meters / 70))} min pe jos${heading == null ? ' (direcția după hartă)' : ''}`
+        : 'Nu găsesc rută acum; urmărește lumina de pe hartă';
+    }
+  }
+  $('beacon-chip').textContent = `🔦 Lanterna activă · ${f.name}`;
+}
+function hideBeaconScreen() {
+  $('beacon').classList.add('hidden');
+  if (beacon) $('beacon-chip').classList.remove('hidden');
+}
+function stopBeacon(found = false) {
+  if (!beacon) return;
+  clearInterval(beacon.t);
+  beacon.lock?.release?.();
+  const f = state.members.find((m) => m.id === beacon.id);
+  beacon = null;
+  window.removeEventListener('deviceorientationabsolute', onOrient);
+  window.removeEventListener('deviceorientation', onOrient);
+  $('beacon').classList.add('hidden');
+  $('beacon-chip').classList.add('hidden');
+  map3d?.setBeacon(null);
+  drawMap();
+  if (found) {
+    showBanner(`🎉 Te-ai găsit cu ${f?.name ?? 'gașca'}!`);
+    navigator.vibrate?.([80, 60, 80, 60, 300]);
+    for (let i = 0; i < 26; i++) {
+      const e = document.createElement('div');
+      e.className = 'burst';
+      e.textContent = ['🎉', '✨', '💖', '🔦', '🎶'][i % 5];
+      e.style.left = '50%';
+      e.style.top = '45%';
+      const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 180;
+      e.style.setProperty('--dx', Math.cos(a) * d + 'px');
+      e.style.setProperty('--dy', Math.sin(a) * d + 'px');
+      e.style.setProperty('--r', (Math.random() * 720 - 360) + 'deg');
+      document.body.append(e);
+      setTimeout(() => e.remove(), 1500);
+    }
+  }
+}
+
+
+// ---------- 📍 „Aproape de mine”: cea mai bună toaletă / apă / mâncare, ținând cont de coadă ----------
+const NEAR = {
+  wc: { word: 'toaleta', ico: '🚻' }, water: { word: 'apa', ico: '💧' }, food: { word: 'mâncarea', ico: '🍔' },
+  bar: { word: 'barul', ico: '🍹' }, medical: { word: 'punctul medical', ico: '⛑️' }, charging: { word: 'încărcarea', ico: '🔋' },
+};
+async function findNearest(cat) {
+  const ids = state.map.zones.filter((z) => z.type === cat).map((z) => z.nodeId);
+  if (!ids.length) return setMsg('Nu există așa ceva pe hartă.', 'error');
+  const from = me().nodeId;
+  const plans = await Promise.all(ids.map((id) => (id === from ? { id, res: { status: 'ok', cost: 0, meters: 0 } } : api.plan(from, id).then((res) => ({ id, res })).catch(() => null))));
+  const ok = plans.filter((p) => p?.res.status === 'ok').sort((a, b) => a.res.cost - b.res.cost);
+  if (!ok.length) return setMsg('Nu găsesc rută acum. Încearcă Info Point.', 'error');
+  const best = ok[0];
+  const nearestByMeters = [...ok].sort((a, b) => a.res.meters - b.res.meters)[0];
+  document.querySelectorAll('.near').forEach((b) => b.classList.toggle('active', b.dataset.cat === cat));
+  if (best.id === from) return setMsg(`${NEAR[cat].ico} Ești chiar lângă ${node(best.id).label}!`, 'ok');
+  const lvl = state.live?.nodes.find((n) => n.id === best.id);
+  const queue = lvl ? ` · ${lvl.count < 15 ? 'coadă mică' : lvl.count < 50 ? 'ceva lume' : 'aglomerat'}` : '';
+  const avoided = nearestByMeters.id !== best.id ? ` (am sărit peste ${node(nearestByMeters.id).label}: e mai aproape, dar plin)` : '';
+  await routeToNode(best.id, `${NEAR[cat].ico} ${node(best.id).label}: ~${Math.round(best.res.meters)} m · ~${Math.max(1, Math.round(best.res.meters / 70))} min${queue}${avoided}`);
+  map3d?.focusNode(best.id);
+}
+
+// ---------- 📌 Locurile mele: cortul, mașina, locker-ul (salvate pe telefon) ----------
+const PIN_KEY = 'festivalos.mypins.v1';
+const PIN_TYPES = [
+  { id: 'tent', ico: '⛺', name: 'Cortul meu', hint: 'camping' },
+  { id: 'car', ico: '🚗', name: 'Mașina mea', hint: 'parcare' },
+  { id: 'locker', ico: '🎒', name: 'Locker-ul meu', hint: 'vestiare' },
+];
+const myPins = () => JSON.parse(localStorage.getItem(PIN_KEY) ?? '{}');
+let pinMode = null;
+function drawMyPins() {
+  const pins = myPins();
+  $('mypins').replaceChildren(
+    ...PIN_TYPES.map((t) => {
+      const at = pins[t.id] && node(pins[t.id]);
+      const row = document.createElement('div');
+      row.className = 'mypin' + (at ? '' : ' empty');
+      if (at) {
+        row.innerHTML = `<span class="ico">${t.ico}</span><span class="txt">${t.name}<small>${at.label}</small></span>`;
+        const go = Object.assign(document.createElement('button'), { className: 'btn small primary', textContent: 'Du-mă' });
+        go.addEventListener('click', async () => { await routeToNode(at.id, `${t.ico} Spre ${t.name.toLowerCase()} (${at.label})`); map3d?.focusNode(at.id); });
+        const del = Object.assign(document.createElement('button'), { className: 'btn small ghost', textContent: '✕', title: 'Șterge' });
+        del.addEventListener('click', () => { const p = myPins(); delete p[t.id]; localStorage.setItem(PIN_KEY, JSON.stringify(p)); drawMyPins(); drawMap(); });
+        row.append(go, del);
+      } else {
+        row.innerHTML = `<span class="ico">${t.ico}</span><span class="txt">+ Salvează ${t.name.toLowerCase()} <small>atinge apoi locul pe hartă (ex. ${t.hint})</small></span>`;
+        row.addEventListener('click', () => startPinMode(t.id));
+      }
+      return row;
+    }),
+  );
+}
+function startPinMode(type) {
+  pinMode = type;
+  document.body.classList.add('pin-mode');
+  const t = PIN_TYPES.find((x) => x.id === type);
+  showBanner(`${t.ico} Atinge pe hartă locul unde e ${t.name.toLowerCase()}`);
+}
+function savePin(type, nodeId) {
+  const p = myPins();
+  p[type] = nodeId;
+  localStorage.setItem(PIN_KEY, JSON.stringify(p));
+  pinMode = null;
+  document.body.classList.remove('pin-mode');
+  const t = PIN_TYPES.find((x) => x.id === type);
+  showBanner(`${t.ico} Salvat: ${t.name} la ${node(nodeId).label}. Te duc oricând înapoi.`);
+  drawMyPins();
+  drawMap();
+}
+// pe hartă: steaguri cu emoji (2D + 3D), prin API-ul de straturi
+window.FestivalMap.registerLayer({
+  id: 'mypins',
+  draw2d(svg, { node: nd, el: mk }) {
+    for (const [type, id] of Object.entries(myPins())) {
+      const n = nd(id), t = PIN_TYPES.find((x) => x.id === type);
+      if (!n || !t) continue;
+      svg.append(mk('text', { x: n.x - 3.4, y: n.y - 2.6, class: 'mypin2d', 'text-anchor': 'middle' }, t.ico));
+    }
+  },
+  init3d({ THREE, scene, P, animate }) {
+    this.THREE = THREE; this.P = P;
+    this.group = new THREE.Group();
+    scene.add(this.group);
+    animate((t) => this.group.children.forEach((g, i) => (g.children[1].position.y = 9 + Math.sin(t * 2 + i) * 0.6)));
+  },
+  update3d(st) {
+    const { THREE, P, group } = this;
+    if (!group) return;
+    group.clear();
+    for (const [type, id] of Object.entries(myPins())) {
+      const n = st.map.nodes.find((x) => x.id === id), t = PIN_TYPES.find((x) => x.id === type);
+      if (!n || !t) continue;
+      const g = new THREE.Group();
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 9, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      pole.position.y = 4.5;
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const x = c.getContext('2d');
+      x.fillStyle = '#ff4fa3'; x.beginPath(); x.arc(64, 64, 58, 0, Math.PI * 2); x.fill();
+      x.lineWidth = 8; x.strokeStyle = '#fff'; x.stroke();
+      x.font = '64px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t.ico, 64, 70);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+      spr.scale.setScalar(5.5);
+      spr.position.y = 9;
+      spr.renderOrder = 5;
+      g.add(pole, spr);
+      g.position.copy(P(n)).add(new THREE.Vector3(-3, 0, -3));
+      group.add(g);
+    }
+  },
+});
+
+// 🔦 alegi pe cine cauți (buton mare pe hartă + în panou)
+function openFindPicker() {
+  const list = state.members.filter((m) => m.id !== 'me' && (m.status === 'sharing_on' || m.status === 'stale'));
+  $('pick-list').replaceChildren(
+    ...list.map((m) => {
+      const b = document.createElement('button');
+      b.className = 'fr';
+      b.innerHTML = `<span class="bub" style="background:${m.color}">${m.avatar.emoji}</span><span class="nm">${m.name}</span><span class="ago">${node(m.nodeId).label.replace(' · Pink', '')}</span>`;
+      b.addEventListener('click', () => { $('find-pick').close(); startBeacon(m.id); });
+      return b;
+    }),
+  );
+  $('find-pick').showModal();
+}
+
+
+// ---------- 🚨 exercițiu de evacuare (SIMULAT, pornit de operator) ----------
+// Datele de aglomerație sunt orientative: asta e un exercițiu / suport de decizie, nu un sistem real de siguranță.
+const IS_OPERATOR = new URLSearchParams(location.search).has('operator');
+let evacSeen = null;
+function updateEvac2d() {
+  const svg = $('map');
+  svg.querySelector('.evac-layer')?.remove();
+  const ev = state.evac;
+  if (!ev?.active) return;
+  const g = el('g', { class: 'evac-layer' });
+  for (const id of ev.affected) { const n = node(id); if (n) g.append(el('circle', { cx: n.x, cy: n.y, r: 6, class: 'evac2d' })); }
+  for (const ex of ev.exitsNow ?? []) {
+    const n = node(ex.id);
+    if (!n) continue;
+    g.append(el('circle', { cx: n.x, cy: n.y, r: 3.4, class: 'exit2d' }));
+    g.append(el('text', { x: n.x, y: n.y - 4.2, 'text-anchor': 'middle', class: 'exit2d-t' }, `🚪 ${ex.people}`));
+  }
+  svg.insertBefore(g, svg.querySelector('.bubble2d'));
+}
+function drawEvacArrow() {
+  const r = state.evacRoute;
+  if (!r?.nodes || r.nodes.length < 2) return;
+  const a = node(r.nodes[0]), b = node(r.nodes[1]);
+  $('ev-arrow').style.transform = `rotate(${bearingTo(a, b) - (heading ?? 0)}deg)`;
+}
+async function onEvacuation(ev) {
+  const prev = state.evac;
+  state.evac = ev;
+  map3d?.setEvacuation(ev);
+  updateEvac2d();
+  if (!ev.active) {
+    if (prev?.active) {
+      $('evac').classList.add('hidden');
+      $('evac-chip').classList.add('hidden');
+      if (state.mode === 'evac') { state.mode = null; state.result = null; drawMap(); }
+      window.removeEventListener('deviceorientation', onOrient);
+      showBanner('✅ Exercițiul de evacuare s-a încheiat');
+      evacSeen = null;
+    }
+    return;
+  }
+  if (evacSeen === ev.id + me().nodeId) return; // deja tratat pentru poziția mea
+  evacSeen = ev.id + me().nodeId;
+  const r = await fetch(`/api/evacuate/route?node=${encodeURIComponent(me().nodeId)}`).then((x) => x.json()).catch(() => null);
+  if (!r?.active) return;
+  if (r.affected && r.exit) {
+    state.evacRoute = r;
+    state.mode = 'evac';
+    state.result = { routes: [{ memberId: 'me', nodes: r.nodes, edges: r.edges, meters: r.meters, found: true }], meetingPoint: null };
+    $('ev-zone').textContent = `Zona ${ev.zoneLabel} se evacuează${ev.reason ? ` · ${ev.reason}` : ''}`;
+    $('ev-exit').textContent = `➜ ${r.exitLabel}`;
+    $('ev-dist').textContent = `~${r.meters} m · ~${Math.max(1, Math.round(r.meters / 70))} min`;
+    $('evac').classList.remove('hidden');
+    $('evac-chip').className = 'evac-chip go';
+    $('evac-chip').classList.remove('hidden');
+    $('evac-chip').textContent = `🚨 Exercițiu: mergi spre ${r.exitLabel} (~${r.meters} m) · atinge pentru săgeată`;
+    navigator.vibrate?.([400, 150, 400, 150, 400]);
+    window.addEventListener('deviceorientation', onOrient);
+    drawEvacArrow();
+    setMsg(`🚨 Exercițiu de evacuare: ${r.exitLabel}, ~${r.meters} m`, 'error');
+    drawMap();
+  } else {
+    $('evac-chip').className = 'evac-chip';
+    $('evac-chip').classList.remove('hidden');
+    $('evac-chip').textContent = `⚠️ Exercițiu de evacuare: zona ${ev.zoneLabel}. Rutele o ocolesc automat.`;
+    if (state.mode === 'route') await computeRoute().catch(() => {});
+    drawMap();
+  }
+}
+async function pollEvac() {
+  const ev = await fetch('/api/evacuate').then((x) => (x.ok ? x.json() : null)).catch(() => null);
+  if (ev) await onEvacuation(ev);
+}
+
+let lastLevels = -1, lastRebuild = 0;
+async function pollLive() {
+  try {
+    const h = await api.heat();
+    state.live = h;
+    map3d?.setLive(h, state.map, { dur: 3 });
+    updateLive2d();
+    drawLivePanel();
+    // s-a schimbat culoarea unei zone -> harta + ruta mea se actualizează singure (max. o dată la 12 s)
+    if (h.levelsVersion !== lastLevels && Date.now() - lastRebuild > 12_000) {
+      lastLevels = h.levelsVersion;
+      lastRebuild = Date.now();
+      await reloadMap();
+      if (state.mode === 'route') await computeRoute().catch(() => {});
+      if (state.showCrowd || state.mode === 'route') drawMap();
+    }
+  } catch {
+    /* serverul nu are încă /api/presence -> fără strat live */
+  }
+}
+
+function drawLegend() {
+  const seen = new Set();
+  $('legend').replaceChildren(
+    ...state.map.zones
+      .filter((z) => !seen.has(z.type) && seen.add(z.type))
+      .map((z) => {
+        const li = document.createElement('li');
+        li.innerHTML = `<i style="background:${ZONE_COLORS[z.type] ?? '#ccc'}"></i>${z.type === 'stage' ? 'Scene' : z.label}`;
+        return li;
+      }),
+    Object.assign(document.createElement('li'), { innerHTML: '<i style="background:#ff3b3b"></i>Alee închisă' }),
+  );
+}
+
+function drawCrew() {
+  const ul = $('crew');
+  const visible = state.members.filter((m) => m.status === 'sharing_on').length;
+  $('crew-count').textContent = `${visible}/${state.members.length} pe hartă`;
+  // „Eu” + selectatul mereu sus; restul la cerere
+  const list = state.showAllCrew ? state.members : state.members.slice(0, 6);
+  ul.replaceChildren(
+    ...list.map((m) => {
+      const li = document.createElement('li');
+      li.className = state.selected === m.id ? 'selected' : '';
+      const hidden = m.status === 'sharing_off' || m.status === 'offline';
+      const where = hidden ? STATUS_LABEL[m.status] : node(m.nodeId)?.label + (m.status === 'stale' ? ' · veche' : '');
+      li.innerHTML = `
+        <span class="dot" style="background:${m.color}">${m.avatar.emoji || m.name[0]}</span>
+        <span class="name">${m.name}<span class="where">${where}</span></span>`;
+      li.addEventListener('click', () => {
+        state.selected = state.selected === m.id ? null : m.id;
+        drawCrew();
+        drawMap();
+      });
+      if (m.id !== 'me') {
+        // în demo putem simula stările prietenilor
+        const btn = document.createElement('button');
+        btn.className = 'status ' + m.status;
+        btn.title = STATUS_LABEL[m.status];
+        btn.setAttribute('aria-label', `${m.name}: ${STATUS_LABEL[m.status]}`);
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          m.status = STATUS_ORDER[(STATUS_ORDER.indexOf(m.status) + 1) % STATUS_ORDER.length];
+          refresh();
+        });
+        li.append(btn);
+      }
+      return li;
+    }),
+  );
+  drawSelectionBar();
+  $('btn-all-crew').textContent = state.showAllCrew ? 'Arată mai puțini' : `Arată toți (${state.members.length})`;
+  const mine = me();
+  // 👻 mod fantomă (ca pe Snap Map): prietenii nu te mai văd
+  const shown = mine.status === 'sharing_on';
+  $('share-ico').textContent = shown ? '👻' : '👀';
+  $('share-txt').textContent = shown ? 'Mod fantomă' : 'Arată-mă';
+  $('btn-share').title = shown ? 'Ascunde-mă de prieteni' : 'Ești ascuns. Apasă ca prietenii să te vadă din nou';
+  $('btn-share').setAttribute('aria-pressed', String(shown));
+  const online = state.members.filter((m) => m.id !== 'me' && m.status === 'sharing_on').length;
+  $('crew-online').textContent = `${online} pe hartă acum`;
+}
+
+// ---------- rândul de prieteni + cardul (stil Snap Map) ----------
+const ago = (m) => (m.status === 'offline' ? 'offline' : m.status === 'sharing_off' ? 'ascuns' : m.seenMin === 0 ? 'acum' : `${m.seenMin} min`);
+const STATUS_DOT = { sharing_on: '#3ddc97', stale: '#ffb547', offline: '#ff3b3b', sharing_off: '#8d86a8' };
+
+function drawFriendsRow() {
+  const order = [...state.members].sort((a, b) => (a.id === 'me' ? -1 : b.id === 'me' ? 1 : (a.status === 'sharing_on' ? 0 : 1) - (b.status === 'sharing_on' ? 0 : 1)));
+  $('friends-row').replaceChildren(
+    ...order.map((m) => {
+      const b = document.createElement('button');
+      const hidden = m.status === 'sharing_off' || m.status === 'offline';
+      b.className = 'fr' + (m.id === 'me' ? ' me' : '') + (hidden ? ' off' : '');
+      b.innerHTML = `<span class="bub" style="background:${m.color}">${m.avatar.emoji}<i style="background:${STATUS_DOT[m.status]}"></i></span>
+        <span class="nm">${m.id === 'me' ? 'Eu' : m.name}</span><span class="ago">${ago(m)}</span>`;
+      b.addEventListener('click', () => openFriend(m.id, hereWith(m)));
+      return b;
+    }),
+  );
+  const mine = me();
+  $('btn-profile').textContent = mine.avatar.emoji;
+  $('btn-profile').style.background = mine.color;
+}
+
+let cardFor = null;
+function openFriendSilently() {
+  // după editare/refresh păstrăm cardul actualizat
+  const id = cardFor;
+  const m = state.members.find((x) => x.id === id);
+  if (!m) return;
+  $('fc-avatar').textContent = m.avatar.emoji;
+  $('fc-avatar').style.background = m.color;
+  $('fc-name').textContent = m.id === 'me' ? `${m.name} (tu)` : m.name;
+}
+function openFriend(id, here = null) {
+  const m = state.members.find((x) => x.id === id);
+  if (!m) return;
+  cardFor = id;
+  state.selected = id;
+  const hidden = m.status === 'sharing_off' || m.status === 'offline';
+  $('fc-avatar').textContent = m.avatar.emoji;
+  $('fc-avatar').style.background = m.color;
+  $('fc-name').textContent = m.id === 'me' ? `${m.name} (tu)` : m.name;
+  $('fc-meta').textContent = hidden
+    ? (m.status === 'offline' ? 'Offline · nicio actualizare nouă' : 'Locație ascunsă · a oprit partajarea')
+    : `📍 ${node(m.nodeId).label} · ${ago(m)}${m.status === 'stale' ? ' (poziție veche)' : ''} · 🔋 ${m.battery}%`;
+  const others = (here ?? []).filter((x) => x !== id).map((x) => state.members.find((y) => y.id === x));
+  $('fc-here').replaceChildren(
+    ...(others.length ? [Object.assign(document.createElement('small'), { textContent: 'Tot aici: ', className: 'fc-meta' })] : []),
+    ...others.map((o) => {
+      const b = document.createElement('button');
+      b.className = 'chip';
+      b.innerHTML = `<span style="background:${o.color}">${o.avatar.emoji}</span>${o.id === 'me' ? 'Tu' : o.name}`;
+      b.title = `Vezi ${o.name}`;
+      b.addEventListener('click', () => openFriend(o.id, here));
+      return b;
+    }),
+  );
+  // înapoi la lista grupului (dacă am venit dintr-un pin „+N”)
+  const back = document.createElement('button');
+  back.className = 'fc-back';
+  back.textContent = `‹ Toți (${(here ?? []).length})`;
+  back.addEventListener('click', () => openPlace(here));
+  if ((here ?? []).length > 1) $('fc-name').prepend(back);
+  $('fc-go').classList.toggle('hidden', hidden || m.id === 'me');
+  $('fc-find').classList.toggle('hidden', hidden || m.id === 'me');
+  $('group-card').classList.add('hidden');
+  $('friend-card').classList.remove('hidden');
+  document.body.classList.add('card-open');
+  if (!hidden) map3d?.focusNode(m.nodeId);
+  drawCrew();
+  drawMap();
+}
+// cine mai e în același loc cu m (doar cei vizibili pe hartă)
+const visibleOnMap = (x) => x.status !== 'sharing_off' && x.status !== 'offline';
+function hereWith(m) {
+  if (!visibleOnMap(m)) return null;
+  const ids = state.members.filter((x) => visibleOnMap(x) && x.nodeId === m.nodeId).map((x) => x.id);
+  return ids.length > 1 ? ids : null;
+}
+
+// pin „Mara +2” -> lista cu toți cei de acolo; un singur om -> direct cardul lui
+let placeIds = null;
+function openPlace(ids) {
+  if (!ids?.length) return;
+  if (ids.length === 1) return openFriend(ids[0]);
+  const ms = ids.map((id) => state.members.find((x) => x.id === id)).filter(Boolean)
+    .sort((a, b) => (a.id === 'me' ? -1 : b.id === 'me' ? 1 : a.seenMin - b.seenMin));
+  const at = node(ms[0].nodeId);
+  placeIds = ids;
+  cardFor = null;
+  state.selected = null;
+  $('gc-title').textContent = `📍 ${at.label}`;
+  $('gc-meta').textContent = `${ms.length} din gașcă sunt aici · atinge un nume`;
+  $('gc-go').classList.toggle('hidden', ms[0].nodeId === me().nodeId);
+  $('gc-go').onclick = () => { closeFriend(); routeToNode(at.id); };
+  $('gc-list').replaceChildren(
+    ...ms.map((m) => {
+      const b = document.createElement('button');
+      b.className = 'gc-row';
+      b.innerHTML = `<span class="bub" style="background:${m.color}">${m.avatar.emoji}<i style="background:${STATUS_DOT[m.status]}"></i></span>
+        <b>${m.id === 'me' ? `${m.name} (tu)` : m.name}</b><small>${ago(m)} · 🔋 ${m.battery}%</small><span class="chev">›</span>`;
+      b.addEventListener('click', () => openFriend(m.id, ids));
+      return b;
+    }),
+  );
+  $('friend-card').classList.add('hidden');
+  $('group-card').classList.remove('hidden');
+  document.body.classList.add('card-open');
+  map3d?.focusNode(at.id);
+  drawCrew();
+  drawMap();
+}
+
+// selectează destinația și pornește „Du-mă acolo”
+function routeToNode(id, note = null) {
+  state.routeNote = note ? { dest: id, text: note } : null;
+  if (![...$('dest').options].some((o) => o.value === id)) {
+    $('dest').append(Object.assign(document.createElement('option'), { value: id, textContent: node(id).label }));
+  }
+  $('dest').value = id;
+  state.mode = 'route';
+  return refresh();
+}
+
+function closeFriend() {
+  cardFor = null;
+  state.selected = null;
+  $('friend-card').classList.add('hidden');
+  $('group-card').classList.add('hidden');
+  document.body.classList.remove('card-open');
+  drawCrew();
+  drawMap();
+}
+
+// panoul de jos: atingi mânerul = extinde/strânge; tragi = înălțime liberă
+function setupSheet() {
+  const sheet = $('sheet'), root = document.body;
+  const LOW = 236, HIGH = () => Math.round(window.innerHeight * 0.78);
+  const set = (h) => {
+    root.style.setProperty('--sheet-h', h + 'px');
+    sheet.classList.toggle('open', h > LOW); // scroll doar când panoul e ridicat (altfel unele browsere desenau o bandă neagră peste hartă)
+  };
+  let h = LOW, startY = 0, startH = 0, moved = false;
+  const handle = $('sheet-handle');
+  handle.addEventListener('pointerdown', (e) => {
+    startY = e.clientY; startH = h; moved = false;
+    sheet.classList.add('dragging');
+    handle.setPointerCapture(e.pointerId);
+  });
+  handle.addEventListener('pointermove', (e) => {
+    if (!handle.hasPointerCapture(e.pointerId)) return;
+    const dy = startY - e.clientY;
+    if (Math.abs(dy) > 4) moved = true;
+    h = Math.max(LOW, Math.min(HIGH(), startH + dy));
+    set(h);
+  });
+  handle.addEventListener('pointerup', () => {
+    sheet.classList.remove('dragging');
+    h = moved ? (h > (LOW + HIGH()) / 2 ? HIGH() : LOW) : h > LOW ? LOW : HIGH();
+    set(h);
+  });
+}
+
+// ---------- profil / avatar ----------
+function drawSelectionBar() {
+  const bar = $('sel-bar');
+  const m = state.members.find((x) => x.id === state.selected);
+  bar.classList.toggle('hidden', !m);
+  if (!m) return;
+  $('sel-name').textContent = `${m.avatar.emoji} ${m.name}`;
+}
+
+function swatches(container, colors, current, onPick) {
+  container.replaceChildren(
+    ...colors.map((c) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'swatch' + (c === current ? ' on' : '');
+      b.style.background = c;
+      b.setAttribute('aria-label', c);
+      b.addEventListener('click', () => onPick(c));
+      return b;
+    }),
+  );
+}
+
+function choices(container, items, current, onPick) {
+  container.replaceChildren(
+    ...items.map((it) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'choice' + (it.id === current ? ' on' : '');
+      b.textContent = it.label;
+      b.addEventListener('click', () => onPick(it.id));
+      return b;
+    }),
+  );
+}
+
+function openProfile(memberId) {
+  const m = state.members.find((x) => x.id === memberId);
+  const draft = { ...m.avatar };
+  const dlg = $('profile');
+  const render = () => {
+    $('pf-title').textContent = m.id === 'me' ? 'Profilul meu' : `Profil: ${m.name}`;
+    $('pf-preview').textContent = draft.emoji;
+    $('pf-preview').style.background = draft.accentColor;
+    $('pf-name').value = draft.nickname;
+    $('pf-emoji').replaceChildren(
+      ...EMOJIS.map((e) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'emoji' + (e === draft.emoji ? ' on' : '');
+        b.textContent = e;
+        b.addEventListener('click', () => { draft.emoji = e; render(); });
+        return b;
+      }),
+    );
+    swatches($('pf-color'), ACCENTS, draft.accentColor, (c) => { draft.accentColor = c; render(); });
+    choices($('pf-hair'), HAIR, draft.hairId, (id) => { draft.hairId = id; render(); });
+    swatches($('pf-haircolor'), HAIR_COLORS, draft.secondaryColor, (c) => { draft.secondaryColor = c; render(); });
+    choices($('pf-outfit'), OUTFITS, draft.outfitId, (id) => { draft.outfitId = id; render(); });
+  };
+  $('pf-name').oninput = (e) => { draft.nickname = e.target.value.slice(0, 16); };
+  $('pf-save').onclick = () => {
+    draft.nickname = draft.nickname.trim() || m.avatar.nickname;
+    m.avatar = draft;
+    saveAvatars(state.members);
+    dlg.close();
+    refresh();
+  };
+  $('pf-cancel').onclick = () => dlg.close();
+  render();
+  dlg.showModal();
+}
+
+function fillDestinations() {
+  const sel = $('dest');
+  sel.replaceChildren(
+    ...state.map.nodes
+      .filter((n) => n.kind === 'location')
+      .map((n) => Object.assign(document.createElement('option'), { value: n.id, textContent: n.label })),
+  );
+  sel.value = 'stage-main';
+}
+
+// ---------- acțiuni ----------
+function onNodeTap(nodeId) {
+  if (pinMode) return savePin(pinMode, nodeId);
+  if (!state.selected) {
+    // tap pe un loc = cardul locului (câtă lume e, cine din gașcă e acolo, Du-mă)
+    if (node(nodeId)?.kind === 'location' && state.live) openZone(nodeId);
+    else setMsg(node(nodeId).label);
+    return;
+  }
+  const m = state.members.find((x) => x.id === state.selected);
+  m.nodeId = nodeId;
+  if (m.status === 'stale') m.status = 'sharing_on';
+  state.selected = null;
+  refresh();
+}
+
+function drawOptions() {
+  const box = $('options');
+  const opts = state.mode === 'meet' && state.result?.options;
+  if (!opts || opts.length < 2) return box.classList.add('hidden');
+  box.classList.remove('hidden');
+  const best = opts[0];
+  $('options-list').replaceChildren(
+    ...opts.map((o, i) => {
+      const b = document.createElement('button');
+      b.className = 'opt' + (o.nodeId === state.result.meetingPoint.nodeId ? ' active' : '');
+      const extra = i === 0 ? 'recomandat' : `+${Math.round(o.totalMeters - best.totalMeters)} m în total`;
+      b.innerHTML = `${o.label} <small>${extra} · <span class="lvl-${o.crowdLevel}">${CROWD_LABEL[o.crowdLevel]}</span></small>`;
+      b.addEventListener('click', () => { state.meetAt = i === 0 ? null : o.nodeId; refresh(); });
+      return b;
+    }),
+  );
+}
+
+async function computeMeet() {
+  const members = state.members.map(({ id, name, status, nodeId }) => ({ id, name, status, nodeId }));
+  let res = await api.meetpoint(members, state.meetAt ?? undefined);
+  if (res.status === 'no_route' && state.meetAt) {
+    // varianta aleasă nu mai e accesibilă (ex. blocaj) -> revenim la recomandare
+    state.meetAt = null;
+    res = await api.meetpoint(members);
+  }
+  if (res.status === 'ok') {
+    state.result = res;
+    const hidden = res.hidden.length ? ` · ${res.hidden.length} ascuns(i)` : '';
+    const lvl = CROWD_LABEL[res.meetingPoint.crowdLevel];
+    setMsg(`Ne vedem la ${res.meetingPoint.label} ★ (${res.routes.length} rute, ${lvl})${hidden}`, 'ok');
+  } else {
+    state.result = null;
+    setMsg(res.message, 'error'); // ex. „Nu există rută disponibilă” – fără linie falsă
+  }
+}
+
+async function computeRoute() {
+  const dest = $('dest').value;
+  const from = me().nodeId;
+  const res = await api.plan(from, dest);
+  if (res.status === 'ok') {
+    state.result = { routes: [{ memberId: 'me', ...res }], meetingPoint: null };
+    // „Aproape de mine” / „Locurile mele” își păstrează mesajul și după recalculări live
+    const note = state.routeNote?.dest === dest ? state.routeNote.text : null;
+    setMsg(note ?? `Spre ${node(dest).label}: ~${Math.round(res.meters)} m (schematic)`, 'ok');
+  } else {
+    state.result = null;
+    setMsg(`${res.message}. Încearcă altă destinație sau Info Point.`, 'error');
+  }
+}
+
+async function recompute() {
+  try {
+    if (state.mode === 'meet') await computeMeet();
+    else if (state.mode === 'route') await computeRoute();
+  } catch (err) {
+    setMsg(err.message, 'error');
+  }
+}
+
+// butonul SOS (din thread-ul SOS) precompletează locația mea
+function updateSosLink() {
+  const fab = document.querySelector('.sos-fab');
+  if (fab) fab.href = `./sos.html?node=${encodeURIComponent(me().nodeId)}`;
+  // lineup (thread-ul lineup): timpii de mers pornesc de la mine
+  const lu = document.querySelector('.lu-fab');
+  if (lu) lu.href = `./lineup.html?from=${encodeURIComponent(me().nodeId)}`;
+}
+
+// ---------- 🎁 Festival Wrapped ----------
+// traseul meu din noaptea asta, salvat DOAR pe telefon (nu pe server)
+const NIGHT_KEY = 'festivalos.night.v1';
+function logNight() {
+  const m = me();
+  if (!m || (m.status !== 'sharing_on' && m.status !== 'stale')) return;
+  const now = Date.now();
+  const log = JSON.parse(localStorage.getItem(NIGHT_KEY) ?? '[]').filter((s) => now - s.to < 18 * 3_600_000);
+  const last = log.at(-1);
+  if (last && last.nodeId === m.nodeId) last.to = now;
+  else log.push({ nodeId: m.nodeId, from: now, to: now });
+  localStorage.setItem(NIGHT_KEY, JSON.stringify(log.slice(-300)));
+}
+setInterval(logNight, 60_000);
+
+async function startWrapped() {
+  const [{ openWrapped }, core, lineup] = await Promise.all([
+    import('./wrapped.js'),
+    import('./wrapped-core.js'),
+    fetch('/api/lineup').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  ]);
+  const graph = state.map;
+  const real = JSON.parse(localStorage.getItem(NIGHT_KEY) ?? '[]');
+  const enough = real.length >= 4 && real.at(-1).to - real[0].from >= 2 * 3_600_000;
+  const seed = [...deviceId()].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const stays = enough ? real : core.demoNight(graph, lineup, seed);
+  const friends = state.members
+    .filter((m) => m.id !== 'me' && m.status !== 'offline')
+    .map((m, i) => ({ id: m.id, name: m.name, emoji: m.avatar.emoji, color: m.color, stays: core.friendNight(graph, stays, Math.max(0.08, 0.85 - i * 0.06), seed + i + 1) }));
+  openWrapped({ graph, stays, friends, lineup, crowd: state.live, demo: !enough, meName: me().name });
+}
+
+async function refresh() {
+  logNight();
+  updateSosLink();
+  drawFriendsRow();
+  if (cardFor) openFriendSilently();
+  drawCrew();
+  await recompute();
+  drawMap();
+  drawOptions();
+}
+
+async function reloadMap() {
+  state.map = await api.map();
+  $('version').textContent = 'v' + state.map.routeVersion;
+}
+
+// ---------- pornire ----------
+async function main() {
+  try {
+    await reloadMap();
+  } catch {
+    setMsg('Nu pot încărca harta. Rulează npm run dev:eve.', 'error');
+    return;
+  }
+  drawLegend();
+  updateSosLink();
+  fillDestinations();
+  drawCrew();
+  drawMap();
+
+  $('btn-profile').addEventListener('click', () => openProfile('me'));
+  $('fc-close').addEventListener('click', closeFriend);
+  $('fc-edit').addEventListener('click', () => cardFor && openProfile(cardFor));
+  $('fc-go').addEventListener('click', () => {
+    const m = state.members.find((x) => x.id === cardFor);
+    if (!m) return;
+    closeFriend();
+    routeToNode(m.nodeId);
+  });
+  $('gc-close').addEventListener('click', closeFriend);
+  $('btn-recenter').addEventListener('click', () => map3d?.recenter());
+  setupSheet();
+  drawFriendsRow();
+  $('sel-edit').addEventListener('click', () => state.selected && openProfile(state.selected));
+  $('sel-clear').addEventListener('click', () => { state.selected = null; drawCrew(); drawMap(); });
+  $('btn-all-crew').addEventListener('click', () => { state.showAllCrew = !state.showAllCrew; drawCrew(); });
+  $('btn-2d').addEventListener('click', () => setView('2d'));
+  $('btn-3d').addEventListener('click', () => setView('3d'));
+  $('btn-meet').addEventListener('click', () => { state.mode = 'meet'; state.meetAt = null; refresh(); });
+  $('btn-crowd').addEventListener('click', () => {
+    state.showCrowd = !state.showCrowd;
+    $('btn-crowd').setAttribute('aria-pressed', String(state.showCrowd));
+    $('crowd-legend').classList.toggle('hidden', !state.showCrowd);
+    drawMap();
+  });
+  $('btn-go').addEventListener('click', () => { state.mode = 'route'; refresh(); });
+  $('btn-share').addEventListener('click', () => {
+    const m = me();
+    m.status = m.status === 'sharing_on' ? 'sharing_off' : 'sharing_on';
+    refresh();
+  });
+
+  // 3D implicit pentru „wow”; dacă dispozitivul nu poate, setView rămâne pe 2D
+  if (!new URLSearchParams(location.search).has('2d')) setView('3d');
+
+  // ./?go=NODEID (ex. din lineup: „Du-mă acolo” la o scenă) -> selectăm și pornim ruta
+  const go = new URLSearchParams(location.search).get('go');
+  if (go && state.map.nodes.some((n) => n.id === go)) {
+    await routeToNode(go);
+    map3d?.focusNode?.(go);
+  }
+
+  // Prieteni / Toată lumea
+  setMapMode(localStorage.getItem(MODE_KEY) === 'friends' ? 'friends' : 'all');
+  $('mode-friends').addEventListener('click', () => setMapMode('friends'));
+  $('mode-all').addEventListener('click', () => setMapMode('all'));
+  // 🎁 Festival Wrapped
+  $('btn-wrapped').addEventListener('click', () => startWrapped().catch((e) => setMsg(e.message, 'error')));
+  $('wrap-card').addEventListener('click', () => startWrapped().catch((e) => setMsg(e.message, 'error')));
+  if (new URLSearchParams(location.search).has('wrapped')) startWrapped();
+  // acțiuni rapide din panou
+  $('btn-find').addEventListener('click', openFindPicker);
+  $('fab-find').addEventListener('click', openFindPicker);
+  $('pick-cancel').addEventListener('click', () => $('find-pick').close());
+  $('btn-near').addEventListener('click', () => {
+    const open = $('near-row').classList.toggle('hidden') === false;
+    $('btn-near').setAttribute('aria-pressed', String(open));
+  });
+  document.querySelectorAll('.near').forEach((b) => b.addEventListener('click', () => findNearest(b.dataset.cat).catch((e) => setMsg(e.message, 'error'))));
+  drawMyPins();
+  // meniul se poate ascunde: harta rămâne pe tot ecranul (se ține minte)
+  const setSheetHidden = (h) => {
+    document.body.classList.toggle('sheet-hidden', h);
+    $('sheet-show').classList.toggle('hidden', !h);
+    localStorage.setItem('festivalos.sheet.hidden', h ? '1' : '0');
+  };
+  $('sheet-hide').addEventListener('click', () => setSheetHidden(true));
+  $('sheet-show').addEventListener('click', () => setSheetHidden(false));
+  if (localStorage.getItem('festivalos.sheet.hidden') === '1') setSheetHidden(true);
+  // 🔦 lanterna gașcii
+  $('fc-find').addEventListener('click', () => cardFor && startBeacon(cardFor));
+  $('bc-stop').addEventListener('click', () => stopBeacon());
+  $('bc-found').addEventListener('click', () => stopBeacon(true));
+  $('bc-map').addEventListener('click', hideBeaconScreen);
+  $('beacon-chip').addEventListener('click', () => $('beacon').classList.remove('hidden'));
+
+  // aglomerație live: trimit anonim unde sunt (la 10 s) și citesc harta mulțimii (la 3 s)
+  $('share-anon').checked = shareAnon();
+  $('share-anon').addEventListener('change', (e) => {
+    localStorage.setItem(SHARE_KEY, e.target.checked ? 'on' : 'off');
+    if (e.target.checked) sendPresence();
+    else api.forgetMe(deviceId()).catch(() => {});
+  });
+  sendPresence();
+  setInterval(sendPresence, 10_000);
+  pollLive();
+  setInterval(pollLive, 3_000);
+  pollEvac();
+  setInterval(pollEvac, 3_000);
+  $('ev-map').addEventListener('click', () => $('evac').classList.add('hidden'));
+  $('evac-chip').addEventListener('click', () => state.evacRoute && state.mode === 'evac' && $('evac').classList.remove('hidden'));
+
+  subscribeRoutes(async (info) => {
+    if (info.initial && info.routeVersion === state.map.routeVersion) return;
+    await reloadMap();
+    await refresh();
+    if (!info.initial) showBanner('Traseu actualizat de organizator' + (info.reason ? ` · ${info.reason}` : ''));
+  });
+}
+
+main();
