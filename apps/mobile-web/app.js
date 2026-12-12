@@ -993,7 +993,40 @@ function updateSosLink() {
   if (lu) lu.href = `./lineup.html?from=${encodeURIComponent(me().nodeId)}`;
 }
 
+// ---------- 🎁 Festival Wrapped ----------
+// traseul meu din noaptea asta, salvat DOAR pe telefon (nu pe server)
+const NIGHT_KEY = 'festivalos.night.v1';
+function logNight() {
+  const m = me();
+  if (!m || (m.status !== 'sharing_on' && m.status !== 'stale')) return;
+  const now = Date.now();
+  const log = JSON.parse(localStorage.getItem(NIGHT_KEY) ?? '[]').filter((s) => now - s.to < 18 * 3_600_000);
+  const last = log.at(-1);
+  if (last && last.nodeId === m.nodeId) last.to = now;
+  else log.push({ nodeId: m.nodeId, from: now, to: now });
+  localStorage.setItem(NIGHT_KEY, JSON.stringify(log.slice(-300)));
+}
+setInterval(logNight, 60_000);
+
+async function startWrapped() {
+  const [{ openWrapped }, core, lineup] = await Promise.all([
+    import('./wrapped.js'),
+    import('./wrapped-core.js'),
+    fetch('/api/lineup').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  ]);
+  const graph = state.map;
+  const real = JSON.parse(localStorage.getItem(NIGHT_KEY) ?? '[]');
+  const enough = real.length >= 4 && real.at(-1).to - real[0].from >= 2 * 3_600_000;
+  const seed = [...deviceId()].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const stays = enough ? real : core.demoNight(graph, lineup, seed);
+  const friends = state.members
+    .filter((m) => m.id !== 'me' && m.status !== 'offline')
+    .map((m, i) => ({ id: m.id, name: m.name, emoji: m.avatar.emoji, color: m.color, stays: core.friendNight(graph, stays, Math.max(0.08, 0.85 - i * 0.06), seed + i + 1) }));
+  openWrapped({ graph, stays, friends, lineup, crowd: state.live, demo: !enough, meName: me().name });
+}
+
 async function refresh() {
+  logNight();
   updateSosLink();
   drawFriendsRow();
   if (cardFor) openFriendSilently();
@@ -1068,6 +1101,10 @@ async function main() {
   setMapMode(localStorage.getItem(MODE_KEY) === 'friends' ? 'friends' : 'all');
   $('mode-friends').addEventListener('click', () => setMapMode('friends'));
   $('mode-all').addEventListener('click', () => setMapMode('all'));
+  // 🎁 Festival Wrapped
+  $('btn-wrapped').addEventListener('click', () => startWrapped().catch((e) => setMsg(e.message, 'error')));
+  $('wrap-card').addEventListener('click', () => startWrapped().catch((e) => setMsg(e.message, 'error')));
+  if (new URLSearchParams(location.search).has('wrapped')) startWrapped();
   // acțiuni rapide din panou
   $('btn-find').addEventListener('click', openFindPicker);
   $('fab-find').addEventListener('click', openFindPicker);

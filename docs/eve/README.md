@@ -189,3 +189,9 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - **⚡ Flux live** cu toate evenimentele de pe eventBus (rute, mulțime, anunțuri, echipaje).
 - Echipajele SOS folosesc acum costurile cu mulțimea live, deci ocolesc și aglomerația.
 - Lineup: pe fiecare scenă apare „👥 496 · aglomerat ▲”.
+
+## Pas 9 — 🎁 Festival Wrapped (+ meniu ascuns)
+- Meniul se ascunde cu ✕ (rămâne „☰ Meniu”), se ține minte.
+- 🎁 cercul colorat de lângă logo sau cardul din panou → 8 povești pe ecran plin (ca Instagram/Spotify): km + pași cu mini-harta traseului desenată animat, scena ta (bare), artistul nopții (din lineup), prietenul cu care ai stat cel mai mult + gașca, cea mai mare mulțime în care ai fost (din aglomerația live), ora până la care ai rezistat, persona (🎤 Rândul Întâi / 🦋 Fluturele Social / 🧭 Exploratorul / 🏃 Maratonistul / 🌙 Bufnița) + „📤 Share pe story” (imagine 1080×1920).
+- Tap stânga/dreapta = înapoi/înainte, ținut apăsat = pauză. `?wrapped` îl deschide direct (pentru demo).
+- Traseul tău se salvează DOAR pe telefon (localStorage). Dacă nu ai încă 2 ore de traseu, se arată o noapte demo construită din lineup-ul real. Logica: wrapped-core.js (+ teste).
