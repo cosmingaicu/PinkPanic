@@ -1203,6 +1203,20 @@ function drawAccount() {
   $('acct-out')?.classList.toggle('hidden', !!account);
   $('acct-in')?.classList.toggle('hidden', !account);
   if (account) $('acct-who').textContent = `🔐 ${account.email}`;
+  checkAngel();
+}
+// 😇 dacă organizatorii au pus contul tău ca „înger” (echipaj SOS), îți arătăm intrarea în tură
+let angelFor = null;
+async function checkAngel() {
+  const chip = $('angel-chip'), link = $('acct-angel');
+  const show = (on) => { chip?.classList.toggle('hidden', !on); link?.classList.toggle('hidden', !on); };
+  if (!account?.token) { angelFor = null; return show(false); }
+  if (angelFor === account.token) return;
+  angelFor = account.token;
+  try {
+    const r = await fetch('/api/angels/me', { headers: { 'x-account-token': account.token } });
+    show(r.ok);
+  } catch { show(false); }
 }
 async function syncAccount(patch) {
   if (!account) return;

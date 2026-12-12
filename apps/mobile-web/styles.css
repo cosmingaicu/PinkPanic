@@ -615,3 +615,7 @@ body.card-open .gps-chip:not(.cal) { display: none; }
 .pf-avatar { display: block; text-align: center; margin: 12px 0 6px; padding: 12px; border-radius: 14px; text-decoration: none; }
 .pf-hint { display: block; opacity: .7; font-size: 12px; margin: 0 0 10px; }
 .pf-hint.hidden, #pf-emoji-box.hidden, .pf-avatar.hidden { display: none; }
+/* 😇 cont marcat de organizatori ca înger (echipaj SOS) */
+.angel-chip { position: fixed; top: calc(118px + env(safe-area-inset-top)); right: 76px; z-index: 14; background: #fff; color: #15112a; font-weight: 800; font-size: 13px; text-decoration: none; padding: 8px 12px; border-radius: 999px; box-shadow: 0 4px 14px #0008; border: 2px solid #ffd166; }
+.angel-chip.hidden, #acct-angel.hidden { display: none; }
+#acct-angel { text-decoration: none; display: inline-flex; align-items: center; }
