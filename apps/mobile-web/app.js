@@ -1,4 +1,5 @@
 import { api } from './api.js';
+import { createVibeMeter } from './vibe.js';
 import { subscribeRoutes } from './realtime.js';
 import { defaultAvatar, loadSaved, saveAvatars, ACCENTS, HAIR_COLORS, EMOJIS, HAIR, OUTFITS } from './avatar.js';
 
@@ -682,9 +683,11 @@ function vibeMeter() {
   return vibe ?? { tap() {}, enableMic: async () => { throw new Error('off'); } };
 }
 async function openVibe() {
-  const { createVibeMeter } = await import('./vibe.js');
+  // iPhone: permisiunea pentru senzor se cere SINCRON din tap, înainte de orice await
   vibe ??= createVibeMeter();
-  await vibe.start();
+  const perm = vibe.requestPermission();
+  setVibeSensor('…');
+  vibe.start(await perm).then(setVibeSensor);
   document.body.classList.add('vibe-on');
   $('vibe').classList.remove('hidden');
   clearInterval(vibeUi);
@@ -702,6 +705,27 @@ async function openVibe() {
   clearInterval(vibeSend);
   vibeSend = setInterval(sendPresence, 3_500);
   sendPresence();
+}
+function setVibeSensor(st) {
+  const el = $('vb-sensor');
+  if (!el) return;
+  const httpsUrl = `https://${location.hostname}:4443${location.pathname}${location.search}`;
+  const msg = {
+    '…': '📳 Pornesc senzorul de mișcare…',
+    ok: '📳 Senzor activ: sari sau scutură telefonul!',
+    denied: '📳 Ai refuzat accesul la mișcare. Închide și redeschide 🔊 și apasă „Permite”.',
+    insecure: `📳 Telefonul blochează senzorul pe http. Deschide <a href="${httpsUrl}">${httpsUrl.replace(/\?.*$/, '')}</a> (Avansat → Continuă).`,
+    unsupported: '📳 Browserul ăsta nu are senzor de mișcare. Folosește tap-uri în ritm.',
+    silent: /Mobi|Android|iPhone/i.test(navigator.userAgent) ? '📳 Nu primesc date de la senzor. Scutură o dată telefonul sau verifică setările browserului (Mișcare și orientare).' : '💻 Pe laptop nu există senzor: dă click sau apasă SPAȚIU în ritm.',
+  }[st];
+  el.innerHTML = msg ?? '';
+  el.className = 'vb-sensor ' + (st === 'ok' ? 'ok' : st === '…' ? '' : 'warn');
+  // dacă senzorul pornește mai târziu (ex. după prima scuturare), actualizăm mesajul
+  if (st !== "ok" && st !== "…") {
+    const n0 = vibe.sensorEvents;
+    const t = setInterval(() => { if (vibe.sensorEvents > n0) { clearInterval(t); setVibeSensor('ok'); } }, 500);
+    setTimeout(() => clearInterval(t), 30_000);
+  }
 }
 function closeVibe() {
   $('vibe').classList.add('hidden');

@@ -210,3 +210,4 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - Simulatorul: la scene oamenii dansează mai tare, la headliner și mai tare, iar la fiecare 45 s vine un „drop” de 15 s → apar momente live.
 - Harta: al treilea mod **🔊 Vibe**. Mulțimea se colorează după energie (mov → roz → auriu), oamenii sar în ritm, bare de egalizator și unde pe fiecare loc, artificii deasupra momentelor + chip „X explodează acum · atinge = Du-mă”.
 - Butonul 🔊: ecranul Vibe (cifra ta live, zona ta, energia festivalului). Demo pe laptop: click sau SPACE repetat.
+- **Pe telefon senzorul merge doar pe HTTPS.** `npm run dev:eve` pornește acum și `https://<IP-laptop>:4443/` (certificat local generat cu `selfsigned`; la avertizare: Avansat → Continuă). Pe iPhone permisiunea „Mișcare și orientare” se cere la tap pe 🔊. Ecranul Vibe spune clar dacă senzorul e activ sau de ce nu merge.

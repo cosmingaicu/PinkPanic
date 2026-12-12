@@ -433,3 +433,10 @@ body.vibe-on .fab-vibe { animation: fab-glow 0.6s infinite; }
 .moment-pill { font-size: 12px; font-weight: 900; color: #2a0b00; background: linear-gradient(120deg, #ffd34d, #ff8a3d); border-radius: 999px; padding: 3px 10px; box-shadow: 0 0 18px #ffb347; white-space: nowrap; pointer-events: none; animation: bc-chip .6s infinite; }
 .vibe2d { fill: none; stroke-width: .7; transform-box: fill-box; transform-origin: center; animation: beacon2d var(--d, 1.6s) ease-out infinite; pointer-events: none; }
 body:not(.vibe-mode) .vibe2d { display: none; }
+
+/* 🔊 Vibe: starea senzorului de mișcare */
+.vb-sensor { font-size: 13px; line-height: 1.35; text-align: center; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.08); max-width: 340px; margin: 4px auto 0; }
+.vb-sensor:empty { display: none; }
+.vb-sensor.ok { background: rgba(80, 220, 140, .18); color: #b8ffd6; }
+.vb-sensor.warn { background: rgba(255, 170, 60, .18); color: #ffe0b0; }
+.vb-sensor a { color: #fff; font-weight: 700; word-break: break-all; }

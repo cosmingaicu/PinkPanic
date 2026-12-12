@@ -10,18 +10,21 @@ export function createVibeMeter() {
   let running = false;
   let lastT = performance.now();
 
+  let lastG = null;
+  let events = 0;
   function onMotion(e) {
+    events++;
+    let dev = 0;
     const a = e.acceleration;
-    let dev;
-    if (a && a.x != null) dev = Math.hypot(a.x, a.y, a.z);
-    else {
-      const g = e.accelerationIncludingGravity;
-      if (!g || g.x == null) return;
-      dev = Math.abs(Math.hypot(g.x, g.y, g.z) - 9.81);
+    if (a && a.x != null) dev = Math.hypot(a.x, a.y ?? 0, a.z ?? 0);
+    const g = e.accelerationIncludingGravity;
+    if (g && g.x != null) {
+      // unele telefoane dau „acceleration” mereu 0 -> folosim și saltul față de citirea anterioară
+      if (lastG) dev = Math.max(dev, Math.hypot(g.x - lastG.x, g.y - lastG.y, g.z - lastG.z) * 1.5, Math.abs(Math.hypot(g.x, g.y, g.z) - 9.81));
+      lastG = { x: g.x, y: g.y, z: g.z };
     }
-    const v = Math.min(1, dev / 12); // săritul la concert = 10-15 m/s²
-    motion = motion * 0.9 + v * 0.1 * 3; // reacționează repede, se calmează lin
-    motion = Math.min(1, motion);
+    const v = Math.min(1, dev / 9); // scuturat / sărit = 8-15 m/s²
+    if (v > motion) motion = Math.min(1, motion + (v - motion) * 0.35); // urcă repede
   }
 
   function tick() {
@@ -41,12 +44,25 @@ export function createVibeMeter() {
   const timer = setInterval(() => running && tick(), 100);
 
   return {
-    async start() {
-      if (running) return;
-      running = true;
-      // pe iPhone, senzorul cere permisiune la un tap
-      try { if (typeof DeviceMotionEvent?.requestPermission === 'function') await DeviceMotionEvent.requestPermission(); } catch {}
-      window.addEventListener('devicemotion', onMotion);
+    /** Pe iPhone: TREBUIE apelat direct din tap (înainte de orice await). */
+    requestPermission() {
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        return DeviceMotionEvent.requestPermission().then((r) => r === 'granted').catch(() => false);
+      }
+      return Promise.resolve(true);
+    },
+    async start(permission) {
+      if (!running) {
+        running = true;
+        window.addEventListener('devicemotion', onMotion);
+      }
+      const before = events;
+      await new Promise((r) => setTimeout(r, 1500));
+      if (events > before) return 'ok'; // vin date reale -> merge, orice ar zice restul
+      if (permission === false) return 'denied';
+      if (!window.isSecureContext) return 'insecure';
+      if (typeof DeviceMotionEvent === 'undefined') return 'unsupported';
+      return 'silent'; // laptop fără senzor sau browser care îl blochează
     },
     stop() {
       running = false;
@@ -67,6 +83,7 @@ export function createVibeMeter() {
     },
     get micOn() { return !!audio; },
     get running() { return running; },
+    get sensorEvents() { return events; },
     /** energia 0-100: mișcarea contează cel mai mult, volumul adaugă până la 25 */
     get value() {
       return Math.round(Math.min(100, Math.max(motion, taps) * 85 + mic * 25));

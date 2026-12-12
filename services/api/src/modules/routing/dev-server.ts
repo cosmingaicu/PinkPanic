@@ -36,9 +36,25 @@ export function createDevApp(store: RoutingStore = defaultStore) {
 
 if (process.argv[1] && /dev-server\.(ts|js)$/.test(process.argv[1])) {
   const port = Number(process.env.EVE_PORT ?? 4100);
-  createDevApp().app.listen(port, () => {
+  const { app } = createDevApp();
+  app.listen(port, () => {
     console.log(`Eve dev: harta pe http://localhost:${port}/  ·  API pe http://localhost:${port}/api/map`);
     console.log(`Panou operator: http://localhost:${port}/command-center/`);
-    console.log('Pe telefon (același Wi-Fi): http://<IP-ul laptopului>:' + port + '/');
   });
+  // 📱 pe telefon senzorul de mișcare (Vibe) și busola merg DOAR pe https -> pornim și un https cu certificat local
+  const httpsPort = Number(process.env.EVE_HTTPS_PORT ?? 4443);
+  void (async () => {
+    try {
+      const [{ createServer }, { networkInterfaces }, selfsigned] = await Promise.all([import('node:https'), import('node:os'), import('selfsigned')]);
+      const pems = (selfsigned.default ?? selfsigned).generate([{ name: 'commonName', value: 'pinkpanic.local' }], { days: 30, keySize: 2048 });
+      createServer({ key: pems.private, cert: pems.cert }, app).listen(httpsPort, () => {
+        const ips = Object.values(networkInterfaces()).flat().filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i!.address);
+        console.log('Pe TELEFON (același Wi-Fi), cu senzori (Vibe, busolă):');
+        for (const ip of ips.length ? ips : ['<IP-ul laptopului>']) console.log(`   https://${ip}:${httpsPort}/`);
+        console.log('   (la avertizarea „conexiune nesigură” apasă Avansat -> Continuă; e certificatul local al laptopului)');
+      });
+    } catch (e) {
+      console.log('HTTPS local indisponibil:', (e as Error).message);
+    }
+  })();
 }
