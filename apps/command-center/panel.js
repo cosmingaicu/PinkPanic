@@ -5,6 +5,8 @@
 import { previewPath, zonesForEdges, diffClosed, defaultEnds, demoPresets } from './graph-preview.js';
 import { createRespondersLayer, TEAM_STYLE, fmtEta } from '../responders-layer.js';
 import { initOps } from './ops.js';
+import { initSosInbox } from './sos-inbox.js';
+import { initAngels } from './angels-card.js';
 let ops = null;
 
 const BASE = window.FESTIVAL_API ?? '';
@@ -627,6 +629,16 @@ async function main() {
       },
       toast,
     });
+    initSosInbox({
+      req,
+      getMap: () => state.map,
+      getTeams: () => state.responders?.teams ?? [],
+      label: (id) => node(id)?.label ?? id,
+      beep,
+      toast,
+      onChange: loadResponders,
+    });
+    initAngels({ req, toast });
   } catch (err) {
     setLive(false);
     msg('Nu găsesc API-ul. Pornește `npm run dev:eve` și deschide http://localhost:4100/command-center/', 'error');

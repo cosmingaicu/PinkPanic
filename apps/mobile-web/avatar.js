@@ -57,9 +57,14 @@ export function loadSaved() {
 }
 export function saveAvatars(members) {
   const out = {};
-  for (const m of members) out[m.id] = m.avatar;
+  // pozele (PNG) nu le salvăm: se redesenează din spec-ul Avatar Mode
+  for (const m of members) { const { portraitUrl, figureUrl, ...rest } = m.avatar; out[m.id] = { ...rest, portraitUrl: String(portraitUrl ?? '').startsWith('data:') ? null : portraitUrl ?? null }; }
   try { localStorage.setItem(KEY, JSON.stringify(out)); } catch { /* mod privat */ }
 }
+
+/** Imagini gata încărcate (avatar-maria.js le pune aici), ca să le putem desena sincron în canvas. */
+export const IMG = new Map();
+const ready = (url) => { const i = url && IMG.get(url); return i && i.complete && i.naturalWidth ? i : null; };
 
 /** Insignă rotundă (canvas) cu emoji sau portret, pentru 2D/3D. */
 export function badgeCanvas(avatar, size = 128, highlight = false) {
@@ -74,6 +79,12 @@ export function badgeCanvas(avatar, size = 128, highlight = false) {
   g.lineWidth = highlight ? 10 : 6;
   g.strokeStyle = highlight ? '#ffffff' : '#0f0b1a';
   g.stroke();
+  const face = ready(avatar.portraitUrl);
+  if (face) {
+    g.save(); g.beginPath(); g.arc(r, r, r - 9, 0, Math.PI * 2); g.clip();
+    g.drawImage(face, 9, 9, size - 18, size - 18); g.restore();
+    return c;
+  }
   g.font = `${Math.round(size * 0.56)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
@@ -83,6 +94,8 @@ export function badgeCanvas(avatar, size = 128, highlight = false) {
 
 /** „Pin” stil Snap Map: bulă cu avatar, „+N” dacă sunt mai mulți, nume dedesubt. */
 export function pinCanvas(avatar, name, count = 1, highlight = false) {
+  const fig = ready(avatar.figureUrl);
+  if (fig) return figureCanvas(fig, avatar, name, count, highlight);
   const W = 256, H = 210, c = document.createElement('canvas');
   c.width = W; c.height = H;
   const g = c.getContext('2d');
@@ -113,5 +126,60 @@ export function pinCanvas(avatar, name, count = 1, highlight = false) {
   g.fillStyle = highlight ? '#ff4fa3' : '#ffffff'; g.fill();
   g.fillStyle = highlight ? '#ffffff' : '#15112a';
   g.fillText(name, W / 2, y + h / 2 + 1, tw - 16);
+  return c;
+}
+
+const rr = (g, x, y, w, h, r) => {
+  g.beginPath();
+  g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+};
+/** Avatarul „în picioare” pe hartă, în locul omulețului: cartonaș cu figurina + numele dedesubt. Baza = pământul. */
+function figureCanvas(fig, avatar, name, count, highlight) {
+  const W = 256, H = 262, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const cw = 196, ch = 206, cx = (W - cw) / 2, cy = 4;
+  rr(g, cx, cy, cw, ch, 30);
+  const grd = g.createLinearGradient(0, cy, 0, cy + ch);
+  grd.addColorStop(0, avatar.accentColor); grd.addColorStop(1, '#15112a');
+  g.fillStyle = grd; g.fill();
+  g.save(); rr(g, cx, cy, cw, ch, 30); g.clip();
+  g.drawImage(fig, cx + 2, cy + 6, cw - 4, (cw - 4) * (fig.naturalHeight / fig.naturalWidth));
+  g.restore();
+  rr(g, cx, cy, cw, ch, 30);
+  g.lineWidth = 8; g.strokeStyle = highlight ? '#ff4fa3' : '#ffffff'; g.stroke();
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (count > 1) {
+    g.beginPath(); g.arc(cx + cw - 10, cy + 26, 26, 0, Math.PI * 2);
+    g.fillStyle = '#15112a'; g.fill();
+    g.lineWidth = 5; g.strokeStyle = '#fff'; g.stroke();
+    g.fillStyle = '#fff'; g.font = '800 24px system-ui, sans-serif';
+    g.fillText('+' + (count - 1), cx + cw - 10, cy + 28);
+  }
+  g.font = '800 28px system-ui, sans-serif';
+  const tw = Math.min(W - 10, g.measureText(name).width + 28);
+  const x = (W - tw) / 2, y = 216, h = 42;
+  rr(g, x, y, tw, h, 21);
+  g.fillStyle = highlight ? '#ff4fa3' : '#ffffff'; g.fill();
+  g.fillStyle = highlight ? '#ffffff' : '#15112a';
+  g.fillText(name, W / 2, y + h / 2 + 1, tw - 16);
+  return c;
+}
+/** Are avatar din Avatar Mode gata de desenat? (atunci îl punem în locul omulețului 3D) */
+export const hasFigure = (avatar) => !!ready(avatar?.figureUrl);
+
+/** Pastila cu numele (și „+N”), pentru omulețul-avatar din 3D. */
+export function nameCanvas(name, _count = 0, highlight = false) {
+  const W = 256, H = 64, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.font = '800 30px system-ui, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const tw = Math.min(W - 8, g.measureText(name).width + 32);
+  rr(g, (W - tw) / 2, 8, tw, 48, 24);
+  g.fillStyle = highlight ? '#ff4fa3' : '#ffffff'; g.fill();
+  g.fillStyle = highlight ? '#ffffff' : '#15112a';
+  g.fillText(name, W / 2, 33, tw - 16);
   return c;
 }

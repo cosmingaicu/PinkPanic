@@ -7,7 +7,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { badgeCanvas, pinCanvas } from './avatar.js';
+import { badgeCanvas, pinCanvas, hasFigure, IMG, nameCanvas } from './avatar.js';
 
 const CROWD = { low: 0x3ddc97, medium: 0xffb547, high: 0xff6b3b };
 const S = 1.8; // festivalul mare: 0-100 pe hartă -> ±90 în lume
@@ -556,8 +556,9 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
   function buildPerson(av, faded) {
     const g = new THREE.Group();
     const m = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, transparent: faded, opacity: faded ? 0.45 : 1 });
-    const outfit = m(av.accentColor), hairM = m(av.secondaryColor);
-    const skin = m(SKIN[(av.nickname?.charCodeAt(0) ?? 0) % SKIN.length]);
+    const fig = hasFigure(av); // are avatar din Avatar Mode -> omuleț cu CAPUL avatarului și culorile lui
+    const outfit = m(fig && av.bodyColor ? av.bodyColor : av.accentColor), hairM = m(av.secondaryColor);
+    const skin = m(fig && av.skinHex ? av.skinHex : SKIN[(av.nickname?.charCodeAt(0) ?? 0) % SKIN.length]);
     const pants = m(0x2a2244);
     const limbs = [];
     // picioare (pivot la șold)
@@ -591,6 +592,21 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
       arm.position.set(x, 3.9, 0);
       g.add(arm);
       limbs.push(arm);
+    }
+    if (fig) {
+      // capul = fața avatarului (PNG transparent), mereu întoarsă spre cameră
+      const tex = new THREE.Texture(IMG.get(av.portraitUrl));
+      tex.needsUpdate = true;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const face = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: faded ? 0.5 : 1, depthWrite: false }));
+      face.scale.setScalar(2.9);
+      face.center.set(0.5, 0.12);
+      face.position.y = 3.75;
+      face.renderOrder = 6;
+      g.add(face);
+      g.scale.setScalar(1.25);
+      g.userData.limbs = limbs;
+      return g;
     }
     // cap
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.75, 12, 10), skin);
@@ -862,13 +878,18 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
       const curve = curves[m.id];
       const slot = arrived.indexOf(m.id);
       const person = buildPerson(m.avatar, m.status === 'stale');
+      const big = m.id === 'me' || m.id === state.selected;
+      // cu avatar din Avatar Mode: avatarul stă în picioare ÎN LOCUL omulețului (nu deasupra capului)
+      const fig = hasFigure(m.avatar);
+      let badgeTex;
+      if (fig) { badgeTex = new THREE.CanvasTexture(nameCanvas(m.id === 'me' ? 'Eu' : m.name, 0, m.id === state.selected)); badgeTex.colorSpace = THREE.SRGBColorSpace; }
       const badge = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: badgeTexture(m.avatar, m.id === 'me' || m.id === state.selected), depthTest: false, transparent: true,
+        map: fig ? badgeTex : badgeTexture(m.avatar, big), depthTest: false, transparent: true,
         opacity: m.status === 'stale' ? 0.45 : 1,
       }));
       badge.renderOrder = 10;
-      const big = m.id === 'me' || m.id === state.selected;
-      badge.scale.setScalar(big ? 4.2 : 3.2);
+      if (fig) badge.scale.set(4, 1, 1); // doar numele, deasupra omulețului-avatar
+      else badge.scale.setScalar(big ? 4.2 : 3.2);
       const tag = label(m.name, 'label3d member3d');
       tag.element.style.borderColor = m.color;
       dynGroup.add(person, badge, tag);
@@ -894,11 +915,11 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
         // mers: brațele și picioarele se balansează
         const swing = walking ? Math.sin(t * 12 + phase) * 0.7 : Math.sin(t * 4.4 + phase) * 0.25;
         person.userData.limbs.forEach((l, i) => (l.rotation.x = i % 2 ? swing : -swing));
-        badge.position.copy(tmp).setY(7.2 + hop + Math.sin(t * 2 + phase) * 0.25);
+        badge.position.copy(tmp).setY(fig ? 9 + hop : 7.2 + hop + Math.sin(t * 2 + phase) * 0.25);
         badge.visible = walking; // static: îi arată pin-urile grupate
         tag.position.copy(tmp).setY(9.6 + hop);
-        // cu 20 de oameni arătăm numele doar pentru „Eu” și pentru cel selectat
-        tag.visible = big && walking;
+        // cu 20 de oameni arătăm numele doar pentru „Eu” și pentru cel selectat (avatarul are deja numele)
+        tag.visible = big && walking && !fig;
       });
     }
 
@@ -911,21 +932,23 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
       const lead = ms.find((x) => x.id === state.selected) ?? ms[0];
       const hl = ms.some((x) => x.id === state.selected || x.id === 'me');
       const name = (lead.id === 'me' ? 'Eu' : lead.name) + (ms.length > 1 ? ` +${ms.length - 1}` : '');
-      const tex = new THREE.CanvasTexture(pinCanvas(lead.avatar, name, ms.length, ms.some((x) => x.id === state.selected)));
+      const standee = hasFigure(lead.avatar); // avatarul e deja omulețul de pe hartă -> aici doar numele
+      const tex = new THREE.CanvasTexture(standee ? nameCanvas(name, 0, ms.some((x) => x.id === state.selected)) : pinCanvas(lead.avatar, name, ms.length, ms.some((x) => x.id === state.selected)));
       tex.colorSpace = THREE.SRGBColorSpace;
       const pin = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, opacity: lead.status === 'stale' ? 0.55 : 1 }));
       pin.center.set(0.5, 0.08);
-      const sc = hl ? 11 : 9;
-      pin.scale.set(sc, sc * (210 / 256), 1);
+      const sc = standee ? (hl ? 6 : 5) : hl ? 11 : 9;
+      pin.scale.set(sc, sc * (tex.image.height / tex.image.width), 1);
       pin.renderOrder = 12;
-      pin.position.copy(P(byId[nodeId])).setY(3);
+      // avatarul stă în fața locului (spre cameră), pe pământ; ceilalți au pin-ul plutind
+      pin.position.copy(P(byId[nodeId])).setY(standee ? 9.5 : 3);
       pin.userData.memberIds = ms.map((x) => x.id);
       dynGroup.add(pin);
       friendPicks.push(pin);
       const ph = Math.random() * 6;
       animated.push((t) => {
         pin.visible = visibleFn(t);
-        pin.position.y = 3 + Math.sin(t * 1.8 + ph) * 0.3;
+        pin.position.y = (standee ? 9.5 : 3) + Math.sin(t * 1.8 + ph) * 0.3;
         tex.needsUpdate = false;
       });
     };

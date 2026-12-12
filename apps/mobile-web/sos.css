@@ -141,3 +141,7 @@
 .sos-strobe span { font-size: 96px; font-weight: 900; color: #000; mix-blend-mode: difference; }
 .sos-strobe small { color: #000; mix-blend-mode: difference; font-weight: 700; }
 @keyframes sos-strobe { 0% { background: #fff; } 50% { background: #ff2d55; } }
+
+.sos-quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.sos-quick button { border: 1px solid #5a2a3a; background: #1e0f16; color: #ffd0da; border-radius: 999px; padding: 8px 12px; font-size: 14px; font-weight: 700; }
+.sos-quick button.on { background: #ff2d55; color: #fff; border-color: #ff2d55; }

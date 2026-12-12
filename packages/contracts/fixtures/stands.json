@@ -593,12 +593,12 @@
   },
   {
    "id": "s51",
-   "name": "Vestiare & lockere",
+   "name": "Vestiar",
    "category": "lockers",
    "nodeId": "lockers",
    "x": 21.0,
    "y": 81.9,
-   "desc": "lockere cu cod",
+   "desc": "lași geaca și rucsacul, primești un bon",
    "tags": []
   }
  ]

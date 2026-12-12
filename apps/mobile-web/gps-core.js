@@ -59,3 +59,20 @@ export function smooth(prev, next, accuracyM = 10) {
 function clamp(v, a, b) {
   return Math.max(a, Math.min(b, v));
 }
+
+/**
+ * Calibrare în 2 puncte: atingi locul A, mergi, atingi locul B.
+ * Din distanța reală (GPS) vs distanța de pe hartă aflăm SINGURI scara și rotația hărții.
+ * A, B = { lat, lon, x, y }. Întoarce { scale, rot, meters } sau null dacă ai mers prea puțin.
+ */
+export function fitTwoPoints(A, B, minMeters = 12) {
+  const cos = Math.cos((A.lat * Math.PI) / 180);
+  const e = (B.lon - A.lon) * M_PER_DEG_LON * cos;
+  const n = (B.lat - A.lat) * M_PER_DEG_LAT;
+  const meters = Math.hypot(e, n);
+  const mx = B.x - A.x, my = -(B.y - A.y); // pe hartă y crește în jos
+  const mapM = Math.hypot(mx, my) * UNIT_M;
+  if (meters < minMeters || mapM < UNIT_M) return null;
+  const rot = (((Math.atan2(my, mx) - Math.atan2(n, e)) * 180) / Math.PI + 540) % 360 - 180;
+  return { scale: clamp(mapM / meters, 0.5, 60), rot: Math.round(rot), meters: Math.round(meters) };
+}

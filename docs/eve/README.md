@@ -174,7 +174,7 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - Panoul de jos refăcut: 4 acțiuni rapide (✨ Reunește gașca, 🔦 Lanternă, 📍 Aproape, 👻 Mod fantomă), secțiuni „Gașca ta” și „Locurile mele”. Pe laptop (≥900px) panoul devine coloană în stânga.
 - 🔦 Lanterna se pornește din butonul strălucitor de pe hartă, din panou sau din cardul prietenului (alegi pe cine cauți).
 - 📍 Aproape: cea mai bună toaletă / apă / mâncare / bar / medical / încărcare, după rută ȘI coadă (sare peste cea plină chiar dacă e mai aproape).
-- 📌 Locurile mele: salvezi ⛺ cortul, 🚗 mașina, 🎒 locker-ul (tap pe hartă), apar ca steaguri în 2D/3D, „Du-mă” oricând. Tap pe un loc de pe hartă = cardul locului.
+- 📌 Locurile mele: salvezi ⛺ cortul, 🚗 mașina (tap pe hartă), apar ca steaguri în 2D/3D, „Du-mă” oricând. Tap pe un loc de pe hartă = cardul locului.
 
 ## Command Center v3 · Festival Ops (pas 6)
 - **Bandă KPI live**: oameni pe teren, cea mai aglomerată zonă (cu ▲/▼), zone cu risc în 15 min (roșu când >0), SOS active, ETA mediu echipaje.
@@ -253,3 +253,11 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - Buton ◎ „Unde sunt eu”.
 - **🔦 Lanterna sincronizată** (gașca reală): când pornești lanterna pe un prieten, telefonul lui se deschide singur pe ecranul „X te caută!” și clipește în **exact aceleași culori** (codul e calculat din id-urile reale ale amândurora). „Ne-am găsit!” pe oricare telefon oprește lanterna la amândoi, cu confetti. `PUT /api/crew/groups/:code/beacon {me, to|null, found?}`.
 - Reparat: lanterna închisă imediat după pornire lăsa raza pe hartă (pornirea asincronă continua după închidere).
+
+## 🔐 Cont email + PIN + cod de confirmare
+- `POST /api/crew/account/login {email, pin}`: cont nou -> 202 `{needsVerify, sentBy: 'email'|'terminal'}`; cont confirmat -> 200 + token.
+- `POST /api/crew/account/verify {email, code}` -> 201 + token. Cod de 6 cifre, valabil 15 min, maxim 5 încercări.
+- Email real: `SMTP_USER` / `SMTP_PASS` în `.env` din rădăcină (vezi `.env.example`). Fără ele, codul se afișează în terminalul `npm run dev:full`.
+- Fără SMTP (sau `EMAIL_CODE=off`) contul se face direct, fără cod; cu SMTP (sau `EMAIL_CODE=on`) se cere codul de pe email.
+- Organizatori: `/accounts.html?operator` (lista conturilor, export CSV), API `GET /api/crew/accounts` doar cu token de operator, fără PIN-uri/hash-uri.
+- Cont = email + parolă (min. 6 caractere; PIN-urile vechi de 4 cifre încă merg). Cu SMTP: mail cu buton „✅ Confirmă contul” (`GET /api/crew/account/confirm?email&code`) + cod; contul intră în baza de date DOAR după confirmare (până atunci stă în memorie 15 min). Aplicația face poll la login (`poll: true`) și te conectează singură.

@@ -1,10 +1,11 @@
 import { api, net, authToken } from './api.js';
 import { createVibeMeter } from './vibe.js';
-import { toMap, snapToPaths, nearestLocation, smooth } from './gps-core.js';
+import { toMap, snapToPaths, nearestLocation, smooth, fitTwoPoints } from './gps-core.js';
 import { createStepDetector, headingFrom, stepOnMap } from './pdr-core.js';
 import { planOffline } from './offline-route.js';
 import { queueMinutes, queueWord, matchStand, pinCanvas, WALK_M_PER_MIN as EX_WALK } from './explore.js';
 import { subscribeRoutes } from './realtime.js';
+import { mySpec, apply as applyMaria, faceHtml, render as renderMaria } from './avatar-maria.js';
 import { defaultAvatar, loadSaved, saveAvatars, ACCENTS, HAIR_COLORS, EMOJIS, HAIR, OUTFITS } from './avatar.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -238,8 +239,17 @@ function drawMap() {
     const lead = ms.find((m) => m.id === state.selected) ?? ms[0];
     const cx = n.x + 3.2, cy = n.y - 3.2;
     const g = el('g', { class: 'bubble2d' + (lead.status === 'stale' ? ' stale' : ''), transform: `translate(${cx} ${cy})` });
-    g.append(el('circle', { r: 2.6, fill: lead.color, stroke: lead.id === 'me' ? '#ff4fa3' : '#fff', 'stroke-width': 0.55 }));
-    g.append(el('text', { y: 0.95, 'text-anchor': 'middle', class: 'member-emoji big' }, lead.avatar.emoji || lead.name[0]));
+    if (lead.avatar.figureUrl) {
+      // tot avatarul din Avatar Mode: cartonaș cu figurina, cu vârf spre loc (mai mare decât bulele)
+      g.setAttribute('transform', `translate(${n.x + 4.2} ${n.y - 6.2}) scale(1.7)`);
+      const stroke = lead.id === 'me' ? '#ff4fa3' : '#fff';
+      g.append(el('path', { d: 'M-0.9 2.4 L0 3.6 L0.9 2.4 Z', fill: stroke }));
+      g.append(el('rect', { x: -2.7, y: -3.6, width: 5.4, height: 6.1, rx: 0.9, fill: lead.color, stroke, 'stroke-width': 0.4 }));
+      g.append(el('image', { href: lead.avatar.figureUrl, x: -2.5, y: -3.4, width: 5, height: 5.6, preserveAspectRatio: 'xMidYMax meet' }));
+    } else {
+      g.append(el('circle', { r: 2.6, fill: lead.color, stroke: lead.id === 'me' ? '#ff4fa3' : '#fff', 'stroke-width': 0.55 }));
+      g.append(el('text', { y: 0.95, 'text-anchor': 'middle', class: 'member-emoji big' }, lead.avatar.emoji || lead.name[0]));
+    }
     if (ms.length > 1) {
       g.append(el('circle', { cx: 2.2, cy: 1.9, r: 1.25, fill: '#15112a', stroke: '#fff', 'stroke-width': 0.25 }));
       g.append(el('text', { x: 2.2, y: 2.45, 'text-anchor': 'middle', class: 'bubble-count' }, '+' + (ms.length - 1)));
@@ -261,6 +271,8 @@ function drawMap() {
   for (const l of layers) {
     try { l.draw2d?.(svg, { state, node, el }); } catch (err) { console.warn('layer', l.id, err); }
   }
+  // prietenii (cu avatarul) stau deasupra pin-urilor de standuri
+  for (const g of svg.querySelectorAll('.bubble2d')) svg.append(g);
 }
 
 // ---------- mulțimea LIVE (toți participanții, anonim) ----------
@@ -350,7 +362,7 @@ function openZone(id) {
       ? friends.map((m) => {
           const b = document.createElement('button');
           b.className = 'gc-row';
-          b.innerHTML = `<span class="bub" style="background:${m.color}">${m.avatar.emoji}<i style="background:${STATUS_DOT[m.status]}"></i></span>
+          b.innerHTML = `<span class="bub" style="background:${m.color}">${faceHtml(m.avatar)}<i style="background:${STATUS_DOT[m.status]}"></i></span>
             <b>${m.id === 'me' ? `${m.name} (tu)` : m.name}</b><small>${ago(m)}</small><span class="chev">›</span>`;
           b.addEventListener('click', () => openFriend(m.id, hereWith(m)));
           return b;
@@ -555,14 +567,13 @@ async function findNearest(cat) {
   map3d?.focusNode(best.id);
 }
 
-// ---------- 📌 Locurile mele: cortul, mașina, locker-ul (salvate pe telefon) ----------
+// ---------- 📌 Locurile mele: cortul și mașina (salvate pe telefon + în cont) ----------
 const PIN_KEY = 'festivalos.mypins.v1';
 const PIN_TYPES = [
   { id: 'tent', ico: '⛺', name: 'Cortul meu', hint: 'camping' },
   { id: 'car', ico: '🚗', name: 'Mașina mea', hint: 'parcare' },
-  { id: 'locker', ico: '🎒', name: 'Locker-ul meu', hint: 'vestiare' },
 ];
-const myPins = () => JSON.parse(localStorage.getItem(PIN_KEY) ?? '{}');
+const myPins = () => { const p = JSON.parse(localStorage.getItem(PIN_KEY) ?? '{}'); delete p.locker; return p; };
 let pinMode = null;
 function drawMyPins() {
   const pins = myPins();
@@ -576,7 +587,7 @@ function drawMyPins() {
         const go = Object.assign(document.createElement('button'), { className: 'btn small primary', textContent: 'Du-mă' });
         go.addEventListener('click', async () => { await routeToNode(at.id, `${t.ico} Spre ${t.name.toLowerCase()} (${at.label})`); map3d?.focusNode(at.id); });
         const del = Object.assign(document.createElement('button'), { className: 'btn small ghost', textContent: '✕', title: 'Șterge' });
-        del.addEventListener('click', () => { const p = myPins(); delete p[t.id]; localStorage.setItem(PIN_KEY, JSON.stringify(p)); drawMyPins(); drawMap(); });
+        del.addEventListener('click', () => { const p = myPins(); delete p[t.id]; localStorage.setItem(PIN_KEY, JSON.stringify(p)); drawMyPins(); drawMap(); syncAccount({ places: p }); });
         row.append(go, del);
       } else {
         row.innerHTML = `<span class="ico">${t.ico}</span><span class="txt">+ Salvează ${t.name.toLowerCase()} <small>atinge apoi locul pe hartă (ex. ${t.hint})</small></span>`;
@@ -596,6 +607,7 @@ function savePin(type, nodeId) {
   const p = myPins();
   p[type] = nodeId;
   localStorage.setItem(PIN_KEY, JSON.stringify(p));
+  syncAccount({ places: p }); // în cont (baza de date): cortul te așteaptă și pe alt telefon
   pinMode = null;
   document.body.classList.remove('pin-mode');
   const t = PIN_TYPES.find((x) => x.id === type);
@@ -663,7 +675,7 @@ function openFindPicker() {
       const b = document.createElement('button');
       b.className = 'fr';
       b.dataset.id = m.id;
-      b.innerHTML = `<span class="bub" style="background:${m.color}">${m.avatar.emoji}</span><span class="nm">${m.name}</span><span class="ago">${node(m.nodeId).label.replace(' · Pink', '')}</span><span class="tick">✓</span>`;
+      b.innerHTML = `<span class="bub" style="background:${m.color}">${faceHtml(m.avatar)}</span><span class="nm">${m.name}</span><span class="ago">${node(m.nodeId).label.replace(' · Pink', '')}</span><span class="tick">✓</span>`;
       b.addEventListener('click', () => { sel.has(m.id) ? sel.delete(m.id) : sel.add(m.id); upd(); });
       return b;
     }),
@@ -755,7 +767,7 @@ async function pollEvac() {
 const GPS_KEY = 'festivalos.gps.v1';
 const gps = { on: false, watch: null, anchor: null, raw: null, pos: null, acc: null, err: null, calibrating: false, unsent: false, scale: 8, mode: 'auto', lastFix: 0, heading: null, steps: 0 };
 try { Object.assign(gps, JSON.parse(localStorage.getItem(GPS_KEY) ?? '{}')); gps.on = false; } catch {}
-const saveGps = () => localStorage.setItem(GPS_KEY, JSON.stringify({ anchor: gps.anchor, scale: gps.scale, mode: gps.mode, wasOn: gps.on }));
+const saveGps = () => localStorage.setItem(GPS_KEY, JSON.stringify({ anchor: gps.anchor, scale: gps.scale, custom: !!gps.custom, calA: gps.calA ?? null, mode: gps.mode, wasOn: gps.on }));
 
 // GPS-ul e „bun” dacă a venit o poziție în ultimele 8 s cu precizie sub 30 m; altfel mergem pe pași + busolă
 const gpsGood = () => gps.mode !== 'steps' && Date.now() - gps.lastFix < 8000 && (gps.acc ?? 99) <= 30;
@@ -859,7 +871,10 @@ function updateGpsChip() {
     : `${off ? '📴 ' : ''}${src} · ${where}${gps.err ? ' · ' + gps.err : ''}`;
   $('gps-txt').title = off ? 'Fără internet: GPS-ul și harta merg în continuare; poziția se trimite când revine semnalul.' : 'Locația ta live din GPS';
   chip.classList.toggle('offline', off);
-  $('gps-scale').textContent = gps.scale === 1 ? '×1 real' : '×' + gps.scale + ' sală';
+  // scara GPS: cât te miști pe hartă pentru 1 m mers în realitate
+  chip.classList.toggle('cal', !!gps.calibrating);
+  $('gps-scale').textContent = gps.custom ? `📏 ×${gps.scale.toFixed(1)} potrivit` : gps.scale === 1 ? '🎪 festival real' : gps.scale === 20 ? '🏠 cameră ×20' : '🏫 sală ×8';
+  $('gps-scale').title = gps.scale === 1 ? '1 m mers = 1 m pe hartă (la festivalul adevărat)' : `Demo: 1 m mers = ${gps.scale} m pe hartă, ca să traversezi festivalul mergând prin ${gps.scale === 20 ? 'cameră' : 'sală'}`;
   $('gps-mode').textContent = gps.mode === 'steps' ? '👣 doar pași' : '📍 auto';
   $('gps-mode').setAttribute('aria-pressed', String(gps.mode === 'steps'));
 }
@@ -1087,18 +1102,18 @@ navigator.getBattery?.().then((b) => {
 function meForCrew() {
   const m = me();
   const live = gps.pos && Date.now() - gps.pos.at < 60_000 ? { x: +gps.pos.x.toFixed(2), y: +gps.pos.y.toFixed(2) } : {};
-  return { id: crewId(), name: m.name, emoji: m.avatar.emoji || '🙂', color: m.color, nodeId: m.nodeId, ...live, sharing: m.status !== 'sharing_off', ...(vibe?.running ? { energy: vibe.value } : {}), ...(applyBatt(), m.battery != null ? { battery: m.battery, charging: !!m.charging, batteryManual: !!m.batteryManual, ...(m.batteryManual ? { batteryAgeMin: m.batteryAgeMin } : {}) } : {}) };
+  return { id: crewId(), name: m.name, emoji: m.avatar.emoji || '🙂', color: m.color, ...(m.avatar.mspec ? { avatarSpec: m.avatar.mspec } : {}), nodeId: m.nodeId, ...live, sharing: m.status !== 'sharing_off', ...(vibe?.running ? { energy: vibe.value } : {}), ...(applyBatt(), m.battery != null ? { battery: m.battery, charging: !!m.charging, batteryManual: !!m.batteryManual, ...(m.batteryManual ? { batteryAgeMin: m.batteryAgeMin } : {}) } : {}) };
 }
 const demoCrew = state.members;
 function applyGroup(g) {
-  realCrew = { code: g.code, name: g.name, version: g.version };
+  realCrew = { code: g.code, name: g.name, version: g.version, owner: g.owner ?? null };
   localStorage.setItem(CREW_KEY, JSON.stringify(realCrew));
   const prev = Object.fromEntries(state.members.map((m) => [m.id, m]));
   const others = g.members
     .filter((m) => m.id !== crewId())
     .map((m, i) => {
       const nodeId = m.nodeId ?? (m.x != null ? nearestLocation(state.map, m.x, m.y)?.id : null) ?? prev[m.id]?.nodeId ?? me().nodeId;
-      const avatar = { ...defaultAvatar(m.name, i + 1), nickname: m.name, accentColor: m.color, emoji: m.emoji };
+      const avatar = applyMaria({ ...defaultAvatar(m.name, i + 1), nickname: m.name, accentColor: m.color, emoji: m.emoji }, m.avatarSpec, avatarsChanged);
       return { id: m.id, real: true, avatar, get name() { return this.avatar.nickname; }, get color() { return this.avatar.accentColor; }, status: m.status, nodeId, seenMin: m.seenMin, seenSec: m.seenSec, battery: m.battery, charging: m.charging, batteryManual: m.batteryManual, batteryAgeMin: m.batteryAgeMin, live: m.x != null ? { x: m.x, y: m.y } : null };
     });
   const before = JSON.stringify(state.members.map((m) => [m.id, m.nodeId, m.status]));
@@ -1152,7 +1167,7 @@ async function pullCrew() {
   if (!realCrew || crewBusy) return;
   crewBusy = true;
   try { applyGroup(await crewReq('GET', `/api/crew/groups/${realCrew.code}?me=${crewId()}`)); }
-  catch (e) { if (e.status === 403 || e.status === 404) { setMsg('Nu mai ești în gașca ' + realCrew.code + '.', 'warn'); leaveCrewLocal(); } }
+  catch (e) { if (e.status === 403 || e.status === 404) { const c = realCrew.code; leaveCrewLocal(); syncAccount({ crewCode: null }); setMsg('Nu mai ești în gașca ' + c + ' (ai ieșit sau ai fost scos).', 'warn'); showBanner('🚪 Nu mai ești în gașca ' + c); } }
   finally { crewBusy = false; }
 }
 async function pushMe(force = false) {
@@ -1173,10 +1188,11 @@ async function joinCrew(code) {
   setMsg(`👥 Ai intrat în ${realCrew.name} (${realCrew.code}).`, 'ok');
   syncAccount({ crewCode: realCrew.code });
 }
-// ---------- 🔐 cont cu email + PIN (gașca + profilul te urmează pe orice telefon) ----------
+// ---------- 🔐 cont cu email + parolă (gașca + profilul te urmează pe orice telefon) ----------
 const ACCT_KEY = 'festivalos.account.v1';
 let account = null;
 try { account = JSON.parse(localStorage.getItem(ACCT_KEY) ?? 'null'); } catch {}
+const acctErr = (t) => { $('crew-err').textContent = t; if ($('welcome')?.open) $('wl-err').textContent = t; };
 async function acctReq(method, path, body) {
   const res = await fetch(path, { method, headers: { 'content-type': 'application/json', ...(account?.token ? { 'x-account-token': account.token } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
   const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
@@ -1187,6 +1203,20 @@ function drawAccount() {
   $('acct-out')?.classList.toggle('hidden', !!account);
   $('acct-in')?.classList.toggle('hidden', !account);
   if (account) $('acct-who').textContent = `🔐 ${account.email}`;
+  checkAngel();
+}
+// 😇 dacă organizatorii au pus contul tău ca „înger” (echipaj SOS), îți arătăm intrarea în tură
+let angelFor = null;
+async function checkAngel() {
+  const chip = $('angel-chip'), link = $('acct-angel');
+  const show = (on) => { chip?.classList.toggle('hidden', !on); link?.classList.toggle('hidden', !on); };
+  if (!account?.token) { angelFor = null; return show(false); }
+  if (angelFor === account.token) return;
+  angelFor = account.token;
+  try {
+    const r = await fetch('/api/angels/me', { headers: { 'x-account-token': account.token } });
+    show(r.ok);
+  } catch { show(false); }
 }
 async function syncAccount(patch) {
   if (!account) return;
@@ -1195,37 +1225,131 @@ async function syncAccount(patch) {
 }
 async function loginAccount() {
   const email = $('acct-email').value.trim(), pin = $('acct-pin').value.trim();
-  $('crew-err').textContent = '';
-  if (!email.includes('@')) { $('crew-err').textContent = 'Scrie emailul tău.'; return; }
-  if (!/^\d{4,6}$/.test(pin)) { $('crew-err').textContent = 'PIN-ul are 4-6 cifre.'; return; }
+  acctErr('');
+  if (!email.includes('@')) { acctErr('Scrie emailul tău.'); return; }
+  if (pin.length < 4) { acctErr('Scrie parola (cont nou: minim 6 caractere).'); return; }
   const m = me();
-  const nm = $('crew-me')?.value.trim();
+  const nm = ($('welcome')?.open ? $('wl-name').value : $('crew-me')?.value)?.trim();
   if (nm && nm !== m.name) { m.avatar.nickname = nm; saveAvatars(demoCrew); }
   try {
     const a = await acctReq('POST', '/api/crew/account/login', {
       email, pin, deviceCrewId: crewId(), crewCode: realCrew?.code ?? null,
       profile: { name: m.name === 'Eu' ? undefined : m.name, emoji: m.avatar.emoji, color: m.color },
     });
-    account = { email: a.email, token: a.token };
-    localStorage.setItem(ACCT_KEY, JSON.stringify(account));
-    // același „tu” pe orice telefon: id-ul din gașcă + numele + avatarul vin din cont
-    const switched = a.crewId !== crewId();
-    localStorage.setItem(CREW_ID_KEY, a.crewId);
-    if (a.profile?.name) m.avatar.nickname = a.profile.name;
-    if (a.profile?.emoji) m.avatar.emoji = a.profile.emoji;
-    if (a.profile?.color) m.avatar.accentColor = a.profile.color;
-    saveAvatars(demoCrew);
-    $('acct-pin').value = '';
-    if (a.crewCode && (switched || realCrew?.code !== a.crewCode)) {
-      try { await joinCrew(a.crewCode); } catch { /* gașca a expirat: rămâi fără */ }
-    } else if (!a.crewCode && realCrew) syncAccount({ crewCode: realCrew.code });
-    drawAccount();
-    openCrewDlg();
-    refresh();
-    showBanner(a.created ? `🔐 Cont creat: ${a.email}. Pe alt telefon intri cu același PIN.` : `👋 Bine ai revenit, ${me().name}!${a.crewCode ? ' Gașca ta e înapoi.' : ''}`);
+    if (a.needsVerify) {
+      // cont nou: a plecat un mail cu butonul „Confirmă contul”; contul intră în baza de date abia după ce îl apeși
+      pendingVerify = a.email;
+      $('acct-verify').classList.remove('hidden');
+      $('acct-resend').classList.remove('hidden');
+      $('acct-help').textContent = a.sentBy === 'terminal'
+        ? `📩 Mod demo (fără server de mail): linkul și codul au apărut în terminalul serverului. Te conectăm automat după confirmare.`
+        : `📩 Ți-am trimis un mail pe ${a.email}. Deschide-l (verifică și Spam) și apasă „✅ Confirmă contul”: te conectăm automat aici. Sau scrie codul din mail:`;
+      startConfirmPoll(email, pin);
+      return;
+    }
+    await applyAccount(a);
   } catch (e) {
-    $('crew-err').textContent = e.message === 'Failed to fetch' ? 'Fără net: încearcă când ai semnal.' : e.message;
+    acctErr(e.message === 'Failed to fetch' ? 'Fără net: încearcă când ai semnal.' : e.message);
   }
+}
+let pendingVerify = null, resetMode = false, confirmPoll = null;
+// după ce omul apasă linkul din mail (pe orice dispozitiv), aplicația îl conectează singură
+function startConfirmPoll(email, password) {
+  clearInterval(confirmPoll);
+  const until = Date.now() + 15 * 60_000;
+  confirmPoll = setInterval(async () => {
+    if (account || Date.now() > until || pendingVerify !== email) return clearInterval(confirmPoll);
+    try {
+      const a = await acctReq('POST', '/api/crew/account/login', { email, password, poll: true });
+      if (a.token) {
+        clearInterval(confirmPoll);
+        pendingVerify = null;
+        $('acct-verify').classList.add('hidden'); $('acct-resend').classList.add('hidden');
+        await applyAccount({ ...a, created: true });
+      }
+    } catch { /* încă neconfirmat / fără net: reîncercăm */ }
+  }, 3000);
+}
+async function forgotPin() {
+  const email = $('acct-email').value.trim();
+  acctErr('');
+  if (!email.includes('@')) { acctErr('Scrie întâi emailul contului.'); return; }
+  try {
+    const r = await acctReq('POST', '/api/crew/account/forgot', { email });
+    resetMode = true;
+    pendingVerify = r.email;
+    $('acct-verify').classList.remove('hidden');
+    $('acct-pin').value = '';
+    $('acct-pin').placeholder = 'Parolă nouă';
+    $('acct-confirm').textContent = 'Schimbă parola';
+    $('acct-help').textContent = r.sentBy === 'terminal'
+      ? '🔑 Codul a apărut în terminalul serverului (mod demo). Scrie parola NOUĂ sus și codul aici:'
+      : `🔑 Dacă ${r.email} are cont, ți-am trimis un cod (verifică și Spam). Scrie parola NOUĂ sus și codul aici:`;
+    $('acct-code').focus();
+  } catch (e) { acctErr(e.message === 'Failed to fetch' ? 'Fără net: încearcă când ai semnal.' : e.message); }
+}
+async function confirmAccount() {
+  const code = $('acct-code').value.replace(/\s/g, '');
+  acctErr('');
+  if (!/^\d{6}$/.test(code)) { acctErr('Codul are 6 cifre.'); return; }
+  const email = pendingVerify ?? $('acct-email').value.trim();
+  try {
+    let a;
+    if (resetMode) {
+      const password = $('acct-pin').value.trim();
+      if (password.length < 6) { acctErr('Scrie sus parola nouă (minim 6 caractere).'); return; }
+      a = await acctReq('POST', '/api/crew/account/reset', { email, code, password });
+    } else a = await acctReq('POST', '/api/crew/account/verify', { email, code });
+    pendingVerify = null; resetMode = false;
+    $('acct-verify').classList.add('hidden');
+    $('acct-code').value = '';
+    $('acct-pin').placeholder = 'Parolă';
+    $('acct-resend').classList.add('hidden');
+    clearInterval(confirmPoll);
+    $('acct-confirm').textContent = 'Confirmă';
+    await applyAccount(a);
+  } catch (e) { acctErr(e.message === 'Failed to fetch' ? 'Fără net: încearcă când ai semnal.' : e.message); }
+}
+// 👋 la prima deschidere: ecranul de bun venit folosește aceeași cutie de cont (o mutăm temporar în el)
+const WELCOME_KEY = 'festivalos.welcome.v1';
+function openWelcome() {
+  const box = $('acct-out');
+  $('wl-slot').append(box);
+  $('wl-name').value = me().name === 'Eu' ? '' : me().name;
+  $('wl-err').textContent = '';
+  $('welcome').showModal();
+}
+function closeWelcome() {
+  localStorage.setItem(WELCOME_KEY, '1');
+  const box = $('acct-out');
+  $('crew-dlg').insertBefore(box, $('acct-in'));
+  if ($('welcome').open) $('welcome').close();
+}
+async function applyAccount(a) {
+  const m = me();
+  account = { email: a.email, token: a.token };
+  localStorage.setItem(ACCT_KEY, JSON.stringify(account));
+  // același „tu” pe orice telefon: id-ul din gașcă + numele + avatarul vin din cont
+  const switched = a.crewId !== crewId();
+  localStorage.setItem(CREW_ID_KEY, a.crewId);
+  if (a.profile?.name) m.avatar.nickname = a.profile.name;
+  if (a.profile?.emoji) m.avatar.emoji = a.profile.emoji;
+  if (a.profile?.color) m.avatar.accentColor = a.profile.color;
+  // avatarul din Avatar Mode vine și el din cont (telefon nou / incognito)
+  if (a.profile?.avatarSpec && !mySpec()) { try { localStorage.setItem('pinkpanic.saved', JSON.stringify(a.profile.avatarSpec)); } catch { /* */ } loadMyAvatar(); }
+  saveAvatars(demoCrew);
+  $('acct-pin').value = '';
+  // 📌 locurile mele: ce e în cont câștigă; dacă contul nu are încă, urcăm ce e pe telefon
+  const local = myPins();
+  if (a.places && Object.keys(a.places).length) { localStorage.setItem(PIN_KEY, JSON.stringify({ ...local, ...a.places })); drawMyPins(); drawMap(); }
+  else if (Object.keys(local).length) syncAccount({ places: local });
+  if (a.crewCode && (switched || realCrew?.code !== a.crewCode)) {
+    try { await joinCrew(a.crewCode); } catch { /* gașca a expirat: rămâi fără */ }
+  } else if (!a.crewCode && realCrew) syncAccount({ crewCode: realCrew.code });
+  drawAccount();
+  if ($('welcome').open) closeWelcome(); else openCrewDlg();
+  refresh();
+  showBanner(a.created ? `🔐 Cont creat: ${a.email}. Pe alt telefon intri cu același email și parolă.` : `👋 Bine ai revenit, ${me().name}!${a.crewCode ? ' Gașca ta e înapoi.' : ''}`);
 }
 async function logoutAccount() {
   await acctReq('POST', '/api/crew/account/logout').catch(() => {});
@@ -1242,7 +1366,7 @@ function leaveCrewLocal() {
   refresh();
 }
 async function leaveCrew() {
-  if (realCrew) await crewReq('DELETE', `/api/crew/groups/${realCrew.code}/members/${crewId()}`).catch(() => {});
+  if (realCrew) await crewReq('DELETE', `/api/crew/groups/${realCrew.code}/members/${crewId()}?by=${crewId()}`).catch(() => {});
   leaveCrewLocal();
   syncAccount({ crewCode: null });
 }
@@ -1253,6 +1377,40 @@ function drawCrewReal() {
   b.textContent = realCrew ? `👥 ${realCrew.code} · ${n + 1} reali` : '👥 Gașcă reală';
   b.classList.toggle('on', !!realCrew);
 }
+// 👥 lista gășcii: cine a creat-o (👑) poate scoate oameni cu ✕
+function drawCrewList() {
+  const boss = realCrew?.owner === crewId();
+  const row = (m, isMe) => {
+    const d = document.createElement('div');
+    d.className = 'crew-m';
+    const crown = (isMe ? crewId() : m.id) === realCrew?.owner ? ' 👑' : '';
+    d.innerHTML = `<span class="bub" style="background:${m.color}">${faceHtml(m.avatar)}</span><span class="nm">${isMe ? m.name + ' (tu)' : m.name}${crown}<small>${isMe ? '' : m.status === 'sharing_on' ? '' : STATUS_LABEL[m.status]}</small></span>`;
+    if (boss && !isMe) {
+      const x = Object.assign(document.createElement('button'), { className: 'btn small ghost', textContent: '✕ Scoate', title: `Scoate-l pe ${m.name} din gașcă` });
+      x.addEventListener('click', () => kickMember(m));
+      d.append(x);
+    }
+    return d;
+  };
+  $('crew-list').replaceChildren(row(me(), true), ...state.members.filter((m) => m.real).map((m) => row(m, false)));
+}
+async function kickMember(m) {
+  if (!realCrew) return;
+  if ($('crew-list').dataset.confirm !== m.id) {
+    // al doilea tap confirmă (fără ferestre de tip confirm(), care blochează pe unele telefoane)
+    $('crew-list').dataset.confirm = m.id;
+    $('crew-err').textContent = `Mai apasă o dată „✕ Scoate” ca să-l/o scoți pe ${m.name}.`;
+    return;
+  }
+  delete $('crew-list').dataset.confirm;
+  try {
+    await crewReq('DELETE', `/api/crew/groups/${realCrew.code}/members/${encodeURIComponent(m.id)}?by=${crewId()}`);
+    $('crew-err').textContent = `🚪 ${m.name} nu mai e în gașcă.`;
+    state.members = state.members.filter((x) => x.id !== m.id);
+    drawCrewList(); drawCrewReal(); refresh();
+    pullCrew();
+  } catch (e) { $('crew-err').textContent = e.message; }
+}
 function openCrewDlg() {
   const d = $('crew-dlg');
   $('crew-in').classList.toggle('hidden', !!realCrew);
@@ -1260,7 +1418,7 @@ function openCrewDlg() {
   if (realCrew) {
     $('crew-code').textContent = realCrew.code;
     $('crew-gname').textContent = realCrew.name;
-    $('crew-list').textContent = [me().name + ' (tu)', ...state.members.filter((m) => m.real).map((m) => `${m.name}${m.status === 'sharing_on' ? '' : ' · ' + STATUS_LABEL[m.status]}`)].join(', ');
+    drawCrewList();
   } else {
     $('crew-me').value = me().name === 'Eu' ? '' : me().name;
     $('crew-name').value = $('crew-name').value || (me().name === 'Eu' ? 'Pink Panic' : `Gașca lui ${me().name}`);
@@ -1539,7 +1697,7 @@ function drawCrew() {
       const hidden = m.status === 'sharing_off' || m.status === 'offline';
       const where = hidden ? STATUS_LABEL[m.status] : node(m.nodeId)?.label + (m.status === 'stale' ? ' · veche' : '');
       li.innerHTML = `
-        <span class="dot" style="background:${m.color}">${m.avatar.emoji || m.name[0]}</span>
+        <span class="dot" style="background:${m.color}">${faceHtml(m.avatar, m.name[0])}</span>
         <span class="name">${m.name}<span class="where">${where}</span></span>`;
       li.addEventListener('click', () => {
         state.selected = state.selected === m.id ? null : m.id;
@@ -1608,7 +1766,7 @@ function drawFriendsRow() {
       const b = document.createElement('button');
       const hidden = m.status === 'sharing_off' || m.status === 'offline';
       b.className = 'fr' + (m.id === 'me' ? ' me' : '') + (hidden ? ' off' : '');
-      b.innerHTML = `<span class="bub" style="background:${m.color}">${m.avatar.emoji}<i style="background:${STATUS_DOT[m.status]}"></i></span>
+      b.innerHTML = `<span class="bub" style="background:${m.color}">${faceHtml(m.avatar)}<i style="background:${STATUS_DOT[m.status]}"></i></span>
         <span class="nm">${m.id === 'me' ? 'Eu' : m.name}</span><span class="ago">${ago(m)}</span>`;
       b.addEventListener('click', () => openFriend(m.id, hereWith(m)));
       return b;
@@ -1617,7 +1775,7 @@ function drawFriendsRow() {
     ...(state.members.length < 2 ? [Object.assign(document.createElement('button'), { className: 'fr add', innerHTML: '<span class="bub">➕</span><span class="nm">Adaugă</span><span class="ago">prieteni</span>', onclick: () => openCrewDlg() })] : []),
   );
   const mine = me();
-  $('btn-profile').textContent = mine.avatar.emoji;
+  $('btn-profile').innerHTML = faceHtml(mine.avatar);
   $('btn-profile').style.background = mine.color;
 }
 
@@ -1627,7 +1785,7 @@ function openFriendSilently() {
   const id = cardFor;
   const m = state.members.find((x) => x.id === id);
   if (!m) return;
-  $('fc-avatar').textContent = m.avatar.emoji;
+  $('fc-avatar').innerHTML = faceHtml(m.avatar);
   $('fc-avatar').style.background = m.color;
   $('fc-name').textContent = m.id === 'me' ? `${m.name} (tu)` : m.name;
 }
@@ -1637,7 +1795,7 @@ function openFriend(id, here = null) {
   cardFor = id;
   state.selected = id;
   const hidden = m.status === 'sharing_off' || m.status === 'offline';
-  $('fc-avatar').textContent = m.avatar.emoji;
+  $('fc-avatar').innerHTML = faceHtml(m.avatar);
   $('fc-avatar').style.background = m.color;
   $('fc-name').textContent = m.id === 'me' ? `${m.name} (tu)` : m.name;
   $('fc-meta').textContent = hidden
@@ -1649,7 +1807,7 @@ function openFriend(id, here = null) {
     ...others.map((o) => {
       const b = document.createElement('button');
       b.className = 'chip';
-      b.innerHTML = `<span style="background:${o.color}">${o.avatar.emoji}</span>${o.id === 'me' ? 'Tu' : o.name}`;
+      b.innerHTML = `<span style="background:${o.color}">${faceHtml(o.avatar)}</span>${o.id === 'me' ? 'Tu' : o.name}`;
       b.title = `Vezi ${o.name}`;
       b.addEventListener('click', () => openFriend(o.id, here));
       return b;
@@ -1698,7 +1856,7 @@ function openPlace(ids) {
     ...ms.map((m) => {
       const b = document.createElement('button');
       b.className = 'gc-row';
-      b.innerHTML = `<span class="bub" style="background:${m.color}">${m.avatar.emoji}<i style="background:${STATUS_DOT[m.status]}"></i></span>
+      b.innerHTML = `<span class="bub" style="background:${m.color}">${faceHtml(m.avatar)}<i style="background:${STATUS_DOT[m.status]}"></i></span>
         <b>${m.id === 'me' ? `${m.name} (tu)` : m.name}</b><small>${ago(m)}${battTxt(m) ? ' · ' + battTxt(m) : ''}</small><span class="chev">›</span>`;
       b.addEventListener('click', () => openFriend(m.id, ids));
       return b;
@@ -1805,7 +1963,7 @@ function openProfile(memberId) {
   const dlg = $('profile');
   const render = () => {
     $('pf-title').textContent = m.id === 'me' ? 'Profilul meu' : `Profil: ${m.name}`;
-    $('pf-preview').textContent = draft.emoji;
+    $('pf-preview').innerHTML = faceHtml(draft);
     $('pf-preview').style.background = draft.accentColor;
     $('pf-name').value = draft.nickname;
     // 🔋 iPhone: bateria se spune de aici (Safari nu o dă paginilor web)
@@ -1822,9 +1980,12 @@ function openProfile(memberId) {
       }),
     );
     swatches($('pf-color'), ACCENTS, draft.accentColor, (c) => { draft.accentColor = c; render(); });
-    choices($('pf-hair'), HAIR, draft.hairId, (id) => { draft.hairId = id; render(); });
-    swatches($('pf-haircolor'), HAIR_COLORS, draft.secondaryColor, (c) => { draft.secondaryColor = c; render(); });
-    choices($('pf-outfit'), OUTFITS, draft.outfitId, (id) => { draft.outfitId = id; render(); });
+    // cu avatar din Avatar Mode nu mai avem nevoie de emoji / păr / ținută
+    const hasAv = !!draft.portraitUrl;
+    $('pf-emoji-box').classList.toggle('hidden', hasAv);
+    $('pf-avatar').classList.toggle('hidden', m.id !== 'me');
+    $('pf-avatar-hint').classList.toggle('hidden', m.id !== 'me' || hasAv);
+    $('pf-avatar').textContent = hasAv ? '✏️ Editează avatarul' : '🧑‍🎤 Creează-ți avatarul';
   };
   $('pf-name').oninput = (e) => { draft.nickname = e.target.value.slice(0, 16); };
   $('pf-save').onclick = () => {
@@ -1833,7 +1994,7 @@ function openProfile(memberId) {
     saveAvatars(state.members);
     dlg.close();
     refresh();
-    if (m.id === 'me') syncAccount({ profile: { name: m.avatar.nickname, emoji: m.avatar.emoji, color: m.avatar.accentColor } });
+    if (m.id === 'me') syncAccount({ profile: { name: m.avatar.nickname, emoji: m.avatar.emoji, color: m.avatar.accentColor, ...(m.avatar.mspec ? { avatarSpec: m.avatar.mspec } : {}) } });
   };
   $('pf-cancel').onclick = () => dlg.close();
   render();
@@ -1857,12 +2018,25 @@ function onNodeTap(nodeId) {
     // locul atins = unde sunt ACUM -> de aici încolo pașii reali mișcă punctul pe hartă
     const n = node(nodeId);
     gps.calibrating = false;
-    if (gps.raw) gps.anchor = { lat: gps.raw.lat, lon: gps.raw.lon, x: n.x, y: n.y, rot: gps.anchor?.rot ?? 0 };
+    // 📏 al doilea punct (după ce ai mers): scara și rotația se calculează singure
+    const A = gps.calA && Date.now() - gps.calA.at < 30 * 60_000 && gps.calA.nodeId !== nodeId ? gps.calA : null;
+    const fit = A && gps.raw ? fitTwoPoints(A, { ...gps.raw, x: n.x, y: n.y }) : null;
+    if (fit) { gps.scale = +fit.scale.toFixed(2); gps.custom = true; }
+    if (gps.raw) {
+      gps.anchor = { lat: gps.raw.lat, lon: gps.raw.lon, x: n.x, y: n.y, rot: fit ? fit.rot : gps.anchor?.rot ?? 0 };
+      gps.calA = { lat: gps.raw.lat, lon: gps.raw.lon, x: n.x, y: n.y, nodeId, at: Date.now() };
+    }
     gps.pos = { x: n.x, y: n.y, at: Date.now() };
     saveGps();
     drawGps2d();
     me().nodeId = nodeId;
-    setMsg(`📍 Calibrat: ești la ${n.label}. Mergi și punctul albastru te urmează.`);
+    setMsg(fit
+      ? `📏 Scara s-a potrivit singură: ai mers ~${fit.meters} m, deci 1 m mers = ${gps.scale.toFixed(1)} m pe hartă. Ești la ${n.label}.`
+      : !gps.raw
+        ? `📍 Ești la ${n.label}. Încă nu am semnal GPS: punctul se mișcă după pași.`
+        : A
+          ? `📍 Ești la ${n.label}. Ai mers prea puțin pentru scară (minim ~12 m): mai mergi și calibrează din nou.`
+          : `📍 Calibrat la ${n.label}. Ca scara să se potrivească singură: mergi ~20 m până la alt loc, apasă iar 🎯 și atinge-l.`);
     updateGpsChip();
     refresh();
     return;
@@ -2004,6 +2178,31 @@ async function reloadMap() {
   $('version').textContent = 'v' + state.map.routeVersion;
 }
 
+// ---------- 🧑‍🎤 avatarul din Avatar Mode = poza ta de profil + figurina ta pe hartă ----------
+var avTimer = null;
+function avatarsChanged() {
+  clearTimeout(avTimer);
+  avTimer = setTimeout(() => refresh(), 60);
+}
+var lastSpecKey = null;
+async function loadMyAvatar() {
+  const spec = mySpec();
+  const key = spec ? JSON.stringify(spec) : '';
+  if (key === lastSpecKey) return;
+  lastSpecKey = key;
+  const r = spec ? await renderMaria(spec) : null;
+  const m = me();
+  if (!m) return;
+  applyMaria(m.avatar, r ? r.spec : null);
+  if (r && m.avatar.nickname === 'Eu' && r.spec.nickname && r.spec.nickname !== 'NOVA') m.avatar.nickname = r.spec.nickname.slice(0, 16);
+  avatarsChanged();
+  if (r && account) syncAccount({ profile: { avatarSpec: r.spec } });
+}
+// când te întorci din Avatar Mode (alt tab sau „înapoi”), poza se actualizează singură
+window.addEventListener('pageshow', () => loadMyAvatar());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadMyAvatar(); });
+window.addEventListener('storage', (e) => { if (e.key?.startsWith('pinkpanic.')) loadMyAvatar(); });
+
 // ---------- pornire ----------
 async function main() {
   // serverul nu răspunde (oprit / alt IP / alt Wi-Fi) și nu avem hartă salvată: mesaj clar pe hartă + reîncercăm singuri
@@ -2023,6 +2222,7 @@ async function main() {
   drawLegend();
   updateSosLink();
   fillDestinations();
+  loadMyAvatar();
   drawCrew();
   drawMap();
 
@@ -2055,6 +2255,19 @@ async function main() {
   $('acct-login').addEventListener('click', loginAccount);
   $('acct-pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') loginAccount(); });
   $('acct-logout').addEventListener('click', logoutAccount);
+  $('acct-confirm').addEventListener('click', confirmAccount);
+  $('acct-forgot').addEventListener('click', forgotPin);
+  $('acct-resend').addEventListener('click', async () => {
+    const email = pendingVerify, password = $('acct-pin').value.trim();
+    if (!email) return;
+    if (!password) { acctErr('Scrie din nou parola sus, apoi „Retrimite”.'); return; }
+    try { const r = await acctReq('POST', '/api/crew/account/login', { email, password }); acctErr(r.sentBy === 'already' ? '⏳ Mai așteaptă puțin (30 s) și verifică Spam.' : '✉️ Am retrimis mailul.'); }
+    catch (e) { acctErr(e.message); }
+  });
+  $('wl-later').addEventListener('click', closeWelcome);
+  $('welcome').addEventListener('cancel', () => closeWelcome());
+  $('wl-name').addEventListener('change', () => { const v = $('wl-name').value.trim(); if (v) { me().avatar.nickname = v; saveAvatars(demoCrew); refresh(); } });
+  $('acct-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') confirmAccount(); });
   drawAccount();
   $('crew-close').addEventListener('click', () => $('crew-dlg').close());
   $('crew-close2').addEventListener('click', () => $('crew-dlg').close());
@@ -2064,6 +2277,8 @@ async function main() {
     try { if (navigator.share) await navigator.share({ title: 'Gașca mea', text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); $('crew-err').textContent = '📋 Link copiat!'; } } catch {}
   });
   const cq = new URLSearchParams(location.search).get('crew');
+  const qs = new URLSearchParams(location.search);
+  if (!account && !cq && !localStorage.getItem(WELCOME_KEY) && !['operator', 'wrapped', 'demo', 'pact'].some((k) => qs.has(k))) setTimeout(openWelcome, 900);
   if (cq && cq.toUpperCase() !== realCrew?.code) {
     // link de invitație: dacă nu ți-ai pus încă numele, ți-l cerem întâi (ca prietenii să te recunoască)
     if (me().name === 'Eu') { openCrewDlg(); $('crew-codein').value = cq.toUpperCase(); setTimeout(() => $('crew-me').focus(), 100); }
@@ -2085,11 +2300,13 @@ async function main() {
   $('gps-cal').addEventListener('click', () => { gps.calibrating = !gps.calibrating; updateGpsChip(); });
   $('gps-mode').addEventListener('click', () => { gps.mode = gps.mode === 'steps' ? 'auto' : 'steps'; saveGps(); updateGpsChip(); });
   $('gps-scale').addEventListener('click', () => {
-    gps.scale = gps.scale === 8 ? 20 : gps.scale === 20 ? 1 : 8;
+    gps.scale = gps.custom ? 8 : gps.scale === 8 ? 20 : gps.scale === 20 ? 1 : 8;
+    gps.custom = false;
     // păstrăm punctul pe loc: re-ancorăm la poziția curentă
     if (gps.raw && gps.pos) gps.anchor = { lat: gps.raw.lat, lon: gps.raw.lon, x: gps.pos.x, y: gps.pos.y, rot: gps.anchor?.rot ?? 0 };
     saveGps();
     updateGpsChip();
+    showBanner(gps.scale === 1 ? '🎪 Scara reală: 1 m mers = 1 m pe hartă' : `🏠 Mod demo: 1 m mers = ${gps.scale} m pe hartă`);
   });
   // 📱 pe ecran mic, butoanele din dreapta stau strânse sub „⋯”
   $('fab-more').addEventListener('click', () => {

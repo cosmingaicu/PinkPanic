@@ -225,9 +225,12 @@ function toggleStrobe(on) {
 
 // ---------- status ----------
 function currentStep() {
-  if (active.mission?.status === 'on_scene' && !['resolved', 'cancelled'].includes(active.record.status)) return 'on_scene';
-  if (active.mission && active.record.status !== 'resolved') return 'assigned';
-  return active.record.status;
+  const st = active.record.status;
+  if (['resolved', 'cancelled'].includes(st)) return st;
+  // „Am ajuns” vine fie de la echipaj (PATCH on_scene la /api/sos), fie din misiunea simulată
+  if (st === 'on_scene' || active.mission?.status === 'on_scene') return 'on_scene';
+  if (active.mission) return 'assigned';
+  return st;
 }
 
 function renderRecord() {
@@ -422,6 +425,15 @@ async function main() {
   renderCats();
   setupSlide();
   $('message').addEventListener('input', () => { $('count').textContent = String($('message').value.length); });
+  $('quick').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-msg]');
+    if (!b) return;
+    const t = $('message');
+    const add = b.dataset.msg;
+    t.value = t.value.includes(add) ? t.value : (t.value.trim() ? `${t.value.trim()}. ${add}` : add).slice(0, 280);
+    $('count').textContent = String(t.value.length);
+    b.classList.add('on');
+  });
   $('off-retry').addEventListener('click', () => submit());
   $('off-strobe').addEventListener('click', () => toggleStrobe(true));
   $('strobe').addEventListener('click', () => toggleStrobe(false));

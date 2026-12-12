@@ -49,9 +49,12 @@ export function mountCrewGroupRoutes(router: Router, ctx: ModuleContext, groups:
     send(res, r);
   });
   router.delete('/api/crew/groups/:code/members/:id', (req: Request, res: Response) => {
-    const ok = groups.leave(String(req.params.code), String(req.params.id));
-    if (ok) emit(String(req.params.code).toUpperCase(), -1, 'left');
-    res.status(ok ? 204 : 404).end();
+    // ?by=<cine cere>: tu însuți (ieși) sau șeful gășcii (scoate pe cineva)
+    const id = String(req.params.id);
+    const r = groups.leave(String(req.params.code), id, req.query.by ? String(req.query.by) : id);
+    if (!r.ok) return res.status(r.status).json({ error: r.error });
+    emit(String(req.params.code).toUpperCase(), -1, r.kicked ? 'removed' : 'left');
+    res.status(204).end();
   });
   router.put('/api/crew/groups/:code/beacon', (req: Request, res: Response) => {
     const r = groups.setBeacon(String(req.params.code), String(req.body?.me ?? ''), req.body);

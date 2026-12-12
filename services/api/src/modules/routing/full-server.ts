@@ -20,6 +20,7 @@ import { registerModule as registerCrew } from '../crew/index';
 import type { CrewEngine } from '../sos/index';
 import { registerSosModule } from '../sos/index';
 import { defaultStore } from './store';
+import { reportMailStatus } from '../crew/mailer';
 
 // /api/sos (Ana) -> motorul de echipaje (Eve): același efect ca POST /api/responders/dispatch și /finish
 const sosCrew = (bus: { publish(evt: never): unknown }): CrewEngine => {
@@ -69,6 +70,9 @@ const port = Number(process.env.PORT ?? 4000);
 server.listen(port, () => {
   console.log(`FestivalOS complet: http://localhost:${port}/  ·  /health  ·  WS /ws`);
   console.log(`Panou operator: http://localhost:${port}/command-center/`);
+  console.log(`Conturi (organizatori): http://localhost:${port}/accounts.html?operator`);
+  console.log(`😇 Îngeri (salvatori cu cont): http://localhost:${port}/inger.html  ·  îi marchezi din panou`);
+  void reportMailStatus();
 });
 
 // 📱 https pentru telefon (senzorii merg doar pe https), cu același WebSocket

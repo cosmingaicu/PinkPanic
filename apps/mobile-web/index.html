@@ -131,7 +131,7 @@
     <div class="sec-title">Gașca ta <small id="crew-online"></small><button class="crew-real-btn" id="crew-real-btn" type="button">👥 Gașcă reală</button></div>
     <div class="friends-row" id="friends-row" aria-label="Prietenii tăi"></div>
 
-    <div class="sec-title">📌 Locurile mele <small>cortul, mașina, locker-ul</small></div>
+    <div class="sec-title">📌 Locurile mele <small>cortul, mașina</small></div>
     <div class="mypins" id="mypins"></div>
 
     <div class="live-panel">
@@ -170,17 +170,23 @@
 
   <dialog id="crew-dlg" class="sheet pick">
     <h3>👥 Gașca ta reală</h3>
-    <!-- 🔐 cont: email + PIN -> gașca, numele și avatarul te urmează pe orice telefon / tab incognito -->
+    <!-- 🔐 cont: email + parolă -> gașca, numele și avatarul te urmează pe orice telefon / tab incognito -->
     <div class="acct" id="acct-out">
       <div class="acct-t">🔐 Intră cu email, ca să nu-ți pierzi gașca</div>
       <div class="acct-row">
         <input id="acct-email" type="email" inputmode="email" autocomplete="email" placeholder="email@exemplu.ro" />
-        <input id="acct-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" placeholder="PIN" />
+        <input id="acct-pin" type="password" maxlength="64" autocomplete="current-password" placeholder="Parolă" />
         <button class="btn small primary" id="acct-login" type="button">Intră</button>
       </div>
-      <small>Prima dată îți alegi un PIN de 4 cifre. Pe alt telefon sau în incognito intri cu același email și PIN.</small>
+      <button class="acct-forgot" id="acct-forgot" type="button">Am uitat parola</button>
+      <small id="acct-help">Cont nou: alege o parolă (minim 6 caractere). Pe alt telefon sau în incognito intri cu același email și aceeași parolă.</small>
+      <div class="acct-row hidden" id="acct-verify">
+        <input id="acct-code" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="Codul de 6 cifre" />
+        <button class="btn small primary" id="acct-confirm" type="button">Confirmă</button>
+      </div>
+      <button class="acct-forgot hidden" id="acct-resend" type="button">✉️ Retrimite mailul</button>
     </div>
-    <div class="acct in hidden" id="acct-in"><span id="acct-who"></span><button class="btn small ghost" id="acct-logout" type="button">Ieși din cont</button></div>
+    <div class="acct in hidden" id="acct-in"><span id="acct-who"></span><a class="btn small primary hidden" id="acct-angel" href="./inger.html">😇 Tura de înger</a><button class="btn small ghost" id="acct-logout" type="button">Ieși din cont</button></div>
     <div id="crew-in">
       <p class="pf-note">Prietenii tăi adevărați, live pe hartă. Unul creează gașca, ceilalți intră cu codul. Poziția ta o văd doar ei (și poți intra oricând în 👻 mod fantomă).</p>
       <label class="pact-row">Numele tău <input id="crew-me" maxlength="20" placeholder="ex. Eve" /></label>
@@ -194,7 +200,7 @@
     <div id="crew-has" class="hidden">
       <p class="pf-note" id="crew-gname"></p>
       <div class="crew-code" id="crew-code"></div>
-      <p class="pf-note" id="crew-list"></p>
+      <div id="crew-list"></div>
       <div class="row">
         <button class="btn" id="crew-leave" type="button">Ieși din gașcă</button>
         <button class="btn" id="crew-close2" type="button">Închide</button>
@@ -202,6 +208,17 @@
       </div>
     </div>
     <p class="crew-err" id="crew-err"></p>
+  </dialog>
+
+  <!-- 👋 prima deschidere: intri în cont (sau „Mai târziu”) -->
+  <dialog id="welcome" class="sheet pick welcome">
+    <div class="wl-logo"><img src="/icons/icon-192.png" alt="" /><div>PINK <span>PANIC</span></div></div>
+    <h3>Bine ai venit la festival! 💖</h3>
+    <p class="pf-note">Intră cu emailul tău ca gașca, numele, avatarul și locurile tale (cort, mașină) să te urmeze pe orice telefon.</p>
+    <label class="pact-row">Numele tău <input id="wl-name" maxlength="20" placeholder="ex. Eve" autocomplete="nickname" /></label>
+    <div id="wl-slot"></div>
+    <div class="row"><button class="btn ghost" id="wl-later" type="button">Mai târziu</button></div>
+    <p class="crew-err" id="wl-err"></p>
   </dialog>
 
   <dialog id="pact-dlg" class="sheet pick">
@@ -276,6 +293,7 @@
   <button class="evac-chip hidden" id="evac-chip"></button>
   <a class="sos-fab" href="./sos.html" aria-label="Cere ajutor (SOS)">SOS</a>
   <a class="lu-fab" href="./lineup.html" aria-label="Lineup și favorite">🎵 Lineup</a>
+  <a class="angel-chip hidden" id="angel-chip" href="./inger.html">😇 Tura de înger</a>
   <dialog id="profile" class="sheet">
     <form method="dialog" onsubmit="return false">
       <div class="pf-top">
@@ -284,19 +302,15 @@
       </div>
       <label class="pf-label" for="pf-name">Nume</label>
       <input id="pf-name" class="pf-input" maxlength="16" autocomplete="off" />
-      <a class="btn primary" href="./avatar-mode/">Avatar Mode · creează-ți personajul</a>
-      <a class="btn primary" href="./avatar-mode/">Avatar Mode · creează-ți personajul</a>
+      <a class="btn primary pf-avatar" id="pf-avatar" href="./avatar-mode/">🧑‍🎤 Creează-ți avatarul</a>
+      <small class="pf-hint" id="pf-avatar-hint">Avatarul devine poza ta de profil și te reprezintă pe hartă, la prieteni.</small>
       <div class="pf-batt hidden" id="pf-batt"></div>
-      <div class="pf-label">Emoji</div>
-      <div class="pf-grid" id="pf-emoji"></div>
+      <div id="pf-emoji-box">
+        <div class="pf-label">Emoji (până îți faci avatarul)</div>
+        <div class="pf-grid" id="pf-emoji"></div>
+      </div>
       <div class="pf-label">Culoarea mea</div>
       <div class="pf-row" id="pf-color"></div>
-      <div class="pf-label">Păr</div>
-      <div class="pf-row" id="pf-hair"></div>
-      <div class="pf-row" id="pf-haircolor"></div>
-      <div class="pf-label">Ținută</div>
-      <div class="pf-row" id="pf-outfit"></div>
-      <p class="pf-note">Când e gata builder-ul de avatare al Mariei, aici se va încărca avatarul ei.</p>
       <div class="row">
         <button class="btn" id="pf-cancel" type="button">Renunță</button>
         <button class="btn primary" id="pf-save" type="button">Salvează</button>
