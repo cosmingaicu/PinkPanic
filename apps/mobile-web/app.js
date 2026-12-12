@@ -2026,16 +2026,20 @@ const stageConsentStatus = $('avatar-stage-consent-status');
 const stageFrame = $('avatar-stage-frame');
 const stagePlaceholder = $('avatar-stage-placeholder');
 const stageNote = $('avatar-stage-note');
+const stageBadge = $('avatar-stage-live');
+const avatarEditorFrame = $('avatar-studio-frame');
 let stageLoadStarted = false;
 let stageReady = false;
 let stageAvatarShown = false;
-function showPreviewAvatar() {
-  const spec = mySpec();
+let previewAvatarSpec = null;
+function showPreviewAvatar(spec = previewAvatarSpec || mySpec()) {
   if (!stageReady) return;
   if (!spec) {
+    stageBadge.textContent = 'FĂRĂ AVATAR';
     stageNote.textContent = 'Nu am găsit un avatar salvat în acest browser. Salvează avatarul în prima pagină, apoi revino aici.';
     return;
   }
+  previewAvatarSpec = spec;
   stageAvatarShown = false;
   stagePlaceholder.hidden = false;
   stageNote.textContent = 'Se aplică avatarul salvat în preview…';
@@ -2060,6 +2064,7 @@ document.querySelectorAll('[data-avatar-page]').forEach((button) => button.addEv
     stageFrame.hidden = false;
     setTimeout(() => {
       if (!stageReady) stageNote.textContent = 'Preview-ul Unity nu s-a încărcat. Verifică suportul WebGL și reîncarcă pagina.';
+      if (!stageReady) stageBadge.textContent = 'UNITY OFFLINE';
     }, 45000);
   }
 }));
@@ -2084,21 +2089,25 @@ window.addEventListener('message', (event) => {
   if (event.source === stageFrame.contentWindow && event.data?.source === 'raveavatar') {
     if (event.data.type === 'ready') {
       stageReady = true;
+      stageBadge.textContent = 'UNITY CONECTAT';
       stageFrame.contentWindow.postMessage({ target: 'raveavatar', cmd: 'setQueueEnabled', data: false }, location.origin);
       showPreviewAvatar();
     } else if (event.data.type === 'avatarShown') {
       stageAvatarShown = true;
+      stageBadge.textContent = 'AVATAR PRIMIT';
       stagePlaceholder.hidden = true;
     } else if (event.data.type === 'avatarRejected') {
       stagePlaceholder.hidden = false;
+      stageBadge.textContent = 'JSON RESPINS';
       stageNote.textContent = 'Unity nu a recunoscut avatarul. Deschide prima pagină și salvează-l din nou.';
     }
     return;
   }
-  if (event.data?.type !== 'pinkpanic-avatar-saved') return;
+  if (event.source !== avatarEditorFrame.contentWindow || event.data?.type !== 'pinkpanic-avatar-saved') return;
+  if (event.data.avatar && typeof event.data.avatar === 'object') previewAvatarSpec = event.data.avatar;
   loadMyAvatar();
   refresh();
-  showPreviewAvatar();
+  showPreviewAvatar(previewAvatarSpec || mySpec());
 });
 
 function fillDestinations() {
