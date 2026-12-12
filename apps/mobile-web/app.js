@@ -730,7 +730,7 @@ async function pollEvac() {
 const GPS_KEY = 'festivalos.gps.v1';
 const gps = { on: false, watch: null, anchor: null, raw: null, pos: null, acc: null, err: null, calibrating: false, unsent: false, scale: 8, mode: 'auto', lastFix: 0, heading: null, steps: 0 };
 try { Object.assign(gps, JSON.parse(localStorage.getItem(GPS_KEY) ?? '{}')); gps.on = false; } catch {}
-const saveGps = () => localStorage.setItem(GPS_KEY, JSON.stringify({ anchor: gps.anchor, scale: gps.scale, mode: gps.mode }));
+const saveGps = () => localStorage.setItem(GPS_KEY, JSON.stringify({ anchor: gps.anchor, scale: gps.scale, mode: gps.mode, wasOn: gps.on }));
 
 // GPS-ul e „bun” dacă a venit o poziție în ultimele 8 s cu precizie sub 30 m; altfel mergem pe pași + busolă
 const gpsGood = () => gps.mode !== 'steps' && Date.now() - gps.lastFix < 8000 && (gps.acc ?? 99) <= 30;
@@ -757,6 +757,7 @@ function toggleGps() {
   window.addEventListener('deviceorientation', onOrientPdr);
   document.body.classList.add('gps-on');
   $('fab-gps').setAttribute('aria-pressed', 'true');
+  saveGps(); // ținem minte că e pornit: după refresh pornește singur
   if (!gps.pos) { const n = node(me().nodeId); gps.pos = { x: n.x, y: n.y, at: Date.now() }; } // pornim de unde ești pe hartă
   drawGps2d();
   updateGpsChip();
@@ -769,6 +770,7 @@ function stopGps() {
   window.removeEventListener('deviceorientationabsolute', onOrientPdr);
   window.removeEventListener('deviceorientation', onOrientPdr);
   Object.assign(gps, { on: false, watch: null, pos: null, raw: null, focused: false });
+  saveGps();
   document.body.classList.remove('gps-on');
   $('fab-gps').setAttribute('aria-pressed', 'false');
   updateGpsChip();
@@ -1028,10 +1030,30 @@ async function crewReq(method, path, body) {
   if (!res.ok) throw Object.assign(new Error(data.error ?? `HTTP ${res.status}`), { status: res.status });
   return data;
 }
-// 🔋 bateria reală: Battery API există pe Android/Chrome; iPhone (Safari) NU o oferă paginilor web
-const batt = { level: null, charging: false };
+// 🔋 bateria reală: Battery API există pe Android/Chrome; iPhone (Safari) NU o oferă paginilor web,
+// așa că acolo omul spune el cât are (2 atingeri) și gașca vede „~50% · spus acum 5 min”.
+const BATT_KEY = 'festivalos.batt.v1';
+const batt = { level: null, charging: false, api: false, manual: null };
+try { batt.manual = JSON.parse(localStorage.getItem(BATT_KEY) ?? 'null'); } catch {}
+const battManualFresh = () => batt.manual && Date.now() - batt.manual.at < 6 * 3600_000;
+function applyBatt() {
+  const m = me();
+  if (batt.api) { m.battery = batt.level; m.charging = batt.charging; m.batteryManual = false; }
+  else if (battManualFresh()) { m.battery = batt.manual.level; m.charging = !!batt.manual.charging; m.batteryManual = true; m.batteryAgeMin = Math.floor((Date.now() - batt.manual.at) / 60_000); }
+  else { m.battery = null; m.batteryManual = false; }
+}
+function setManualBatt(level, charging = false) {
+  batt.manual = { level, charging, at: Date.now() };
+  localStorage.setItem(BATT_KEY, JSON.stringify(batt.manual));
+  applyBatt();
+  drawFriendsRow();
+  if (realCrew) pushMe(true);
+  if (cardFor === 'me') openFriend('me');
+  showBanner(charging ? '⚡ Gașca vede că îți încarci telefonul' : `🔋 Gașca vede că ai ~${level}%`);
+}
+applyBatt();
 navigator.getBattery?.().then((b) => {
-  const upd = () => { batt.level = Math.round(b.level * 100); batt.charging = b.charging; me().battery = batt.level; drawFriendsRow(); };
+  const upd = () => { batt.api = true; batt.level = Math.round(b.level * 100); batt.charging = b.charging; applyBatt(); drawFriendsRow(); };
   upd();
   b.addEventListener('levelchange', upd);
   b.addEventListener('chargingchange', upd);
@@ -1039,7 +1061,7 @@ navigator.getBattery?.().then((b) => {
 function meForCrew() {
   const m = me();
   const live = gps.pos && Date.now() - gps.pos.at < 60_000 ? { x: +gps.pos.x.toFixed(2), y: +gps.pos.y.toFixed(2) } : {};
-  return { id: crewId(), name: m.name, emoji: m.avatar.emoji || '🙂', color: m.color, nodeId: m.nodeId, ...live, sharing: m.status !== 'sharing_off', ...(vibe?.running ? { energy: vibe.value } : {}), ...(batt.level != null ? { battery: batt.level, charging: batt.charging } : {}) };
+  return { id: crewId(), name: m.name, emoji: m.avatar.emoji || '🙂', color: m.color, nodeId: m.nodeId, ...live, sharing: m.status !== 'sharing_off', ...(vibe?.running ? { energy: vibe.value } : {}), ...(applyBatt(), m.battery != null ? { battery: m.battery, charging: !!m.charging, batteryManual: !!m.batteryManual, ...(m.batteryManual ? { batteryAgeMin: m.batteryAgeMin } : {}) } : {}) };
 }
 const demoCrew = state.members;
 function applyGroup(g) {
@@ -1051,7 +1073,7 @@ function applyGroup(g) {
     .map((m, i) => {
       const nodeId = m.nodeId ?? (m.x != null ? nearestLocation(state.map, m.x, m.y)?.id : null) ?? prev[m.id]?.nodeId ?? me().nodeId;
       const avatar = { ...defaultAvatar(m.name, i + 1), nickname: m.name, accentColor: m.color, emoji: m.emoji };
-      return { id: m.id, real: true, avatar, get name() { return this.avatar.nickname; }, get color() { return this.avatar.accentColor; }, status: m.status, nodeId, seenMin: m.seenMin, seenSec: m.seenSec, battery: m.battery, charging: m.charging, live: m.x != null ? { x: m.x, y: m.y } : null };
+      return { id: m.id, real: true, avatar, get name() { return this.avatar.nickname; }, get color() { return this.avatar.accentColor; }, status: m.status, nodeId, seenMin: m.seenMin, seenSec: m.seenSec, battery: m.battery, charging: m.charging, batteryManual: m.batteryManual, batteryAgeMin: m.batteryAgeMin, live: m.x != null ? { x: m.x, y: m.y } : null };
     });
   const before = JSON.stringify(state.members.map((m) => [m.id, m.nodeId, m.status]));
   state.members = [me(), ...others];
@@ -1154,7 +1176,11 @@ async function crewDlgAction(fn) {
   const nm = $('crew-me').value.trim();
   if (!realCrew && !nm) { $('crew-err').textContent = 'Scrie-ți numele, ca prietenii să te recunoască.'; return; }
   if (nm && nm !== me().name) { me().avatar.nickname = nm; saveAvatars(demoCrew); }
-  try { await fn(); $('crew-dlg').close(); } catch (e) { $('crew-err').textContent = e.status === 404 ? 'Nu există gașcă cu acest cod.' : e.message === 'Failed to fetch' ? 'Fără net: încearcă din nou când ai semnal.' : e.message; }
+  try {
+    await fn(); $('crew-dlg').close();
+    if (!gps.on) toggleGps(); // gașca reală = locație live: pornim GPS-ul direct
+    if (!batt.api && !battManualFresh()) setTimeout(() => openFriend('me'), 600); // iPhone: întreabă bateria
+  } catch (e) { $('crew-err').textContent = e.status === 404 ? 'Nu există gașcă cu acest cod.' : e.message === 'Failed to fetch' ? 'Fără net: încearcă din nou când ai semnal.' : e.message; }
 }
 setInterval(() => { if (realCrew && !document.hidden) { pushMe(); pullCrew(); } }, 5000);
 window.addEventListener('festival:event', (e) => { const ev = e.detail; if (ev?.type === 'crew.updated' && realCrew && ev.payload?.code === realCrew.code) pullCrew(); });
@@ -1458,7 +1484,25 @@ const STATUS_DOT = { sharing_on: '#3ddc97', stale: '#ffb547', offline: '#ff3b3b'
 
 function battTxt(m) {
   if (m.battery == null) return m.real || m.id === 'me' ? '🔋 ?' : '';
-  return `${m.charging ? '⚡' : m.battery < 20 ? '🪫' : '🔋'} ${m.battery}%`;
+  return `${m.charging ? '⚡' : m.battery < 20 ? '🪫' : '🔋'} ${m.batteryManual ? '~' : ''}${m.battery}%`;
+}
+function battNote(m) {
+  if (m.battery == null) return m.id === 'me' ? (batt.api ? '' : ' · spune-le tu 👇') : m.real ? ' (nu și-a spus bateria)' : '';
+  return m.batteryManual && m.batteryAgeMin != null ? ` (spus ${m.batteryAgeMin < 1 ? 'acum' : 'acum ' + m.batteryAgeMin + ' min'})` : '';
+}
+function battPicker() {
+  const wrap = document.createElement('div');
+  wrap.className = 'batt-pick';
+  wrap.append(Object.assign(document.createElement('small'), { className: 'fc-meta', textContent: '🔋 Cât baterie ai? ' }));
+  for (const v of [10, 25, 50, 75, 100]) {
+    const b = Object.assign(document.createElement('button'), { className: 'chip' + (me().battery === v && !me().charging ? ' on' : ''), textContent: v + '%' });
+    b.addEventListener('click', () => setManualBatt(v));
+    wrap.append(b);
+  }
+  const c = Object.assign(document.createElement('button'), { className: 'chip' + (me().charging ? ' on' : ''), textContent: '⚡ la încărcat' });
+  c.addEventListener('click', () => setManualBatt(me().battery ?? 50, true));
+  wrap.append(c);
+  return wrap;
 }
 function drawFriendsRow() {
   const order = [...state.members].sort((a, b) => (a.id === 'me' ? -1 : b.id === 'me' ? 1 : (a.status === 'sharing_on' ? 0 : 1) - (b.status === 'sharing_on' ? 0 : 1)));
@@ -1501,7 +1545,7 @@ function openFriend(id, here = null) {
   $('fc-name').textContent = m.id === 'me' ? `${m.name} (tu)` : m.name;
   $('fc-meta').textContent = hidden
     ? (m.status === 'offline' ? 'Offline · nicio actualizare nouă' : 'Locație ascunsă · a oprit partajarea')
-    : `📍 ${node(m.nodeId).label} · ${ago(m)}${m.status === 'stale' ? ' (fără semnal, ultima poziție)' : ''}${battTxt(m) ? ' · ' + battTxt(m) : ''}${m.battery == null && (m.real || m.id === 'me') ? ' (iPhone nu arată bateria)' : ''}`;
+    : `📍 ${node(m.nodeId).label} · ${ago(m)}${m.status === 'stale' ? ' (fără semnal, ultima poziție)' : ''}${battTxt(m) ? ' · ' + battTxt(m) : ''}${battNote(m)}`;
   const others = (here ?? []).filter((x) => x !== id).map((x) => state.members.find((y) => y.id === x));
   $('fc-here').replaceChildren(
     ...(others.length ? [Object.assign(document.createElement('small'), { textContent: 'Tot aici: ', className: 'fc-meta' })] : []),
@@ -1513,6 +1557,7 @@ function openFriend(id, here = null) {
       b.addEventListener('click', () => openFriend(o.id, here));
       return b;
     }),
+    ...(m.id === 'me' && !batt.api ? [battPicker()] : []),
   );
   // înapoi la lista grupului (dacă am venit dintr-un pin „+N”)
   const back = document.createElement('button');
@@ -1884,6 +1929,8 @@ async function main() {
   $('gc-close').addEventListener('click', closeFriend);
   $('btn-recenter').addEventListener('click', () => map3d?.recenter());
   $('fab-gps').addEventListener('click', toggleGps);
+  // GPS-ul pornit rămâne pornit după refresh / după ce revii în aplicație (fără să mai cauți butonul)
+  if (gps.wasOn) setTimeout(() => { if (!gps.on) toggleGps(); }, 800);
   $('pact-card').addEventListener('click', openPact);
   // 🧭 Explorează
   $('ex-q').addEventListener('input', () => { ex.q = $('ex-q').value.trim(); drawExList(); drawMap(); });

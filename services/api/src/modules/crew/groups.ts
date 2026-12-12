@@ -19,6 +19,8 @@ export interface CrewMemberLive {
   energy?: number;
   battery?: number; // 0-100, doar unde browserul o poate citi (nu pe iPhone)
   charging?: boolean;
+  batteryManual?: boolean; // iPhone: procentul spus de om (Safari nu dă bateria)
+  batteryAgeMin?: number;
   lastSeen: number;
 }
 export interface CrewPact { nodeId: string; time: string; setAt: number; by: string }
@@ -137,7 +139,7 @@ export class CrewGroups {
     const members = Object.values(g.members).map((m) => {
       const age = now - m.lastSeen;
       const status: MemberStatus = !m.sharing ? 'sharing_off' : age > OFFLINE_MS ? 'offline' : age > STALE_MS ? 'stale' : 'sharing_on';
-      const base = { id: m.id, name: m.name, emoji: m.emoji, color: m.color, status, seenMin: Math.floor(age / 60_000), seenSec: Math.floor(age / 1000), battery: m.battery ?? null, charging: m.charging ?? false };
+      const base = { id: m.id, name: m.name, emoji: m.emoji, color: m.color, status, seenMin: Math.floor(age / 60_000), seenSec: Math.floor(age / 1000), battery: m.battery ?? null, charging: m.charging ?? false, batteryManual: m.batteryManual ?? false, batteryAgeMin: m.batteryAgeMin ?? null };
       return m.sharing && status !== 'offline' ? { ...base, nodeId: m.nodeId, x: m.x, y: m.y, energy: m.energy } : base;
     });
     // doar lanternele care te privesc (tu cauți / ești căutat / tocmai s-a oprit una a ta), cele recente
@@ -164,6 +166,8 @@ export class CrewGroups {
       ...(typeof b.energy === 'number' && b.energy >= 0 && b.energy <= 100 ? { energy: Math.round(b.energy) } : {}),
       ...(typeof b.battery === 'number' && b.battery >= 0 && b.battery <= 100 ? { battery: Math.round(b.battery) } : {}),
       ...(typeof b.charging === 'boolean' ? { charging: b.charging } : {}),
+      ...(typeof b.batteryManual === 'boolean' ? { batteryManual: b.batteryManual } : {}),
+      ...(typeof b.batteryAgeMin === 'number' && b.batteryAgeMin >= 0 && b.batteryAgeMin < 1440 ? { batteryAgeMin: Math.round(b.batteryAgeMin) } : {}),
       lastSeen: now,
     };
     return { ok: true as const, member };

@@ -559,3 +559,8 @@ body:not(.vibe-mode) .vibe2d { display: none; }
 /* meniul ascuns: chip-urile de jos urcă peste butonul „☰ Meniu” */
 body.sheet-hidden .gps-chip { bottom: calc(76px + env(safe-area-inset-bottom)); }
 @media (max-width: 600px) { body.sheet-hidden .gps-chip { right: 76px; } }
+/* 🔋 iPhone: bateria spusă de om */
+.fc-here .batt-pick { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; }
+.fc-here .batt-pick .chip { padding: 0 9px; }
+.fc-here .batt-pick .chip.on { background: #ff4fa3 !important; border-color: #fff; }
+@media (max-width: 899px) { body.card-open .gps-chip { display: none; } }

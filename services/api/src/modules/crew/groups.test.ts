@@ -96,6 +96,9 @@ describe('🔦 lanterna sincronizată', () => {
     g.update(code, ana.id, { battery: 250 } as any, T0 + 2000);
     v = g.get(code, eve.id, T0 + 3000);
     expect(v.ok && v.group.members.find((m) => m.id === ana.id)!.battery).not.toBe(250);
+    g.update(code, ana.id, { battery: 25, batteryManual: true, batteryAgeMin: 4 } as any, T0 + 2500);
+    v = g.get(code, eve.id, T0 + 2600);
+    expect(v.ok && v.group.members.find((m) => m.id === ana.id)).toMatchObject({ battery: 25, batteryManual: true, batteryAgeMin: 4 });
     expect(STALE_MS).toBeLessThanOrEqual(30_000);
     v = g.get(code, eve.id, T0 + 2000 + STALE_MS + 1000);
     expect(v.ok && v.group.members.find((m) => m.id === ana.id)!.status).toBe('stale');
