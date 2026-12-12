@@ -36,6 +36,11 @@ eventBus.on('route.published', (evt: { payload: { routeVersion?: number; closedE
 // „Reset demo” din backend-ul Anei resetează și harta (alei, aglomerație manuală)
 eventBus.on('demo.reset', () => defaultStore.reset());
 
+// fluxul live din panoul operatorului (ops.js / panel.js citesc /dev/events): ultimele 300 de evenimente
+const recentEvents: unknown[] = [];
+eventBus.on('festival.event', (evt: unknown) => { recentEvents.push(evt); if (recentEvents.length > 300) recentEvents.shift(); });
+app.get('/dev/events', (_req, res) => { res.json(recentEvents); });
+
 // aplicațiile (fără build) servite de același server
 app.use('/vendor/three', express.static(here('../../../../../node_modules/three')));
 app.use('/command-center', express.static(here('../../../../../apps/command-center')));
