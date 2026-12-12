@@ -27,6 +27,8 @@ async function api(method, path, body) {
 
 const label = (nodeId) => window.FestivalMap?.node(nodeId)?.label ?? nodeId ?? 'festival';
 const isCam = (s) => /^cam-/.test(s.reporterId ?? '') || /^📷/.test(s.message ?? '');
+const isFall = (s) => /^fall-/.test(s.reporterId ?? '') || /^📳/.test(s.message ?? '');
+const srcOf = (s) => (isCam(s) ? '📷 Cameră' : isFall(s) ? '📳 Senzor cădere' : '📱 Aplicație');
 
 function buildHud() {
   const hud = document.createElement('div');
@@ -75,7 +77,7 @@ async function showClip(s) {
 }
 function bigAlert(s) {
   const el = $('wh-alert');
-  const src = isCam(s) ? '📷 Cameră' : '📱 Aplicație';
+  const src = srcOf(s);
   el.innerHTML = `<b>🚨 SOS</b><span>${CAT[s.category] ?? '🚨 Urgență'} · ${label(s.location?.nodeId)}</span><small>${src}</small>`;
   el.classList.remove('hidden', 'go'); void el.offsetWidth; el.classList.add('go');
   window.FestivalMap?.focus(s.location?.nodeId);
@@ -100,7 +102,7 @@ async function poll() {
   if (known) {
     for (const s of data.sos.filter((x) => !known.has(x.id))) {
       bigAlert(s);
-      pushFeed(isCam(s) ? '📷' : '🚨', `SOS ${(CAT[s.category] ?? '').replace(/^\S+ /, '').toLowerCase() || 'nou'} la ${label(s.location?.nodeId)}`);
+      pushFeed(isCam(s) ? '📷' : isFall(s) ? '📳' : '🚨', `SOS ${(CAT[s.category] ?? '').replace(/^\S+ /, '').toLowerCase() || 'nou'} la ${label(s.location?.nodeId)}`);
     }
     for (const id of known) if (!ids.has(id)) pushFeed('✅', 'Un SOS a fost rezolvat');
   }
