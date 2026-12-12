@@ -67,6 +67,11 @@ const state = {
 
 const node = (id) => state.map.nodes.find((n) => n.id === id);
 const me = () => state.members.find((m) => m.id === 'me');
+// 📱 rulăm în aplicația nativă (Capacitor)? atunci folosim GPS-ul și bateria telefonului direct
+const isNative = !!window.Capacitor?.isNativePlatform?.();
+const NativeGeo = isNative ? window.Capacitor.registerPlugin('Geolocation') : null;
+const NativeDevice = isNative ? window.Capacitor.registerPlugin('Device') : null;
+if (isNative) document.documentElement.classList.add('native-app');
 
 function el(tag, attrs = {}, text) {
   const e = document.createElementNS(SVG, tag);
@@ -800,11 +805,20 @@ function toggleGps() {
   if (!gps.pos) { const n = node(me().nodeId); gps.pos = { x: n.x, y: n.y, at: Date.now() }; } // pornim de unde ești pe hartă
   drawGps2d();
   updateGpsChip();
-  if ('geolocation' in navigator) gps.watch = navigator.geolocation.watchPosition(onGpsFix, onGpsErr, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+  if (NativeGeo) {
+    // 📱 în aplicația nativă (iPhone/Android): GPS-ul telefonului direct, mai precis și fără „site nesecurizat”
+    NativeGeo.requestPermissions().catch(() => {}).finally(() => {
+      NativeGeo.watchPosition({ enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 }, (pos, err) => {
+        if (err || !pos) return onGpsErr({ code: err?.code === 'OS-PLUG-GLOC-0003' || /denied|permission/i.test(err?.message ?? '') ? 1 : 2 });
+        onGpsFix(pos);
+      }).then((id) => { gps.watch = { native: id }; }).catch(() => onGpsErr({ code: 1 }));
+    });
+  } else if ('geolocation' in navigator) gps.watch = navigator.geolocation.watchPosition(onGpsFix, onGpsErr, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
   else gps.err = null;
 }
 function stopGps() {
-  if (gps.watch != null) navigator.geolocation.clearWatch(gps.watch);
+  if (gps.watch?.native) NativeGeo?.clearWatch({ id: gps.watch.native }).catch(() => {});
+  else if (gps.watch != null) navigator.geolocation.clearWatch(gps.watch);
   window.removeEventListener('devicemotion', onMotionPdr);
   window.removeEventListener('deviceorientationabsolute', onOrientPdr);
   window.removeEventListener('deviceorientation', onOrientPdr);
@@ -1103,7 +1117,15 @@ function setManualBatt(level, charging = false) {
   showBanner(charging ? '⚡ Gașca vede că îți încarci telefonul' : `🔋 Gașca vede că ai ~${level}%`);
 }
 applyBatt();
-navigator.getBattery?.().then((b) => {
+// 📱 aplicația nativă: bateria reală și pe iPhone (Safari n-o dă paginilor web)
+if (NativeDevice) {
+  const nupd = () => NativeDevice.getBatteryInfo().then((i) => {
+    if (i?.batteryLevel == null || i.batteryLevel < 0) return;
+    batt.api = true; batt.level = Math.round(i.batteryLevel * 100); batt.charging = !!i.isCharging; applyBatt(); drawFriendsRow();
+  }).catch(() => {});
+  nupd();
+  setInterval(nupd, 60_000);
+} else navigator.getBattery?.().then((b) => {
   const upd = () => { batt.api = true; batt.level = Math.round(b.level * 100); batt.charging = b.charging; applyBatt(); drawFriendsRow(); };
   upd();
   b.addEventListener('levelchange', upd);

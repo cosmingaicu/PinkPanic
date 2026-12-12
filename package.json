@@ -10,15 +10,23 @@
     "dev:full": "npm install --no-audit --no-fund && npm --prefix services/api install --no-audit --no-fund && tsx services/api/src/modules/routing/full-server.ts",
     "typecheck": "tsc --noEmit",
     "test:ana": "npm --prefix services/api test",
-    "test:all": "vitest run && npm --prefix services/api test"
+    "test:all": "vitest run && npm --prefix services/api test",
+    "app:ios": "cap sync ios && cap open ios",
+    "app:android": "cap sync android && cap open android"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/device": "^9.0.2",
+    "@capacitor/geolocation": "^9.0.0",
+    "@capacitor/ios": "^9.2.0",
     "@types/nodemailer": "^8.0.2",
     "express": "^4.21.2",
     "nodemailer": "^10.6.6",
     "three": "^0.171.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "@types/express": "^4.17.21",
     "@types/node": "^22.10.0",
     "@types/supertest": "^6.0.2",
