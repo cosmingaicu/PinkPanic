@@ -232,9 +232,10 @@ function drawMap() {
   // prietenii: bule cu avatar, grupate pe loc („+N”), ca pe Snap Map
   const visible = state.members.filter((m) => m.status === 'sharing_on' || m.status === 'stale');
   const groups = {};
-  for (const m of visible) (groups[m.nodeId] ??= []).push(m);
+  // 📍 cine are GPS stă exact unde e (bulă separată care se mișcă); restul, grupați pe loc
+  for (const m of visible) (groups[m.live ? 'L:' + m.id : m.nodeId] ??= []).push(m);
   for (const [nodeId, ms] of Object.entries(groups)) {
-    const n = node(nodeId);
+    const n = nodeId.startsWith('L:') ? { x: ms[0].live.x - 3.2, y: ms[0].live.y + 3.2 } : node(nodeId);
     ms.sort((a, b) => (a.id === 'me' ? -1 : b.id === 'me' ? 1 : 0));
     const lead = ms.find((m) => m.id === state.selected) ?? ms[0];
     const cx = n.x + 3.2, cy = n.y - 3.2;
@@ -770,11 +771,12 @@ try { Object.assign(gps, JSON.parse(localStorage.getItem(GPS_KEY) ?? '{}')); gps
 const saveGps = () => localStorage.setItem(GPS_KEY, JSON.stringify({ anchor: gps.anchor, scale: gps.scale, custom: !!gps.custom, calA: gps.calA ?? null, mode: gps.mode, wasOn: gps.on }));
 
 // GPS-ul e „bun” dacă a venit o poziție în ultimele 8 s cu precizie sub 30 m; altfel mergem pe pași + busolă
-const gpsGood = () => gps.mode !== 'steps' && Date.now() - gps.lastFix < 8000 && (gps.acc ?? 99) <= 30;
+// fără senzor de pași (nu vin date de mișcare), acceptăm și GPS mai imprecis (până la 100 m), ca punctul să se miște totuși
+const gpsGood = () => gps.mode !== 'steps' && Date.now() - gps.lastFix < 8000 && ((gps.acc ?? 99) <= 30 || ((gps.acc ?? 999) <= 100 && Date.now() - (gps.motionAt ?? 0) > 5000));
 const stepper = createStepDetector({ onStep: onStep });
 function onMotionPdr(e) {
   const g = e.accelerationIncludingGravity;
-  if (g && g.x != null) stepper.feed(e.timeStamp, g.x, g.y, g.z);
+  if (g && g.x != null) { gps.motionAt = Date.now(); stepper.feed(e.timeStamp, g.x, g.y, g.z); }
 }
 function onOrientPdr(e) {
   const h = headingFrom(e, screen.orientation?.angle ?? window.orientation ?? 0);
@@ -807,6 +809,7 @@ function stopGps() {
   window.removeEventListener('deviceorientationabsolute', onOrientPdr);
   window.removeEventListener('deviceorientation', onOrientPdr);
   Object.assign(gps, { on: false, watch: null, pos: null, raw: null, focused: false });
+  if (me()) me().live = null;
   saveGps();
   document.body.classList.remove('gps-on');
   $('fab-gps').setAttribute('aria-pressed', 'false');
@@ -843,9 +846,16 @@ function onGpsFix(p) {
   const pt = s.d < 6 ? { x: s.x, y: s.y } : target; // prea departe de alei (ex. pe câmp) -> punctul real
   applyPos(pt, accuracy);
 }
+let lastLiveDraw = { x: -9, y: -9, at: 0 };
 function applyPos(pt, accuracy) {
   const sm = accuracy == null ? pt : smooth(gps.pos, pt, accuracy);
   gps.pos = { ...sm, at: Date.now() };
+  // avatarul tău merge pe hartă după GPS / pași (redesenăm des, dar nu la fiecare tremur)
+  me().live = { x: gps.pos.x, y: gps.pos.y };
+  if (Math.hypot(gps.pos.x - lastLiveDraw.x, gps.pos.y - lastLiveDraw.y) > 0.35 && Date.now() - lastLiveDraw.at > 1200) {
+    lastLiveDraw = { x: gps.pos.x, y: gps.pos.y, at: Date.now() };
+    setTimeout(() => { drawMap(); if (realCrew) pushMe(); }, 0);
+  }
   // locul cel mai apropiat devine „unde sunt” (rute, punct de întâlnire, Aproape de mine)
   const near = nearestLocation(state.map, gps.pos.x, gps.pos.y);
   const nodeNow = near && near.d < 5 ? near.id : snapToPaths(state.map, gps.pos.x, gps.pos.y).nodeId;
@@ -1117,7 +1127,8 @@ function applyGroup(g) {
       const avatar = m.avatarSpec ? applyMaria(base, m.avatarSpec, avatarsChanged) : withAuto(base, m.id);
       return { id: m.id, real: true, avatar, get name() { return this.avatar.nickname; }, get color() { return this.avatar.accentColor; }, status: m.status, nodeId, seenMin: m.seenMin, seenSec: m.seenSec, battery: m.battery, charging: m.charging, batteryManual: m.batteryManual, batteryAgeMin: m.batteryAgeMin, live: m.x != null ? { x: m.x, y: m.y } : null };
     });
-  const before = JSON.stringify(state.members.map((m) => [m.id, m.nodeId, m.status]));
+  const sig = () => JSON.stringify(state.members.map((m) => [m.id, m.nodeId, m.status, m.live ? Math.round(m.live.x * 2) + ',' + Math.round(m.live.y * 2) : '']));
+  const before = sig();
   state.members = [me(), ...others];
   // pactul gășcii: cel mai nou câștigă și se salvează și offline pe telefon
   if (g.pact && (!pact || g.pact.setAt > (pact.setAt ?? 0))) { syncingPact = true; savePact({ nodeId: g.pact.nodeId, time: g.pact.time, setAt: g.pact.setAt }); syncingPact = false; }
@@ -1132,7 +1143,7 @@ function applyGroup(g) {
       showBanner(`🪫 ${m.name} mai are ${m.battery}% baterie! Stabiliți un 🤝 pact până nu se închide telefonul.`);
     } else if (m.battery >= 25 || m.charging) lowBattWarned.delete(m.id);
   }
-  if (JSON.stringify(state.members.map((m) => [m.id, m.nodeId, m.status])) !== before) refresh();
+  if (sig() !== before) refresh();
 }
 // 🔦 lanterna sincronizată: când un prieten te caută, ecranul tău clipește în ACELEAȘI culori
 const beaconSeen = new Set(), beaconIn = new Map(), lastFound = new Map();

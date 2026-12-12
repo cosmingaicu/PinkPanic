@@ -185,6 +185,30 @@ function stopCountdown() {
   $('countdown').classList.add('hidden');
 }
 
+// ---------- 🆘 anunță gașca (prietenii din același cod PINK-XXXX) ----------
+const myCrew = () => { try { return JSON.parse(localStorage.getItem('festivalos.crew.v1') ?? 'null'); } catch { return null; } };
+const myCrewId = () => localStorage.getItem('festivalos.crewid.v1') ?? form.reporterId;
+function myNick() {
+  try { const n = JSON.parse(localStorage.getItem('festivalos.crew.avatars.v1') ?? 'null')?.me?.nickname; if (n) return n; } catch {}
+  try { const n = JSON.parse(localStorage.getItem('festivalos.account.v1') ?? 'null')?.profile?.name; if (n) return n; } catch {}
+  return 'Un prieten';
+}
+async function notifyCrew(record, request) {
+  const crew = myCrew();
+  if (!request.notifyCrew || !crew?.code) return;
+  try {
+    await api('POST', '/api/crew-sos', {
+      code: crew.code, fromId: myCrewId(), name: myNick(), sosId: record.id, category: request.category,
+      nodeId: request.location.nodeId, label: request.location.label, message: request.message,
+    });
+    $('crew-sent')?.classList.remove('hidden');
+  } catch { /* gașca e un bonus: SOS-ul a plecat oricum */ }
+}
+function unnotifyCrew(sosId) {
+  const crew = myCrew();
+  if (crew?.code) api('DELETE', `/api/crew-sos/${encodeURIComponent(crew.code)}/${encodeURIComponent(sosId)}?fromId=${encodeURIComponent(myCrewId())}`).catch(() => {});
+}
+
 async function submit() {
   $('slide').classList.add('disabled');
   $('slide-text').textContent = SOS_STATUS_LABEL.sending;
@@ -199,6 +223,7 @@ async function submit() {
     saveActive();
     showStatus();
     stopPending();
+    notifyCrew(out.record, request);
   } catch (err) {
     if (request && err instanceof SosError && err.kind === 'network') {
       startPending(request);
@@ -394,6 +419,7 @@ function showStatus() {
     active.record = record;
     saveActive();
     navigator.vibrate?.(40);
+    if (record.status === 'resolved' || record.status === 'cancelled') unnotifyCrew(record.id);
     if (record.status === 'assigned' && !active.mission) dispatchTeam();
     renderRecord();
   }, { wsUrl: window.FESTIVAL_WS_URL, WebSocketCtor: window.WebSocket });
@@ -402,6 +428,7 @@ function showStatus() {
 }
 
 async function cancelSos() {
+  unnotifyCrew(active.record.id);
   const rec = await client.cancel(active);
   if (active.mission) api('POST', `/api/responders/${encodeURIComponent(active.record.id)}/finish`).catch(() => {});
   const h = history();
@@ -437,6 +464,15 @@ function resetForm() {
 async function main() {
   renderCats();
   setupSlide();
+  const crew = myCrew();
+  if (crew?.code) {
+    $('crew').checked = true;
+    $('crew-lbl-text').textContent = `Anunță și gașca (${crew.name || crew.code})`;
+  } else {
+    $('crew').checked = false;
+    $('crew').disabled = true;
+    $('crew-lbl-text').textContent = 'Anunță gașca (intră întâi într-o gașcă din hartă)';
+  }
   $('message').addEventListener('input', () => { $('count').textContent = String($('message').value.length); });
   $('quick').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-msg]');

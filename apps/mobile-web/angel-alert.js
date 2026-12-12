@@ -105,8 +105,58 @@ async function checkAngel() {
   } catch { /* fără rețea: păstrăm ce știm */ }
 }
 
+// ---------- 👥 SOS de la un prieten din gașcă (oricine e într-o gașcă, nu doar îngerii) ----------
+const crewSeen = new Set((() => { try { return JSON.parse(sessionStorage.getItem('festivalos.crewsos.seen') ?? '[]'); } catch { return []; } })());
+let crewShown = null;
+function crewOverlay(a) {
+  crewShown = a.sosId;
+  document.getElementById('crew-alert')?.remove();
+  const el = document.createElement('div');
+  el.id = 'crew-alert';
+  el.setAttribute('role', 'alertdialog');
+  el.style.cssText = 'position:fixed;inset:0;z-index:99998;background:rgba(60,10,110,.95);color:#fff;display:grid;place-items:center;padding:24px;text-align:center;font-family:system-ui,sans-serif';
+  el.innerHTML = `<div style="max-width:420px;display:grid;gap:14px">
+    <div style="font-size:64px">🆘</div>
+    <div style="font-size:13px;letter-spacing:.12em;font-weight:800;opacity:.85">PRIETEN DIN GAȘCĂ</div>
+    <h2 style="margin:0;font-size:26px" id="ca-title"></h2>
+    <p style="margin:0;font-size:18px" id="ca-where"></p>
+    <p style="margin:0;font-size:16px;opacity:.9" id="ca-msg"></p>
+    <p style="margin:0;font-size:13px;opacity:.75">Echipajul festivalului a primit și el alerta.</p>
+    <button id="ca-go" style="margin-top:8px;border:0;border-radius:999px;padding:16px 20px;font-size:18px;font-weight:900;background:#fff;color:#4b1490">🧭 Du-mă la el/ea</button>
+    <button id="ca-ok" style="border:1px solid #fff8;border-radius:999px;padding:10px;font-size:15px;background:transparent;color:#fff">Am văzut</button>
+  </div>`;
+  document.body.appendChild(el);
+  el.querySelector('#ca-title').textContent = `${a.name} cere ajutor · ${CAT[a.category] ?? ''}`;
+  el.querySelector('#ca-where').textContent = `📍 ${a.label ?? a.nodeId ?? 'pe hartă'}`;
+  el.querySelector('#ca-msg').textContent = a.message ? `„${a.message}”` : '';
+  const done = () => { crewSeen.add(a.sosId); sessionStorage.setItem('festivalos.crewsos.seen', JSON.stringify([...crewSeen].slice(-50))); el.remove(); crewShown = null; };
+  el.querySelector('#ca-go').addEventListener('click', () => {
+    done();
+    if (a.nodeId) location.href = `./?go=${encodeURIComponent(a.nodeId)}`;
+  });
+  el.querySelector('#ca-ok').addEventListener('click', done);
+  navigator.vibrate?.([300, 120, 300, 120, 300]);
+  beep();
+}
+async function pollCrew() {
+  let crew = null;
+  try { crew = JSON.parse(localStorage.getItem('festivalos.crew.v1') ?? 'null'); } catch {}
+  if (!crew?.code) return;
+  const myId = localStorage.getItem('festivalos.crewid.v1');
+  try {
+    const r = await fetch(`${BASE}/api/crew-sos/${encodeURIComponent(crew.code)}`);
+    if (!r.ok) return;
+    const { alerts = [] } = await r.json();
+    if (crewShown && !alerts.some((a) => a.sosId === crewShown)) { document.getElementById('crew-alert')?.remove(); crewShown = null; }
+    const next = alerts.filter((a) => a.fromId !== myId && !crewSeen.has(a.sosId)).pop();
+    if (next && next.sosId !== crewShown && !document.getElementById('angel-alert')) crewOverlay(next);
+  } catch { /* fără rețea */ }
+}
+
 export function startAngelAlerts() {
-  if (/echipaj\.html|inger\.html/.test(location.pathname)) return; // acolo alertele le are pagina
+  if (/echipaj\.html|inger\.html|sos\.html/.test(location.pathname)) return; // acolo alertele le are pagina
+  pollCrew();
+  setInterval(pollCrew, 4000);
   checkAngel();
   setInterval(checkAngel, 10_000);
   clearInterval(timer);
