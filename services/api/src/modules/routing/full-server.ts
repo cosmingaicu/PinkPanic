@@ -21,6 +21,7 @@ import type { CrewEngine } from '../sos/index';
 import { registerSosModule } from '../sos/index';
 import { defaultStore } from './store';
 import { reportMailStatus } from '../crew/mailer';
+import { onlineAngels } from '../crew/angels';
 
 // /api/sos (Ana) -> motorul de echipaje (Eve): același efect ca POST /api/responders/dispatch și /finish
 const sosCrew = (bus: { publish(evt: never): unknown }): CrewEngine => {
@@ -59,12 +60,23 @@ eventBus.on('demo.reset', () => defaultStore.reset());
 const recentEvents: unknown[] = [];
 eventBus.on('festival.event', (evt: unknown) => { recentEvents.push(evt); if (recentEvents.length > 300) recentEvents.shift(); });
 app.get('/dev/events', (_req, res) => { res.json(recentEvents); });
+// 🆘 în terminal: fiecare SOS și cui ajunge (îngerii cu aplicația deschisă acum)
+eventBus.on('festival.event', (evt: { type?: string; payload?: { id?: string; category?: string; status?: string; assignedTeam?: string } }) => {
+  const p = evt?.payload ?? {};
+  if (evt?.type === 'sos.created') {
+    const on = onlineAngels();
+    console.log(`🆘 SOS NOU ${p.id} (${p.category}) -> ${on.length ? 'îngeri conectați: ' + on.map((a) => `${a.name ?? a.email} [${a.teamId}]`).join(', ') : '⚠️  NICIUN înger conectat acum (telefonul îngerului: aplicația deschisă, ecran aprins)'}`);
+  } else if (evt?.type === 'sos.updated' && p.status && p.status !== 'new') {
+    console.log(`🆘 ${p.id}: ${p.status}${p.assignedTeam ? ' · ' + p.assignedTeam : ''}`);
+  }
+});
 
 // aplicațiile (fără build) servite de același server
 app.use('/vendor/three', express.static(here('../../../../../node_modules/three')));
 app.use('/vendor/leaflet', express.static(here('../../../node_modules/leaflet/dist'))); // harta reală din alerta SOS
-app.use('/command-center', express.static(here('../../../../../apps/command-center')));
-app.use(express.static(here('../../../../../apps/mobile-web')));
+const fresh = { setHeaders: (res: express.Response) => res.setHeader('Cache-Control', 'no-cache') }; // telefoanele verifică mereu codul nou
+app.use('/command-center', express.static(here('../../../../../apps/command-center'), fresh));
+app.use(express.static(here('../../../../../apps/mobile-web'), fresh));
 
 const port = Number(process.env.PORT ?? 4000);
 server.listen(port, () => {

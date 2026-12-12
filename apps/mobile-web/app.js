@@ -5,7 +5,7 @@ import { createStepDetector, headingFrom, stepOnMap } from './pdr-core.js';
 import { planOffline } from './offline-route.js';
 import { queueMinutes, queueWord, matchStand, pinCanvas, WALK_M_PER_MIN as EX_WALK } from './explore.js';
 import { subscribeRoutes } from './realtime.js';
-import { mySpec, apply as applyMaria, faceHtml, render as renderMaria } from './avatar-maria.js';
+import { mySpec, apply as applyMaria, faceHtml, render as renderMaria, autoSpec } from './avatar-maria.js';
 import { defaultAvatar, loadSaved, saveAvatars, ACCENTS, HAIR_COLORS, EMOJIS, HAIR, OUTFITS } from './avatar.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -1102,7 +1102,7 @@ navigator.getBattery?.().then((b) => {
 function meForCrew() {
   const m = me();
   const live = gps.pos && Date.now() - gps.pos.at < 60_000 ? { x: +gps.pos.x.toFixed(2), y: +gps.pos.y.toFixed(2) } : {};
-  return { id: crewId(), name: m.name, emoji: m.avatar.emoji || '🙂', color: m.color, ...(m.avatar.mspec ? { avatarSpec: m.avatar.mspec } : {}), nodeId: m.nodeId, ...live, sharing: m.status !== 'sharing_off', ...(vibe?.running ? { energy: vibe.value } : {}), ...(applyBatt(), m.battery != null ? { battery: m.battery, charging: !!m.charging, batteryManual: !!m.batteryManual, ...(m.batteryManual ? { batteryAgeMin: m.batteryAgeMin } : {}) } : {}) };
+  return { id: crewId(), name: m.name, emoji: m.avatar.emoji || '🙂', color: m.color, ...(m.avatar.mspec && !m.avatar.autoAv ? { avatarSpec: m.avatar.mspec } : {}), nodeId: m.nodeId, ...live, sharing: m.status !== 'sharing_off', ...(vibe?.running ? { energy: vibe.value } : {}), ...(applyBatt(), m.battery != null ? { battery: m.battery, charging: !!m.charging, batteryManual: !!m.batteryManual, ...(m.batteryManual ? { batteryAgeMin: m.batteryAgeMin } : {}) } : {}) };
 }
 const demoCrew = state.members;
 function applyGroup(g) {
@@ -1113,7 +1113,8 @@ function applyGroup(g) {
     .filter((m) => m.id !== crewId())
     .map((m, i) => {
       const nodeId = m.nodeId ?? (m.x != null ? nearestLocation(state.map, m.x, m.y)?.id : null) ?? prev[m.id]?.nodeId ?? me().nodeId;
-      const avatar = applyMaria({ ...defaultAvatar(m.name, i + 1), nickname: m.name, accentColor: m.color, emoji: m.emoji }, m.avatarSpec, avatarsChanged);
+      const base = { ...defaultAvatar(m.name, i + 1), nickname: m.name, accentColor: m.color, emoji: m.emoji };
+      const avatar = m.avatarSpec ? applyMaria(base, m.avatarSpec, avatarsChanged) : withAuto(base, m.id);
       return { id: m.id, real: true, avatar, get name() { return this.avatar.nickname; }, get color() { return this.avatar.accentColor; }, status: m.status, nodeId, seenMin: m.seenMin, seenSec: m.seenSec, battery: m.battery, charging: m.charging, batteryManual: m.batteryManual, batteryAgeMin: m.batteryAgeMin, live: m.x != null ? { x: m.x, y: m.y } : null };
     });
   const before = JSON.stringify(state.members.map((m) => [m.id, m.nodeId, m.status]));
@@ -1981,7 +1982,7 @@ function openProfile(memberId) {
     );
     swatches($('pf-color'), ACCENTS, draft.accentColor, (c) => { draft.accentColor = c; render(); });
     // cu avatar din Avatar Mode nu mai avem nevoie de emoji / păr / ținută
-    const hasAv = !!draft.portraitUrl;
+    const hasAv = !!draft.portraitUrl && !draft.autoAv;
     $('pf-emoji-box').classList.toggle('hidden', hasAv);
     $('pf-avatar').classList.toggle('hidden', m.id !== 'me');
     $('pf-avatar-hint').classList.toggle('hidden', m.id !== 'me' || hasAv);
@@ -1994,7 +1995,7 @@ function openProfile(memberId) {
     saveAvatars(state.members);
     dlg.close();
     refresh();
-    if (m.id === 'me') syncAccount({ profile: { name: m.avatar.nickname, emoji: m.avatar.emoji, color: m.avatar.accentColor, ...(m.avatar.mspec ? { avatarSpec: m.avatar.mspec } : {}) } });
+    if (m.id === 'me') syncAccount({ profile: { name: m.avatar.nickname, emoji: m.avatar.emoji, color: m.avatar.accentColor, ...(m.avatar.mspec && !m.avatar.autoAv ? { avatarSpec: m.avatar.mspec } : {}) } });
   };
   $('pf-cancel').onclick = () => dlg.close();
   render();
@@ -2216,10 +2217,24 @@ async function loadMyAvatar() {
   const r = spec ? await renderMaria(spec) : null;
   const m = me();
   if (!m) return;
-  applyMaria(m.avatar, r ? r.spec : null);
+  if (r) { m.avatar.autoAv = false; applyMaria(m.avatar, r.spec); }
+  else withAuto(m.avatar, crewId());
   if (r && m.avatar.nickname === 'Eu' && r.spec.nickname && r.spec.nickname !== 'NOVA') m.avatar.nickname = r.spec.nickname.slice(0, 16);
   avatarsChanged();
   if (r && account) syncAccount({ profile: { avatarSpec: r.spec } });
+}
+// fără avatar făcut: unul generat din id (același pe toate telefoanele), ca să nu fie cuburi pe hartă
+const autoCache = new Map();
+function withAuto(avatar, seed) {
+  const key = seed + '|' + avatar.accentColor;
+  avatar.autoAv = true;
+  const spec = autoCache.get(key);
+  if (spec) return applyMaria(avatar, spec, avatarsChanged);
+  autoSpec(seed, avatar.accentColor).then((sp) => {
+    autoCache.set(key, sp);
+    if (avatar.autoAv) applyMaria(avatar, sp, avatarsChanged);
+  }).catch(() => {});
+  return avatar;
 }
 // când te întorci din Avatar Mode (alt tab sau „înapoi”), poza se actualizează singură
 window.addEventListener('pageshow', () => loadMyAvatar());
@@ -2246,6 +2261,7 @@ async function main() {
   updateSosLink();
   fillDestinations();
   loadMyAvatar();
+  for (const m of state.members) if (m.id !== 'me' && !m.avatar.mspec) withAuto(m.avatar, m.id);
   drawCrew();
   drawMap();
 

@@ -599,7 +599,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
       tex.needsUpdate = true;
       tex.colorSpace = THREE.SRGBColorSpace;
       const face = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: faded ? 0.5 : 1, depthWrite: false }));
-      face.scale.setScalar(2.9);
+      face.scale.setScalar(2.6);
       face.center.set(0.5, 0.12);
       face.position.y = 3.75;
       face.renderOrder = 6;

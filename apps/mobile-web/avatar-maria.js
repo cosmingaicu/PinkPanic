@@ -100,3 +100,32 @@ export function apply(avatar, spec, onReady) {
 export function faceHtml(avatar, fallback = '🙂') {
   return avatar?.portraitUrl ? `<img class="av-face" src="${avatar.portraitUrl}" alt="">` : (avatar?.emoji || fallback);
 }
+
+/**
+ * Cine nu și-a făcut încă avatarul primește unul generat din id (același pe toate telefoanele),
+ * ca pe hartă să fie toți oameni-avatar, nu cuburi. Își poate face oricând unul al lui în Avatar Mode.
+ */
+const HAIR_COLORS = ['#2C2540', '#5A3825', '#C58C4B', '#F2D16B', '#E8E8E8', '#FF4FA3', '#6EC6FF', '#A04DFF', '#1B1B1B'];
+export async function autoSpec(seed, color) {
+  const [, , { OPTIONS, DEFAULT_SPEC }] = await load();
+  let h = 2166136261;
+  for (const ch of String(seed)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const pick = (arr, salt) => arr[((Math.imul(h ^ (salt * 0x9e3779b1), 0x85ebca6b) >>> 0) >>> 3) % arr.length];
+  const ids = (k) => OPTIONS[k].map((x) => x.id);
+  const female = (h & 1) === 1;
+  return {
+    ...DEFAULT_SPEC,
+    nickname: 'Festivalier',
+    gender: female ? 'female' : 'male',
+    variant: female ? 'LYRA' : 'ATLAS',
+    skinToneId: pick(ids('skin').slice(0, 4), 3),
+    eyeColorId: pick(ids('eyes'), 5),
+    hairId: pick(ids('hair').filter((x) => x !== 'hair-none'), 7),
+    hairColor: pick(HAIR_COLORS, 9),
+    outfitId: pick(['outfit-hoodie', 'outfit-raver', 'outfit-techwear'], 11),
+    faceShapeId: pick(ids('face'), 13),
+    expressionId: 'expr-smile',
+    accentColor: /^#[0-9a-f]{6}$/i.test(color ?? '') ? color.toUpperCase() : '#FF4FA3',
+    accessoryIds: [],
+  };
+}
