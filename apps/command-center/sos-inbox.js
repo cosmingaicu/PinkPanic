@@ -2,7 +2,8 @@
 // 📱 aplicație (sos.html) sau 📷 camere (Cosmin: POST /api/sos cu reporterId „cam-…”).
 // Operatorul preia, trimite echipaj (serverul pornește echipajul pe hartă) și închide.
 // Logica pură e exportată pentru teste.
-import { mountCamClip } from '../cam-clip.js';
+// cam-clip.js e servit la /cam-clip.js (din apps/mobile-web): îl încărcăm doar în browser, la nevoie.
+const mountCamClip = (host, inc) => import(new URL('../cam-clip.js', import.meta.url).href).then((m) => m.mountCamClip(host, inc)).catch(() => {});
 
 export const CATEGORY = {
   medical: { icon: '🩺', label: 'Medical' },
