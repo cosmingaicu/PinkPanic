@@ -10,6 +10,7 @@ const load = () =>
   (mods ??= Promise.all([
     import(BASE + 'apps/avatar-studio/js/portrait-v4.js'),
     import(BASE + 'packages/contracts/avatar-spec.js'),
+    import(BASE + 'packages/contracts/avatar-options.js'),
   ]).catch((e) => { mods = null; throw e; }));
 
 /** Spec-ul tău din Avatar Mode (salvat > ciornă), sau null dacă n-ai intrat încă acolo. */
@@ -65,12 +66,14 @@ export function render(spec) {
   if (!busy.has(k)) {
     busy.set(k, (async () => {
       try {
-        const [{ portrait }, { portable }] = await load();
+        const [{ portrait }, { portable }, { OPTION_BY_ID }] = await load();
         const clean = portable(spec);
         const prefix = 'm' + Math.abs([...k].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7)).toString(36);
         const svg = portrait(clean, prefix, true);
         const [face, figure] = await Promise.all([raster(svg, FACE_BOX, 160, 160), raster(svg, FIG_BOX, 280, 314)]);
-        const r = { face, figure, spec: clean };
+        // corpul omulețului 3D: pielea și culoarea din avatar
+        const skin = OPTION_BY_ID.skin.get(clean.skinToneId)?.hex ?? null;
+        const r = { face, figure, spec: clean, skin, body: clean.accentColor ?? null };
         done.set(k, r);
         return r;
       } catch (e) {
@@ -84,11 +87,12 @@ export function render(spec) {
 
 /** Pune pozele pe avatarul nostru (sincron dacă sunt gata; altfel le desenează și cheamă onReady). */
 export function apply(avatar, spec, onReady) {
-  if (!spec) { delete avatar.mspec; avatar.portraitUrl = null; avatar.figureUrl = null; return avatar; }
+  if (!spec) { delete avatar.mspec; avatar.portraitUrl = null; avatar.figureUrl = null; avatar.skinHex = null; avatar.bodyColor = null; return avatar; }
   avatar.mspec = spec;
   const r = cached(spec);
-  if (r) { avatar.portraitUrl = r.face; avatar.figureUrl = r.figure; }
-  else render(spec).then((x) => { if (x && avatar.mspec === spec) { avatar.portraitUrl = x.face; avatar.figureUrl = x.figure; onReady?.(); } });
+  const put = (x) => { avatar.portraitUrl = x.face; avatar.figureUrl = x.figure; avatar.skinHex = x.skin; avatar.bodyColor = x.body; };
+  if (r) put(r);
+  else render(spec).then((x) => { if (x && avatar.mspec === spec) { put(x); onReady?.(); } });
   return avatar;
 }
 

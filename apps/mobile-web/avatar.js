@@ -168,3 +168,18 @@ function figureCanvas(fig, avatar, name, count, highlight) {
 }
 /** Are avatar din Avatar Mode gata de desenat? (atunci îl punem în locul omulețului 3D) */
 export const hasFigure = (avatar) => !!ready(avatar?.figureUrl);
+
+/** Pastila cu numele (și „+N”), pentru omulețul-avatar din 3D. */
+export function nameCanvas(name, _count = 0, highlight = false) {
+  const W = 256, H = 64, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.font = '800 30px system-ui, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const tw = Math.min(W - 8, g.measureText(name).width + 32);
+  rr(g, (W - tw) / 2, 8, tw, 48, 24);
+  g.fillStyle = highlight ? '#ff4fa3' : '#ffffff'; g.fill();
+  g.fillStyle = highlight ? '#ffffff' : '#15112a';
+  g.fillText(name, W / 2, 33, tw - 16);
+  return c;
+}
