@@ -1,0 +1,16 @@
+/* Telefonul echipajului + cardul GPS din pagina SOS (Ana) */
+.live-note { color: var(--muted); font-size: 14px; margin: 0 2px 12px; }
+.live-map { height: 44vh; min-height: 260px; margin-top: 10px; border-radius: 16px; background: var(--card); z-index: 0; }
+.live-pin { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; border: 3px solid #fff; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+.live-pin.victim { background: var(--sos); }
+.live-pin.responder { background: #1c7ed6; }
+.gps-live { text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin: 0 0 12px; }
+.gps-live b, .gps-live small { display: block; }
+.gps-live small { color: var(--muted); }
+.crew-field { width: 100%; margin-bottom: 12px; }
+.crew-btn { width: 100%; min-height: 56px; font-size: 17px; display: grid; place-items: center; text-decoration: none; margin-top: 8px; }
+.crew-alert { border: 2px solid var(--sos); border-radius: 16px; padding: 12px; margin-bottom: 10px; animation: sos-ring 1.6s infinite; }
+.crew-alert h1 { margin-bottom: 4px; }
+.crew-tabs { display: flex; gap: 8px; margin-top: 10px; }
+.crew-tabs .btn { min-height: 44px; }
+.crew-tabs .btn[aria-pressed="true"] { border-color: var(--pink); color: var(--ink); background: var(--card); }

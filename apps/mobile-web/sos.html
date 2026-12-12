@@ -3,10 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="format-detection" content="telephone=no" />
   <meta name="theme-color" content="#0f0b1a" />
   <title>FestivalOS · SOS</title>
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="./sos.css" />
+  <link rel="stylesheet" href="./echipaj.css" />
 </head>
 <body class="sos-page">
   <header class="top">
@@ -16,7 +18,7 @@
   </header>
 
   <main>
-    <p class="sos-112">Urgență cu pericol de viață? <a href="tel:112">Sună la 112</a>. Acest formular e un prototip demonstrativ.</p>
+    <p class="sos-112">Prototip de test. Pentru o urgență reală, sună la 112.</p>
 
     <!-- 1. formular -->
     <form id="sos-form" class="sos-form" novalidate>
@@ -55,7 +57,7 @@
           <button class="btn" type="button" id="off-retry">Reîncearcă acum</button>
           <button class="btn sos-danger" type="button" id="off-strobe">💡 Ecran intermitent</button>
         </div>
-        <a class="sos-off-112" href="tel:112">Urgență cu pericol de viață: sună la 112</a>
+        <p class="sos-off-112">Urgență cu pericol de viață: sună la 112</p>
       </div>
     </form>
 
@@ -90,6 +92,12 @@
         <svg id="live-map" class="sos-map" viewBox="-4 -4 108 108" aria-label="Harta: echipajul vine spre tine"></svg>
         <p class="sos-hint">Te-ai mutat? Atinge harta unde ești acum, echipajul își schimbă traseul.</p>
       </div>
+      <div class="gps-live hidden" id="gps-card">
+        <small>📡 GPS real</small>
+        <b id="gps-title"></b>
+        <small id="gps-meta"></small>
+        <div id="gps-map" class="live-map hidden" aria-label="Harta reală: echipajul vine spre tine"></div>
+      </div>
       <ol class="sos-steps" id="steps"></ol>
       <dl class="sos-meta">
         <dt>Cod</dt><dd id="sos-id">–</dd>
@@ -109,6 +117,7 @@
   </main>
 
   <script type="module" src="./sos.js"></script>
+  <script type="module" src="./sos-gps.js"></script>
   <script type="module" src="./offline.js"></script>
   <script type="module" src="./advisories.js"></script>
 </body>

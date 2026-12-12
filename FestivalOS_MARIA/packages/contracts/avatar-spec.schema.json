@@ -1,0 +1,408 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PINKPANIC AvatarSpec",
+  "description": "Configuratie de identitate animabila pentru Maria -> Unity Miruna. Asset IDs sunt provizorii pana la confirmarea Mirunei.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "rigFamily",
+    "nickname",
+    "styleId",
+    "bodyPresetId",
+    "faceShapeId",
+    "skinToneId",
+    "eyeColorId",
+    "eyeShapeId",
+    "hairId",
+    "hairColor",
+    "outfitId",
+    "accessoryIds",
+    "expressionId",
+    "accentColor",
+    "secondaryColor",
+    "cinematicStyleId"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "enum": [
+        1,
+        2
+      ]
+    },
+    "rigFamily": {
+      "const": "festival-humanoid-v1"
+    },
+    "avatarId": {
+      "type": "string"
+    },
+    "userId": {
+      "type": "string"
+    },
+    "nickname": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 14
+    },
+    "styleId": {
+      "enum": [
+        "street",
+        "robo",
+        "punk",
+        "cyber",
+        "raver",
+        "dark-angel",
+        "samurai",
+        "alien"
+      ]
+    },
+    "bodyPresetId": {
+      "enum": [
+        "body-standard",
+        "body-athletic",
+        "body-slim"
+      ]
+    },
+    "faceShapeId": {
+      "enum": [
+        "face-soft",
+        "face-oval",
+        "face-angular"
+      ]
+    },
+    "skinToneId": {
+      "enum": [
+        "skin-porcelain",
+        "skin-warm",
+        "skin-olive",
+        "skin-deep",
+        "skin-cyber"
+      ]
+    },
+    "eyeColorId": {
+      "enum": [
+        "eye-brown",
+        "eye-blue",
+        "eye-green",
+        "eye-violet",
+        "eye-pink"
+      ]
+    },
+    "eyeShapeId": {
+      "enum": [
+        "eye-friendly",
+        "eye-sharp",
+        "eye-closed"
+      ]
+    },
+    "hairId": {
+      "enum": [
+        "hair-short",
+        "hair-long",
+        "hair-buzz",
+        "hair-mohawk",
+        "hair-spiky",
+        "hair-buns",
+        "hair-curly",
+        "hair-ponytail",
+        "hair-none",
+        "hair-wave",
+        "hair-pixie",
+        "hair-bob"
+      ]
+    },
+    "hairColor": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "outfitId": {
+      "enum": [
+        "outfit-hoodie",
+        "outfit-leather",
+        "outfit-armor",
+        "outfit-techwear",
+        "outfit-raver"
+      ]
+    },
+    "accessoryIds": {
+      "type": "array",
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "glasses",
+          "visor",
+          "mask",
+          "halo",
+          "earring",
+          "antenna",
+          "horns",
+          "headphones",
+          "piercing",
+          "sunglasses",
+          "cap"
+        ]
+      }
+    },
+    "expressionId": {
+      "enum": [
+        "expr-smile",
+        "expr-cool",
+        "expr-serious"
+      ]
+    },
+    "accentColor": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "secondaryColor": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "cinematicStyleId": {
+      "enum": [
+        "cyber-angel",
+        "chrome-warrior",
+        "dark-oracle",
+        "neon-empress"
+      ]
+    },
+    "portraitUrl": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "details": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "background": {
+          "enum": [
+            "dusk",
+            "candy",
+            "lagoon",
+            "midnight"
+          ]
+        },
+        "width": {
+          "enum": [
+            "normal",
+            "narrow",
+            "wide"
+          ]
+        },
+        "chin": {
+          "enum": [
+            "round",
+            "pointed",
+            "broad"
+          ]
+        },
+        "cheeks": {
+          "enum": [
+            "natural",
+            "full"
+          ]
+        },
+        "freckles": {
+          "enum": [
+            "off",
+            "on"
+          ]
+        },
+        "mark": {
+          "enum": [
+            "off",
+            "on"
+          ]
+        },
+        "eyeSize": {
+          "enum": [
+            "normal",
+            "small",
+            "large"
+          ]
+        },
+        "spacing": {
+          "enum": [
+            "normal",
+            "close",
+            "wide"
+          ]
+        },
+        "lashes": {
+          "enum": [
+            "off",
+            "on"
+          ]
+        },
+        "gaze": {
+          "enum": [
+            "center",
+            "left",
+            "right"
+          ]
+        },
+        "thickness": {
+          "enum": [
+            "normal",
+            "fine",
+            "bold"
+          ]
+        },
+        "position": {
+          "enum": [
+            "normal",
+            "high",
+            "low"
+          ]
+        },
+        "nose": {
+          "enum": [
+            "button",
+            "straight",
+            "upturned"
+          ]
+        },
+        "noseWidth": {
+          "enum": [
+            "normal",
+            "slim",
+            "wide"
+          ]
+        },
+        "noseSize": {
+          "enum": [
+            "normal",
+            "small",
+            "large"
+          ]
+        },
+        "mouth": {
+          "enum": [
+            "classic",
+            "bow",
+            "open"
+          ]
+        },
+        "lips": {
+          "enum": [
+            "normal",
+            "fine",
+            "full"
+          ]
+        },
+        "lights": {
+          "enum": [
+            "off",
+            "on"
+          ]
+        },
+        "beard": {
+          "enum": [
+            "off",
+            "full",
+            "goatee"
+          ]
+        },
+        "mustache": {
+          "enum": [
+            "off",
+            "on"
+          ]
+        },
+        "stubble": {
+          "enum": [
+            "off",
+            "on"
+          ]
+        },
+        "shadow": {
+          "enum": [
+            "off",
+            "on"
+          ]
+        },
+        "liner": {
+          "enum": [
+            "off",
+            "on"
+          ]
+        },
+        "blush": {
+          "enum": [
+            "off",
+            "on"
+          ]
+        },
+        "tint": {
+          "enum": [
+            "off",
+            "on"
+          ]
+        },
+        "intensity": {
+          "enum": [
+            "medium",
+            "light",
+            "strong"
+          ]
+        },
+        "shoulders": {
+          "enum": [
+            "normal",
+            "narrow",
+            "broad"
+          ]
+        },
+        "neck": {
+          "enum": [
+            "normal",
+            "slim",
+            "wide"
+          ]
+        },
+        "aura": {
+          "enum": [
+            "off",
+            "on"
+          ]
+        },
+        "stickers": {
+          "enum": [
+            "off",
+            "stars",
+            "hearts"
+          ]
+        },
+        "frame": {
+          "enum": [
+            "off",
+            "on"
+          ]
+        },
+        "browColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "lipColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "facialColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "outfitColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "makeupColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        }
+      }
+    }
+  },
+  "additionalProperties": true
+}

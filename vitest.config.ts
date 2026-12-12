@@ -1,6 +1,6 @@
 import { defineConfig, configDefaults } from 'vitest/config';
 
-// Testele Anei (services/api/src/*.test.ts) folosesc node:test și rulează cu `npm run test:ana`.
+// Testele Anei (services/api/src/*.test.ts) și ale Mariei (FestivalOS_MARIA/tests) folosesc node:test și au runner-ele lor.
 export default defineConfig({
-  test: { exclude: [...configDefaults.exclude, 'services/api/src/*.test.ts'] },
+  test: { exclude: [...configDefaults.exclude, 'services/api/src/*.test.ts', 'services/api/src/modules/sos/**', 'FestivalOS_MARIA/**'] },
 });
