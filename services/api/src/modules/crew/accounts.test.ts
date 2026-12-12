@@ -74,4 +74,13 @@ describe('🔐 cont cu email + PIN + cod de confirmare', () => {
     expect(a.update(acc.token, {}).ok).toBe(false);
     expect(a.login({ email: 'ion@x.ro', pin: '5555' }, 100_004)).toMatchObject({ ok: true, created: false });
   });
+  it('fără server de mail: contul se face direct (fără cod); organizatorii văd lista fără PIN-uri', () => {
+    const a = new Accounts(undefined, false);
+    const r = a.login({ email: 'ana@x.ro', pin: '2468', profile: { name: 'Ana' } }, 5);
+    expect(r).toMatchObject({ ok: true, created: true, account: { email: 'ana@x.ro' } });
+    expect(a.login({ email: 'ana@x.ro', pin: '2468' })).toMatchObject({ ok: true, created: false });
+    const l = a.list();
+    expect(l).toEqual([expect.objectContaining({ email: 'ana@x.ro', name: 'Ana', verified: true })]);
+    expect(JSON.stringify(l)).not.toMatch(/pinHash|salt|token/);
+  });
 });

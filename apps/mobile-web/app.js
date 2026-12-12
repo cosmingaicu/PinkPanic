@@ -1298,7 +1298,7 @@ async function applyAccount(a) {
   drawAccount();
   if ($('welcome').open) closeWelcome(); else openCrewDlg();
   refresh();
-  showBanner(a.created ? `🔐 Cont confirmat: ${a.email}. Pe alt telefon intri cu același PIN.` : `👋 Bine ai revenit, ${me().name}!${a.crewCode ? ' Gașca ta e înapoi.' : ''}`);
+  showBanner(a.created ? `🔐 Cont creat: ${a.email}. Pe alt telefon intri cu același PIN.` : `👋 Bine ai revenit, ${me().name}!${a.crewCode ? ' Gașca ta e înapoi.' : ''}`);
 }
 async function logoutAccount() {
   await acctReq('POST', '/api/crew/account/logout').catch(() => {});

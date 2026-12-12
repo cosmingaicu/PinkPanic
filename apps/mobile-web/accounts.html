@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PINK PANIC · Conturi (organizatori)</title>
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #0b0614; color: #fff; }
+    header { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid #ffffff1a; flex-wrap: wrap; }
+    header img { width: 36px; height: 36px; border-radius: 10px; }
+    h1 { font-size: 18px; margin: 0; letter-spacing: 1px; } h1 span { color: #ff4fa3; }
+    .kpi { display: flex; gap: 10px; margin-left: auto; flex-wrap: wrap; }
+    .kpi div { background: #ffffff10; border: 1px solid #ffffff1f; border-radius: 12px; padding: 6px 12px; font-size: 12px; opacity: .9; }
+    .kpi b { display: block; font-size: 20px; color: #ff8cc6; }
+    main { padding: 16px 20px; }
+    .bar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    input, button { font: inherit; color: #fff; background: #1a0d2e; border: 1px solid #ffffff2a; border-radius: 10px; padding: 8px 12px; }
+    button { cursor: pointer; } button.primary { background: #ff4fa3; border-color: #ff4fa3; font-weight: 800; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid #ffffff12; }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; opacity: .6; }
+    tr.new td { animation: hi 2s ease-out; } @keyframes hi { from { background: #ff4fa344; } }
+    .ok { color: #3ddc97; } .wait { color: #ffb547; } .muted { opacity: .55; }
+    #err { color: #ff6b8a; margin: 8px 0; }
+    .note { opacity: .6; font-size: 12px; margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="/icons/icon-192.png" alt="" />
+    <h1>PINK <span>PANIC</span> · Conturi</h1>
+    <div class="kpi"><div><b id="k-total">–</b>conturi</div><div><b id="k-ver">–</b>confirmate</div><div><b id="k-crew">–</b>în gașcă</div><div><b id="k-today">–</b>azi</div></div>
+  </header>
+  <main>
+    <div class="bar">
+      <input id="q" placeholder="Caută email sau nume…" />
+      <input id="tok" type="password" placeholder="Token operator" />
+      <button id="csv">⬇️ Export CSV</button>
+    </div>
+    <div id="err"></div>
+    <table>
+      <thead><tr><th></th><th>Email</th><th>Nume</th><th>Status</th><th>Gașcă</th><th>Locuri</th><th>Telefoane</th><th>Creat</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="note">Doar pentru organizatori (cere tokenul de operator). PIN-urile nu se văd nicăieri: se păstrează doar ca hash în baza de date. Se actualizează singur la 5 secunde.</p>
+  </main>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    const KEY = 'festivalos.operator.token';
+    $('tok').value = sessionStorage.getItem(KEY) ?? (new URLSearchParams(location.search).has('operator') ? 'dev-operator-token' : '');
+    $('tok').addEventListener('change', () => { sessionStorage.setItem(KEY, $('tok').value.trim()); load(); });
+    let data = [], seen = null;
+    const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const when = (t) => new Date(t).toLocaleString('ro-RO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    function draw() {
+      const q = $('q').value.trim().toLowerCase();
+      const list = data.filter((a) => !q || a.email.includes(q) || (a.name ?? '').toLowerCase().includes(q));
+      $('rows').innerHTML = list.map((a) => `<tr class="${seen && !seen.has(a.email) ? 'new' : ''}">
+        <td>${esc(a.emoji ?? '🙂')}</td><td>${esc(a.email)}</td><td>${esc(a.name ?? '')}</td>
+        <td class="${a.verified ? 'ok' : 'wait'}">${a.verified ? '✓ confirmat' : '⏳ așteaptă codul'}</td>
+        <td>${a.crewCode ? esc(a.crewCode) : '<span class="muted">–</span>'}</td>
+        <td>${a.places.map((p) => (p === 'tent' ? '⛺' : p === 'car' ? '🚗' : '📌')).join(' ') || '<span class="muted">–</span>'}</td>
+        <td>${a.devices}</td><td class="muted">${when(a.createdAt)}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">Niciun cont încă.</td></tr>';
+      seen = new Set(data.map((a) => a.email));
+    }
+    async function load() {
+      try {
+        const r = await fetch('/api/crew/accounts', { headers: { Authorization: 'Bearer ' + $('tok').value.trim() } });
+        if (r.status === 401 || r.status === 403) { $('err').textContent = '🔒 Pune tokenul de operator (sau deschide pagina cu ?operator pe laptopul de demo).'; return; }
+        const j = await r.json();
+        $('err').textContent = '';
+        data = j.accounts;
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        $('k-total').textContent = j.count; $('k-ver').textContent = j.verified;
+        $('k-crew').textContent = data.filter((a) => a.crewCode).length;
+        $('k-today').textContent = data.filter((a) => a.createdAt >= today.getTime()).length;
+        draw();
+      } catch { $('err').textContent = '📡 Nu ajung la server.'; }
+    }
+    $('q').addEventListener('input', draw);
+    $('csv').addEventListener('click', () => {
+      const rows = [['email', 'nume', 'confirmat', 'gasca', 'creat'], ...data.map((a) => [a.email, a.name ?? '', a.verified ? 'da' : 'nu', a.crewCode ?? '', new Date(a.createdAt).toISOString()])];
+      const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: 'pinkpanic-conturi.csv' });
+      a.click();
+    });
+    load(); setInterval(load, 5000);
+  </script>
+</body>
+</html>

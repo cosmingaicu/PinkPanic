@@ -258,3 +258,5 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - `POST /api/crew/account/login {email, pin}`: cont nou -> 202 `{needsVerify, sentBy: 'email'|'terminal'}`; cont confirmat -> 200 + token.
 - `POST /api/crew/account/verify {email, code}` -> 201 + token. Cod de 6 cifre, valabil 15 min, maxim 5 încercări.
 - Email real: `SMTP_USER` / `SMTP_PASS` în `.env` din rădăcină (vezi `.env.example`). Fără ele, codul se afișează în terminalul `npm run dev:full`.
+- Fără SMTP (sau `EMAIL_CODE=off`) contul se face direct, fără cod; cu SMTP (sau `EMAIL_CODE=on`) se cere codul de pe email.
+- Organizatori: `/accounts.html?operator` (lista conturilor, export CSV), API `GET /api/crew/accounts` doar cu token de operator, fără PIN-uri/hash-uri.

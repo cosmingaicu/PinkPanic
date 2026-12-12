@@ -13,7 +13,14 @@ export function registerModule(ctx: ModuleContext, store: RoutingStore = default
   const col = typeof db?.collection === 'function' ? db.collection<CrewGroup>('crews') : undefined;
   mountCrewGroupRoutes(ctx.router, ctx, new CrewGroups(store, col));
   // 🔐 cont cu email + PIN: gașca, numele și avatarul te urmează pe orice telefon / tab incognito
-  mountAccountRoutes(ctx.router, new Accounts(typeof db?.collection === 'function' ? db.collection<Account>('accounts') : undefined));
+  // cod de confirmare pe email doar dacă avem server de mail (SMTP_USER/SMTP_PASS) sau EMAIL_CODE=on; altfel contul se face direct
+  const requireCode = process.env.EMAIL_CODE === 'on' || (process.env.EMAIL_CODE !== 'off' && !!(process.env.SMTP_USER && process.env.SMTP_PASS));
+  mountAccountRoutes(
+    ctx.router,
+    new Accounts(typeof db?.collection === 'function' ? db.collection<Account>('accounts') : undefined, requireCode),
+    undefined,
+    ctx.requireRole ? [ctx.requireRole('operator')] : [],
+  );
 }
 
 export { computeMeetpoint, NO_ROUTE_MESSAGE } from './meetpoint';

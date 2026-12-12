@@ -45,7 +45,8 @@ const view = (a: Account, token: string) => ({ email: a.email, crewId: a.crewId,
 export class Accounts {
   private mem = new Map<string, Account>();
   private byToken = new Map<string, string>();
-  constructor(private readonly col?: CollectionLike<Account>) {}
+  /** requireCode=false: contul se face direct (fără cod pe email). Implicit: cod doar când există server de mail. */
+  constructor(private readonly col?: CollectionLike<Account>, private readonly requireCode = true) {}
   private load(email: string) { return this.col ? this.col.get(email) : this.mem.get(email); }
   private save(a: Account) { if (this.col) this.col.set(a.email, a); else this.mem.set(a.email, a); a.tokens.forEach((t) => this.byToken.set(t, a.email)); return a; }
 
@@ -63,6 +64,11 @@ export class Accounts {
       const deviceId = typeof b.deviceCrewId === 'string' && /^crew-[0-9a-f]{6,40}$/.test(b.deviceCrewId) ? b.deviceCrewId : 'crew-' + randomBytes(9).toString('hex');
       const crewCode = typeof b.crewCode === 'string' && /^PINK-[A-Z0-9]{4}$/.test(b.crewCode) ? b.crewCode : null;
       const acc: Account = { email, salt, pinHash: hash(pin, salt), crewId: deviceId, profile: cleanProfile(b.profile), crewCode, tokens: [], createdAt: now, verified: false };
+      if (!this.requireCode) {
+        acc.verified = true;
+        acc.tokens = [token];
+        return { ok: true as const, created: true, account: view(this.save(acc), token) };
+      }
       const code = this.startVerify(acc, now);
       this.save(acc);
       return { ok: true as const, created: true, needsVerify: true as const, email, code };
@@ -170,6 +176,15 @@ export class Accounts {
     if (b.places && typeof b.places === 'object') a.places = cleanPlaces(b.places);
     if (b.profile) a.profile = { ...a.profile, ...Object.fromEntries(Object.entries(cleanProfile(b.profile)).filter(([, v]) => v !== undefined)) };
     return { ok: true as const, account: view(this.save(a), token) };
+  }
+
+  /** Pentru organizatori: lista conturilor (fără PIN-uri, coduri sau tokenuri). */
+  list() {
+    const all = (this.col as unknown as { list?: () => Account[] })?.list?.() ?? [...this.mem.values()];
+    return all
+      .filter((a) => a?.email)
+      .map((a) => ({ email: a.email, name: a.profile?.name ?? null, emoji: a.profile?.emoji ?? null, verified: a.verified !== false, crewCode: a.crewCode, places: Object.keys(a.places ?? {}), devices: a.tokens?.length ?? 0, createdAt: a.createdAt }))
+      .sort((x, y) => y.createdAt - x.createdAt);
   }
 
   logout(token: string) {

@@ -1,4 +1,4 @@
-import type { Router, Request, Response } from 'express';
+import type { Router, Request, Response, RequestHandler } from 'express';
 import type { Accounts } from './accounts';
 import { createMailer, type SendCode } from './mailer';
 
@@ -6,7 +6,8 @@ import { createMailer, type SendCode } from './mailer';
 // PUT  /api/crew/account  (X-Account-Token) {crewCode?, profile?}               -> contul la zi
 // POST /api/crew/account/logout (X-Account-Token)
 // POST /api/crew/account/verify {email, code}                                   -> confirmă emailul, primești tokenul
-export function mountAccountRoutes(router: Router, accounts: Accounts, sendCode: SendCode = createMailer()) {
+// GET  /api/crew/accounts (operator)                                             -> toate conturile, pentru organizatori
+export function mountAccountRoutes(router: Router, accounts: Accounts, sendCode: SendCode = createMailer(), guard: RequestHandler[] = []) {
   const tok = (req: Request) => String(req.header('x-account-token') ?? '');
   router.post('/api/crew/account/login', async (req: Request, res: Response) => {
     const r = accounts.login(req.body);
@@ -15,7 +16,7 @@ export function mountAccountRoutes(router: Router, accounts: Accounts, sendCode:
       const sentBy = r.code ? await sendCode(r.email, r.code) : 'already';
       return res.status(202).json({ needsVerify: true, email: r.email, created: r.created, sentBy });
     }
-    res.status(200).json({ ...r.account, created: false });
+    res.status(r.created ? 201 : 200).json({ ...r.account, created: r.created });
   });
   router.post('/api/crew/account/verify', (req: Request, res: Response) => {
     const r = accounts.verify(req.body);
@@ -38,6 +39,10 @@ export function mountAccountRoutes(router: Router, accounts: Accounts, sendCode:
     const r = accounts.update(tok(req), req.body);
     if (!r.ok) return res.status(r.status).json({ error: r.error });
     res.json(r.account);
+  });
+  router.get('/api/crew/accounts', ...guard, (_req: Request, res: Response) => {
+    const list = accounts.list();
+    res.json({ count: list.length, verified: list.filter((a) => a.verified).length, accounts: list });
   });
   router.post('/api/crew/account/logout', (req: Request, res: Response) => {
     accounts.logout(tok(req));
