@@ -225,9 +225,12 @@ function toggleStrobe(on) {
 
 // ---------- status ----------
 function currentStep() {
-  if (active.mission?.status === 'on_scene' && !['resolved', 'cancelled'].includes(active.record.status)) return 'on_scene';
-  if (active.mission && active.record.status !== 'resolved') return 'assigned';
-  return active.record.status;
+  const st = active.record.status;
+  if (['resolved', 'cancelled'].includes(st)) return st;
+  // „Am ajuns” vine fie de la echipaj (PATCH on_scene la /api/sos), fie din misiunea simulată
+  if (st === 'on_scene' || active.mission?.status === 'on_scene') return 'on_scene';
+  if (active.mission) return 'assigned';
+  return st;
 }
 
 function renderRecord() {
