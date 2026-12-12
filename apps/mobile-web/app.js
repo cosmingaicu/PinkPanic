@@ -291,7 +291,14 @@ async function recompute() {
   }
 }
 
+// butonul SOS (din thread-ul SOS) precompletează locația mea
+function updateSosLink() {
+  const fab = document.querySelector('.sos-fab');
+  if (fab) fab.href = `./sos.html?node=${encodeURIComponent(me().nodeId)}`;
+}
+
 async function refresh() {
+  updateSosLink();
   drawCrew();
   await recompute();
   drawMap();
@@ -312,6 +319,7 @@ async function main() {
     return;
   }
   drawLegend();
+  updateSosLink();
   fillDestinations();
   drawCrew();
   drawMap();
