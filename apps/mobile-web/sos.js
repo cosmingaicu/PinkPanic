@@ -3,6 +3,7 @@
 import {
   SOS_CATEGORIES, SOS_STEPS, SOS_STATUS_LABEL, SOS_LIMITS,
   validateSos, buildSosRequest, createSosClient, SosError, checkSosAllowed, deviceId,
+  safeUuid,
 } from './sos-client.js';
 import { createRespondersLayer, fmtEta, TEAM_STYLE } from './responders-layer.js';
 
@@ -172,11 +173,12 @@ function stopCountdown() {
 }
 
 async function submit() {
-  form.clientRequestId ??= `sos-${crypto.randomUUID()}`;
-  const request = buildSosRequest(form);
   $('slide').classList.add('disabled');
   $('slide-text').textContent = SOS_STATUS_LABEL.sending;
+  let request;
   try {
+    form.clientRequestId ??= `sos-${safeUuid()}`;
+    request = buildSosRequest(form);
     const out = await client.send(request);
     navigator.vibrate?.([60, 40, 60]);
     saveHistory([...history(), { at: Date.now(), id: out.record.id }]);
@@ -185,7 +187,7 @@ async function submit() {
     showStatus();
     stopPending();
   } catch (err) {
-    if (err instanceof SosError && err.kind === 'network') {
+    if (request && err instanceof SosError && err.kind === 'network') {
       startPending(request);
     } else {
       $('err-send').textContent = `Nu am putut trimite SOS-ul: ${err.message}`;
