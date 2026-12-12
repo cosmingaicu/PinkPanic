@@ -134,41 +134,37 @@ const rr = (g, x, y, w, h, r) => {
   g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
   g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
 };
-/** Pin cu TOT avatarul din Avatar Mode: cartonaș cu figurina, vârf spre loc, nume dedesubt. */
+/** Avatarul „în picioare” pe hartă, în locul omulețului: cartonaș cu figurina + numele dedesubt. Baza = pământul. */
 function figureCanvas(fig, avatar, name, count, highlight) {
-  const W = 256, H = 300, c = document.createElement('canvas');
+  const W = 256, H = 262, c = document.createElement('canvas');
   c.width = W; c.height = H;
   const g = c.getContext('2d');
-  const cw = 176, ch = 198, cx = (W - cw) / 2, cy = 8;
-  g.fillStyle = 'rgba(0,0,0,.35)';
-  g.beginPath(); g.ellipse(W / 2, 246, 40, 9, 0, 0, Math.PI * 2); g.fill();
-  // vârful cartonașului
-  g.beginPath(); g.moveTo(W / 2 - 18, cy + ch - 4); g.lineTo(W / 2, cy + ch + 26); g.lineTo(W / 2 + 18, cy + ch - 4); g.closePath();
-  g.fillStyle = highlight ? '#ff4fa3' : '#ffffff'; g.fill();
-  // cartonașul: fundal în culoarea ta, figurina peste
-  rr(g, cx, cy, cw, ch, 26);
+  const cw = 196, ch = 206, cx = (W - cw) / 2, cy = 4;
+  rr(g, cx, cy, cw, ch, 30);
   const grd = g.createLinearGradient(0, cy, 0, cy + ch);
   grd.addColorStop(0, avatar.accentColor); grd.addColorStop(1, '#15112a');
   g.fillStyle = grd; g.fill();
-  g.save(); rr(g, cx, cy, cw, ch, 26); g.clip();
-  g.drawImage(fig, cx + 2, cy + 4, cw - 4, (cw - 4) * (fig.naturalHeight / fig.naturalWidth));
+  g.save(); rr(g, cx, cy, cw, ch, 30); g.clip();
+  g.drawImage(fig, cx + 2, cy + 6, cw - 4, (cw - 4) * (fig.naturalHeight / fig.naturalWidth));
   g.restore();
-  rr(g, cx, cy, cw, ch, 26);
+  rr(g, cx, cy, cw, ch, 30);
   g.lineWidth = 8; g.strokeStyle = highlight ? '#ff4fa3' : '#ffffff'; g.stroke();
   g.textAlign = 'center'; g.textBaseline = 'middle';
   if (count > 1) {
-    g.beginPath(); g.arc(cx + cw - 6, cy + 14, 28, 0, Math.PI * 2);
+    g.beginPath(); g.arc(cx + cw - 10, cy + 26, 26, 0, Math.PI * 2);
     g.fillStyle = '#15112a'; g.fill();
     g.lineWidth = 5; g.strokeStyle = '#fff'; g.stroke();
-    g.fillStyle = '#fff'; g.font = '800 26px system-ui, sans-serif';
-    g.fillText('+' + (count - 1), cx + cw - 6, cy + 16);
+    g.fillStyle = '#fff'; g.font = '800 24px system-ui, sans-serif';
+    g.fillText('+' + (count - 1), cx + cw - 10, cy + 28);
   }
   g.font = '800 28px system-ui, sans-serif';
   const tw = Math.min(W - 10, g.measureText(name).width + 28);
-  const x = (W - tw) / 2, y = 254, h = 42;
+  const x = (W - tw) / 2, y = 216, h = 42;
   rr(g, x, y, tw, h, 21);
   g.fillStyle = highlight ? '#ff4fa3' : '#ffffff'; g.fill();
   g.fillStyle = highlight ? '#ffffff' : '#15112a';
   g.fillText(name, W / 2, y + h / 2 + 1, tw - 16);
   return c;
 }
+/** Are avatar din Avatar Mode gata de desenat? (atunci îl punem în locul omulețului 3D) */
+export const hasFigure = (avatar) => !!ready(avatar?.figureUrl);

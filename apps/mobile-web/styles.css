@@ -612,4 +612,6 @@ body.card-open .gps-chip:not(.cal) { display: none; }
 /* 🧑‍🎤 avatarul din Avatar Mode în bule */
 .av-face { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
 .dot, .pf-preview, .fc-avatar, #btn-profile { overflow: hidden; }
-.pf-hint { display: block; opacity: .7; font-size: 12px; margin: -4px 0 8px; }
+.pf-avatar { display: block; text-align: center; margin: 12px 0 6px; padding: 12px; border-radius: 14px; text-decoration: none; }
+.pf-hint { display: block; opacity: .7; font-size: 12px; margin: 0 0 10px; }
+.pf-hint.hidden, #pf-emoji-box.hidden, .pf-avatar.hidden { display: none; }

@@ -1966,9 +1966,12 @@ function openProfile(memberId) {
       }),
     );
     swatches($('pf-color'), ACCENTS, draft.accentColor, (c) => { draft.accentColor = c; render(); });
-    choices($('pf-hair'), HAIR, draft.hairId, (id) => { draft.hairId = id; render(); });
-    swatches($('pf-haircolor'), HAIR_COLORS, draft.secondaryColor, (c) => { draft.secondaryColor = c; render(); });
-    choices($('pf-outfit'), OUTFITS, draft.outfitId, (id) => { draft.outfitId = id; render(); });
+    // cu avatar din Avatar Mode nu mai avem nevoie de emoji / păr / ținută
+    const hasAv = !!draft.portraitUrl;
+    $('pf-emoji-box').classList.toggle('hidden', hasAv);
+    $('pf-avatar').classList.toggle('hidden', m.id !== 'me');
+    $('pf-avatar-hint').classList.toggle('hidden', m.id !== 'me' || hasAv);
+    $('pf-avatar').textContent = hasAv ? '✏️ Editează avatarul' : '🧑‍🎤 Creează-ți avatarul';
   };
   $('pf-name').oninput = (e) => { draft.nickname = e.target.value.slice(0, 16); };
   $('pf-save').onclick = () => {

@@ -301,19 +301,15 @@
       </div>
       <label class="pf-label" for="pf-name">Nume</label>
       <input id="pf-name" class="pf-input" maxlength="16" autocomplete="off" />
-      <a class="btn primary" href="./avatar-mode/">🧑‍🎤 Avatar Mode · creează-ți personajul</a>
-      <small class="pf-hint">Avatarul salvat acolo devine poza ta de profil și apare pe hartă, la prieteni.</small>
+      <a class="btn primary pf-avatar" id="pf-avatar" href="./avatar-mode/">🧑‍🎤 Creează-ți avatarul</a>
+      <small class="pf-hint" id="pf-avatar-hint">Avatarul devine poza ta de profil și te reprezintă pe hartă, la prieteni.</small>
       <div class="pf-batt hidden" id="pf-batt"></div>
-      <div class="pf-label">Emoji</div>
-      <div class="pf-grid" id="pf-emoji"></div>
+      <div id="pf-emoji-box">
+        <div class="pf-label">Emoji (până îți faci avatarul)</div>
+        <div class="pf-grid" id="pf-emoji"></div>
+      </div>
       <div class="pf-label">Culoarea mea</div>
       <div class="pf-row" id="pf-color"></div>
-      <div class="pf-label">Păr</div>
-      <div class="pf-row" id="pf-hair"></div>
-      <div class="pf-row" id="pf-haircolor"></div>
-      <div class="pf-label">Ținută</div>
-      <div class="pf-row" id="pf-outfit"></div>
-      <p class="pf-note">Când e gata builder-ul de avatare al Mariei, aici se va încărca avatarul ei.</p>
       <div class="row">
         <button class="btn" id="pf-cancel" type="button">Renunță</button>
         <button class="btn primary" id="pf-save" type="button">Salvează</button>
