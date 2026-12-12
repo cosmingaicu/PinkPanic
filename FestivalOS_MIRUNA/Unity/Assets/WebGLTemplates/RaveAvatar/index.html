@@ -109,6 +109,11 @@
     var bar = document.querySelector("#rave-loading > div");
     var script = document.createElement("script");
     script.src = loaderUrl;
+    script.onerror = function () {
+      var error = "Nu s-a putut încărca loader-ul Unity: " + loaderUrl;
+      console.error(error);
+      window.parent.postMessage({ source: "raveavatar", type: "loadError", message: error }, "*");
+    };
     script.onload = function () {
       createUnityInstance(document.getElementById("unity-canvas"), config, function (p) { bar.style.width = (p * 100) + "%"; })
         .then(function (instance) {
@@ -120,7 +125,10 @@
           pending.forEach(function (c) { send(c[0], c[1]); });
           pending = [];
         })
-        .catch(function (err) { console.error(err); });
+        .catch(function (err) {
+          console.error(err);
+          window.parent.postMessage({ source: "raveavatar", type: "loadError", message: String(err && err.message || err || "Eroare necunoscută la pornirea Unity.") }, "*");
+        });
     };
     document.body.appendChild(script);
   </script>

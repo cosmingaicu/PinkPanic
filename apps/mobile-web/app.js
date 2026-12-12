@@ -2025,6 +2025,8 @@ const stageConsent = $('avatar-stage-consent');
 const stageConsentStatus = $('avatar-stage-consent-status');
 const stageFrame = $('avatar-stage-frame');
 const stagePlaceholder = $('avatar-stage-placeholder');
+const stageFallbackImage = $('avatar-stage-fallback-image');
+const stageSilhouette = stagePlaceholder.querySelector('.avatar-stage-silhouette');
 const stageNote = $('avatar-stage-note');
 const stageBadge = $('avatar-stage-live');
 const stageMicButton = $('avatar-stage-mic');
@@ -2037,25 +2039,55 @@ let stageAvatarShown = false;
 let stageMicRunning = false;
 let stageMicPending = false;
 let previewAvatarSpec = null;
-function showPreviewAvatar(spec = previewAvatarSpec || mySpec()) {
+let stageFallbackRequest = 0;
+async function showStageFallback(spec) {
+  const request = ++stageFallbackRequest;
+  if (!spec) {
+    stageFallbackImage.hidden = true;
+    stageSilhouette.hidden = false;
+    stagePlaceholder.classList.remove('has-avatar');
+    return null;
+  }
+  const rendered = await renderMaria(spec);
+  if (request !== stageFallbackRequest) return null;
+  if (rendered?.figure) {
+    stageFallbackImage.src = rendered.figure;
+    stageFallbackImage.hidden = false;
+    stageSilhouette.hidden = true;
+    stagePlaceholder.classList.add('has-avatar');
+  } else {
+    stageFallbackImage.hidden = true;
+    stageSilhouette.hidden = false;
+    stagePlaceholder.classList.remove('has-avatar');
+  }
+  return rendered;
+}
+async function showPreviewAvatar(spec = previewAvatarSpec || mySpec()) {
+  if (spec) previewAvatarSpec = spec;
   if (!stageReady) return;
   if (!spec) {
     stageBadge.textContent = 'FĂRĂ AVATAR';
     stageNote.textContent = 'Nu am găsit un avatar salvat în acest browser. Salvează avatarul în prima pagină, apoi revino aici.';
     return;
   }
-  previewAvatarSpec = spec;
+  const rendered = await showStageFallback(spec);
+  if (!stageReady || previewAvatarSpec !== spec) return;
   stageAvatarShown = false;
   stagePlaceholder.hidden = false;
-  stageNote.textContent = 'Se aplică avatarul salvat în preview…';
-  stageFrame.contentWindow.postMessage({ target: 'raveavatar', cmd: 'showAvatar', data: spec }, location.origin);
+  const avatarForUnity = rendered?.figure
+    ? { ...(rendered.spec || spec), portraitUrl: rendered.figure }
+    : spec;
+  stageNote.textContent = rendered?.figure
+    ? 'Se trimit către Unity avatarul JSON și portretul PNG…'
+    : 'Se aplică avatarul salvat în preview…';
+  stageFrame.contentWindow.postMessage({ target: 'raveavatar', cmd: 'showAvatar', data: avatarForUnity }, '*');
   setTimeout(() => {
     if (stageReady && !stageAvatarShown) stageNote.textContent = 'Unity nu a confirmat afișarea avatarului. Verifică dacă avatarul este salvat în prima pagină.';
   }, 8000);
 }
 function stopPreviewMic() {
   if (!stageReady) return;
-  stageFrame.contentWindow.postMessage({ target: 'raveavatar', cmd: 'stopMic' }, location.origin);
+  stageFrame.contentWindow.postMessage({ target: 'raveavatar', cmd: 'stopMic' }, '*');
   stageMicRunning = false;
   stageMicPending = false;
   stageMicButton.disabled = false;
@@ -2064,6 +2096,19 @@ function stopPreviewMic() {
 }
 avatarStudioDialog.addEventListener('close', stopPreviewMic);
 stageFrame.addEventListener('load', () => {
+  if (!stageLoadStarted) return;
+  try {
+    const unityDocument = stageFrame.contentDocument;
+    if (unityDocument && !unityDocument.querySelector('#unity-canvas')) {
+      stageBadge.textContent = 'BUILD LIPSEȘTE';
+      stageNote.textContent = `Adresa Unity a răspuns fără pagina WebGL: ${new URL(stageFrame.src).pathname}`;
+      return;
+    }
+  } catch {
+    stageBadge.textContent = 'UNITY INACCESIBIL';
+    stageNote.textContent = 'Pagina Unity nu poate fi citită de aplicație. Verifică să fie servită de același server și domeniu.';
+    return;
+  }
   const progressTimer = setInterval(() => {
     if (stageReady) { clearInterval(progressTimer); return; }
     try {
@@ -2100,7 +2145,7 @@ stageMicButton.addEventListener('click', () => {
   stageMicButton.disabled = true;
   stageMicButton.textContent = 'Se cere accesul la microfon…';
   stageAudioStatus.textContent = 'Alege Permite în mesajul browserului.';
-  stageFrame.contentWindow.postMessage({ target: 'raveavatar', cmd: 'startMic' }, location.origin);
+  stageFrame.contentWindow.postMessage({ target: 'raveavatar', cmd: 'startMic' }, '*');
   setTimeout(() => {
     if (!stageMicPending) return;
     stageMicPending = false;
@@ -2114,11 +2159,20 @@ document.querySelectorAll('[data-avatar-page]').forEach((button) => button.addEv
   document.querySelectorAll('[data-avatar-page]').forEach((tab) => tab.classList.toggle('active', tab === button));
   document.querySelectorAll('.avatar-studio-page').forEach((section) => section.classList.toggle('active', section.id === `avatar-page-${page}`));
   if (page !== 'stage') stopPreviewMic();
+  if (page === 'stage') {
+    previewAvatarSpec = previewAvatarSpec || mySpec();
+    void showStageFallback(previewAvatarSpec);
+  }
   if (page === 'stage' && !stageLoadStarted) {
     stageLoadStarted = true;
+    if (location.protocol === 'file:') {
+      stageBadge.textContent = 'PORNEȘTE SERVERUL';
+      stageNote.textContent = 'Unity WebGL nu pornește dintr-un fișier deschis direct. Rulează npm run dev:full și deschide http://localhost:4000/.';
+      return;
+    }
     stageBadge.textContent = 'UNITY SE ÎNCARCĂ';
     stageNote.textContent = 'Se încarcă preview-ul Unity…';
-    stageFrame.src = '/raveavatar/index.html?style=neon&bg=%230c0815';
+    stageFrame.src = new URL('raveavatar/index.html?style=neon&bg=%230c0815&v=20261212', new URL('.', location.href)).href;
     stageFrame.hidden = false;
     setTimeout(() => {
       if (!stageReady) stageNote.textContent = 'Preview-ul Unity nu s-a încărcat. Verifică suportul WebGL și reîncarcă pagina.';
@@ -2143,13 +2197,12 @@ stageFinish.addEventListener('click', () => {
   stageConsentStatus.textContent = 'Acord înregistrat pentru această sesiune. Avatarul nu a fost trimis nicăieri.';
 });
 window.addEventListener('message', (event) => {
-  if (event.origin !== location.origin) return;
   if (event.source === stageFrame.contentWindow && event.data?.source === 'raveavatar') {
     if (event.data.type === 'ready') {
       stageReady = true;
       stageBadge.textContent = 'UNITY CONECTAT';
       stageMicButton.disabled = false;
-      stageFrame.contentWindow.postMessage({ target: 'raveavatar', cmd: 'setQueueEnabled', data: false }, location.origin);
+      stageFrame.contentWindow.postMessage({ target: 'raveavatar', cmd: 'setQueueEnabled', data: false }, '*');
       showPreviewAvatar();
     } else if (event.data.type === 'avatarShown') {
       stageAvatarShown = true;
@@ -2159,6 +2212,15 @@ window.addEventListener('message', (event) => {
       stagePlaceholder.hidden = false;
       stageBadge.textContent = 'JSON RESPINS';
       stageNote.textContent = 'Unity nu a recunoscut avatarul. Deschide prima pagină și salvează-l din nou.';
+    } else if (event.data.type === 'imageFailed') {
+      stageBadge.textContent = 'PNG RESPINS';
+      stageNote.textContent = 'Avatarul JSON a ajuns la Unity, dar portretul PNG nu a putut fi proiectat pe schelet.';
+    } else if (event.data.type === 'loadError') {
+      stagePlaceholder.hidden = false;
+      stageBadge.textContent = 'UNITY EROARE';
+      stageMicButton.disabled = true;
+      const details = typeof event.data.message === 'string' ? event.data.message.slice(0, 180) : '';
+      stageNote.textContent = details ? `Unity nu a pornit: ${details}` : 'Unity nu a pornit. Preview-ul avatarului tău rămâne afișat aici.';
     } else if (event.data.type === 'needsMicrophone') {
       if (stageReady) stageMicButton.disabled = false;
       stageAudioStatus.textContent = 'Apasă „Ascultă muzica live” și permite microfonul ca avatarul să danseze pe muzica din jur.';

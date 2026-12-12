@@ -639,7 +639,12 @@ body.card-open .gps-chip:not(.cal) { display: none; }
 #avatar-stage-frame[hidden] { display: none; }
 .avatar-stage-placeholder { position: absolute; z-index: 3; inset: 0; display: flex; width: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; color: #e8def5; background: radial-gradient(ellipse at 50% 40%, #421454 0, #1d102c 40%, #0c0815 80%); }
 .avatar-stage-placeholder[hidden] { display: none; }
-.avatar-stage-silhouette { width: clamp(86px, 16vw, 142px); height: auto; max-height: 42%; overflow: visible; fill: #ff4fa3; filter: drop-shadow(0 0 24px #ff4fa388); opacity: .9; }
+.avatar-stage-silhouette { width: clamp(86px, 16vw, 142px); height: auto; max-height: 42%; overflow: visible; fill: #ff4fa3; filter: drop-shadow(0 0 24px #ff4fa388); opacity: .9; animation: avatar-stage-dance 1.8s ease-in-out infinite; transform-origin: 50% 90%; }
+.avatar-stage-silhouette[hidden] { display: none; }
+.avatar-stage-avatar { display: block; width: min(220px, 42vw); height: min(48%, 360px); object-fit: contain; filter: drop-shadow(0 0 28px #ff4fa366); animation: avatar-stage-dance 1.8s ease-in-out infinite; transform-origin: 50% 90%; }
+.avatar-stage-avatar[hidden] { display: none; }
+.avatar-stage-placeholder.has-avatar { background: radial-gradient(ellipse at 50% 48%, #421454 0, #1d102c 46%, #0c0815 82%); }
+@keyframes avatar-stage-dance { 0%, 100% { transform: translateY(3px) rotate(-2deg) scale(1); } 50% { transform: translateY(-7px) rotate(2deg) scale(1.025); } }
 .avatar-stage-placeholder > span { color: #ffb6da; font-size: 11px; font-weight: 900; letter-spacing: 2px; }
 .avatar-stage-placeholder small { max-width: 300px; color: #e8def5cc; font-size: 13px; line-height: 1.5; }
 .avatar-stage-progress { width: min(280px, 76%); height: 5px; overflow: hidden; border-radius: 999px; background: #ffffff20; }
