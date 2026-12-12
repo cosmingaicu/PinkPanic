@@ -244,3 +244,9 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - Confidențialitate: doar membrii văd pozițiile; 👻 mod fantomă = fără poziție; >2 min fără semnal = „veche”, >10 min = offline (poziția nu se mai arată). Id-ul din gașcă e separat de id-ul anonim al aglomerației.
 - Pactul gașcii se sincronizează la toată gașca (cel mai nou câștigă) și rămâne salvat offline pe fiecare telefon.
 - Test real fără oameni virtuali: PowerShell `$env:CROWD_SIM="off"; npm run dev:full` (sau Stop din panoul operatorului).
+
+## Pas 16 — 🧭 Explorează (standuri, filtre, pin-uri)
+- Inspirat din funcțiile standard ale hărților de festival (căutare + filtre + pin-uri pe categorii), cu date și design proprii: 51 de standuri **fictive** în `packages/contracts/fixtures/stands.json` (12 categorii), `GET /api/stands`.
+- În panou: căutare (fără diacritice, și pe etichete ca „vegan”), filtre pe categorii, listă sortată după minute de mers + coadă. Pin-uri colorate în 2D (se pot atinge) și 3D (mari când filtrezi).
+- În plus: **coada estimată live** din aglomerația anonimă (`explore.js`, testat) și **minutele de mers** pe ruta offline; „Du-mă” merge și fără net (standurile sunt salvate pe telefon).
+- Buton ◎ „Unde sunt eu”.

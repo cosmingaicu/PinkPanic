@@ -42,6 +42,7 @@
         <button id="btn-2d" class="seg active" aria-pressed="true">2D</button>
       </div>
       <button class="fab fab-gps" id="fab-gps" aria-pressed="false" title="Locația mea live (GPS, merge și fără internet)">📍</button>
+      <button class="fab" id="fab-locate" title="Unde sunt eu">◎</button>
       <button class="fab fab-more" id="fab-more" aria-expanded="false" title="Mai multe butoane">⋯</button>
       <div class="fab-extra" id="fab-extra">
       <button class="fab" id="btn-crowd" aria-pressed="false" title="Aglomerație">🔥</button>
@@ -84,6 +85,12 @@
       <button class="qa" id="btn-find"><span>🔦</span>Lanternă</button>
       <button class="qa" id="btn-near" aria-pressed="false"><span>📍</span>Aproape</button>
       <button class="qa" id="btn-share" aria-pressed="true"><span id="share-ico">👻</span><b id="share-txt">Mod fantomă</b></button>
+    </div>
+    <div class="explore" id="explore">
+      <div class="ex-search"><span aria-hidden="true">🔍</span><input id="ex-q" type="search" placeholder="Caută un stand, mâncare, toalete…" autocomplete="off" /><button id="ex-clear" class="hidden" aria-label="Șterge căutarea">✕</button></div>
+      <div class="ex-cats" id="ex-cats" aria-label="Categorii"></div>
+      <div class="ex-head hidden" id="ex-head"><span id="ex-count"></span><button id="ex-reset">Șterge filtrele</button></div>
+      <div class="ex-list hidden" id="ex-list"></div>
     </div>
     <div class="near-row hidden" id="near-row" aria-label="Cel mai aproape de mine">
       <button class="near" data-cat="wc">🚻 Toalete</button>

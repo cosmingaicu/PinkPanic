@@ -3,6 +3,7 @@ import { createVibeMeter } from './vibe.js';
 import { toMap, snapToPaths, nearestLocation, smooth } from './gps-core.js';
 import { createStepDetector, headingFrom, stepOnMap } from './pdr-core.js';
 import { planOffline } from './offline-route.js';
+import { queueMinutes, queueWord, matchStand, pinCanvas, WALK_M_PER_MIN as EX_WALK } from './explore.js';
 import { subscribeRoutes } from './realtime.js';
 import { defaultAvatar, loadSaved, saveAvatars, ACCENTS, HAIR_COLORS, EMOJIS, HAIR, OUTFITS } from './avatar.js';
 
@@ -1104,6 +1105,105 @@ async function crewDlgAction(fn) {
 setInterval(() => { if (realCrew && !document.hidden) { pushMe(); pullCrew(); } }, 5000);
 window.addEventListener('festival:event', (e) => { const ev = e.detail; if (ev?.type === 'crew.updated' && realCrew && ev.payload?.code === realCrew.code) pullCrew(); });
 
+// ---------- 🧭 EXPLOREAZĂ (standuri, filtre, pin-uri) ----------
+const ex = { stands: [], cats: {}, filter: new Set(), q: '', ready: false };
+async function loadStands() {
+  try {
+    const r = await fetch('/api/stands').then((x) => x.json());
+    ex.stands = r.stands; ex.cats = r.categories; ex.ready = true;
+    localStorage.setItem('festivalos.stands.v1', JSON.stringify(r));
+  } catch {
+    const r = JSON.parse(localStorage.getItem('festivalos.stands.v1') ?? 'null'); // fără net: ultima copie
+    if (r) { ex.stands = r.stands; ex.cats = r.categories; ex.ready = true; }
+  }
+  drawExCats();
+  drawMap();
+}
+const exActive = () => ex.filter.size > 0 || ex.q.length > 0;
+const exVisible = () => ex.stands.filter((s) => (ex.filter.size === 0 || ex.filter.has(s.category)) && matchStand(s, ex.q, ex.cats));
+function drawExCats() {
+  const order = ['wc', 'food', 'drinks', 'coffee', 'water', 'medical', 'entrance', 'shopping', 'activities', 'charging', 'lockers', 'info'];
+  $('ex-cats').replaceChildren(
+    ...order.filter((k) => ex.cats[k]).map((k) => {
+      const c = ex.cats[k];
+      const b = Object.assign(document.createElement('button'), { type: 'button', className: 'ex-cat' + (ex.filter.has(k) ? ' on' : '') });
+      b.style.setProperty('--c', c.color);
+      b.innerHTML = `<i></i>${c.emoji} ${c.label}`;
+      b.addEventListener('click', () => { ex.filter.has(k) ? ex.filter.delete(k) : ex.filter.add(k); drawExCats(); drawExList(); drawMap(); window.dispatchEvent(new Event('sheet:open')); });
+      return b;
+    }),
+  );
+}
+function standInfo(s) {
+  const live = state.live?.nodes.find((n) => n.id === s.nodeId)?.count ?? 0;
+  const same = ex.stands.filter((o) => o.nodeId === s.nodeId && o.category === s.category).length;
+  const q = queueWord(queueMinutes(s, live, same));
+  const r = planOffline(state.map, me().nodeId, s.nodeId);
+  const walk = r.status === 'ok' ? Math.max(1, Math.round(r.meters / EX_WALK)) : null;
+  return { q, walk };
+}
+function drawExList() {
+  const on = exActive();
+  $('ex-list').classList.toggle('hidden', !on);
+  $('ex-head').classList.toggle('hidden', !on);
+  $('ex-clear').classList.toggle('hidden', !ex.q);
+  if (!on) return;
+  const list = exVisible().map((s) => ({ s, ...standInfo(s) })).sort((a, b) => (a.walk ?? 99) + (a.q?.c === 'bad' ? 6 : 0) - ((b.walk ?? 99) + (b.q?.c === 'bad' ? 6 : 0)));
+  $('ex-count').textContent = `${list.length} ${list.length === 1 ? 'stand' : 'standuri'} · cele mai bune primele`;
+  $('ex-list').replaceChildren(
+    ...list.slice(0, 40).map(({ s, q, walk }) => {
+      const c = ex.cats[s.category];
+      const row = Object.assign(document.createElement('button'), { type: 'button', className: 'ex-row' });
+      row.innerHTML = `<span class="ex-ico" style="background:${c.color}">${c.emoji}</span>
+        <span class="ex-txt"><b>${s.name}</b><small>${c.label} · ${s.desc}</small>
+        <span class="ex-meta">${walk != null ? `🚶 ${walk} min` : ''}${q ? ` <em class="${q.c}">${q.t}</em>` : ''}</span></span><span class="ex-go">Du-mă</span>`;
+      row.addEventListener('click', () => {
+        routeToNode(s.nodeId, `${c.emoji} Spre ${s.name}${walk != null ? `: ~${walk} min de mers` : ''}${q ? ` · ${q.t}` : ''}`).then(() => map3d?.focusNode(s.nodeId));
+      });
+      return row;
+    }),
+  );
+}
+// pin-uri: toate mici, iar cele filtrate mari; în 2D se pot atinge
+window.FestivalMap.registerLayer({
+  id: 'stands',
+  draw2d(svg, { el: mk }) {
+    if (!ex.ready) return;
+    const shown = exActive() ? exVisible() : ex.stands;
+    for (const s of shown) {
+      const c = ex.cats[s.category];
+      const g = mk('g', { class: 'pin2d' + (exActive() ? ' big' : ''), transform: `translate(${s.x} ${s.y})` });
+      g.innerHTML = `<path d="M0 0 L-1.6 -2.6 A1.9 1.9 0 1 1 1.6 -2.6 Z" fill="${c.color}"/><text y="-3.25" text-anchor="middle">${c.emoji}</text><title>${s.name}</title>`;
+      g.addEventListener('click', (e) => { e.stopPropagation(); ex.q = s.name; $('ex-q').value = s.name; drawExList(); window.dispatchEvent(new Event('sheet:open')); });
+      svg.append(g);
+    }
+  },
+  init3d({ THREE, scene, P }) {
+    this.THREE = THREE; this.P = P;
+    this.group = new THREE.Group();
+    this.tex = {};
+    scene.add(this.group);
+  },
+  update3d() {
+    const { THREE, P, group } = this;
+    if (!group || !ex.ready) return;
+    group.clear();
+    const shown = exActive() ? exVisible() : ex.stands;
+    const big = exActive();
+    for (const s of shown) {
+      const c = ex.cats[s.category];
+      if (!this.tex[s.category]) { const t = new THREE.CanvasTexture(pinCanvas(c)); t.colorSpace = THREE.SRGBColorSpace; this.tex[s.category] = t; }
+      const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tex[s.category], depthTest: true, transparent: true }));
+      const k = big ? 11 : 4.2;
+      spr.scale.set(k, k * 1.3, 1);
+      spr.center.set(0.5, 0);
+      spr.position.copy(P(s)).setY(big ? 6 : 3);
+      group.add(spr);
+    }
+  },
+});
+setInterval(() => exActive() && drawExList(), 5000); // coada se actualizează cu aglomerația live
+
 // ---------- 🔊 VIBE RADAR ----------
 let vibe = null, vibeUi = 0, vibeSend = 0;
 function vibeMeter() {
@@ -1434,7 +1534,7 @@ function closeFriend() {
 // panoul de jos: atingi mânerul = extinde/strânge; tragi = înălțime liberă
 function setupSheet() {
   const sheet = $('sheet'), root = document.body;
-  const LOW = window.innerWidth <= 600 ? 138 : 236, HIGH = () => Math.round(window.innerHeight * 0.78);
+  const LOW = window.innerWidth <= 600 ? 190 : 236, HIGH = () => Math.round(window.innerHeight * 0.78);
   const set = (h) => {
     root.style.setProperty('--sheet-h', h + 'px');
     sheet.classList.toggle('open', h > LOW); // scroll doar când panoul e ridicat (altfel unele browsere desenau o bandă neagră peste hartă)
@@ -1453,6 +1553,7 @@ function setupSheet() {
     h = Math.max(LOW, Math.min(HIGH(), startH + dy));
     set(h);
   });
+  window.addEventListener('sheet:open', () => { if (window.innerWidth < 900 && h <= LOW) { h = HIGH(); set(h); } });
   handle.addEventListener('pointerup', () => {
     sheet.classList.remove('dragging');
     h = moved ? (h > (LOW + HIGH()) / 2 ? HIGH() : LOW) : h > LOW ? LOW : HIGH();
@@ -1719,6 +1820,13 @@ async function main() {
   $('btn-recenter').addEventListener('click', () => map3d?.recenter());
   $('fab-gps').addEventListener('click', toggleGps);
   $('pact-card').addEventListener('click', openPact);
+  // 🧭 Explorează
+  $('ex-q').addEventListener('input', () => { ex.q = $('ex-q').value.trim(); drawExList(); drawMap(); });
+  $('ex-q').addEventListener('focus', () => window.dispatchEvent(new Event('sheet:open')));
+  $('ex-clear').addEventListener('click', () => { ex.q = ''; $('ex-q').value = ''; drawExList(); drawMap(); });
+  $('ex-reset').addEventListener('click', () => { ex.q = ''; $('ex-q').value = ''; ex.filter.clear(); drawExCats(); drawExList(); drawMap(); });
+  $('fab-locate').addEventListener('click', () => { map3d?.focusNode(me().nodeId); setMsg(`📍 Ești lângă ${node(me().nodeId).label}`); });
+  loadStands();
   $('crew-real-btn').addEventListener('click', openCrewDlg);
   $('crew-create').addEventListener('click', () => crewDlgAction(() => createCrew($('crew-name').value)));
   $('crew-join').addEventListener('click', () => crewDlgAction(() => joinCrew($('crew-codein').value)));
