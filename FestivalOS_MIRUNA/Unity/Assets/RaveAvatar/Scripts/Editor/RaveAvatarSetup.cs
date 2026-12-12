@@ -319,7 +319,6 @@ namespace RaveAvatar.EditorTools
         }
 
         // ------------------------------------------------------------------ 4
-        [MenuItem("Tools/Rave Avatar/4. Pregătește build-ul Web (pentru aplicație)", priority = 14)]
         /// <summary>Shaderele căutate din cod (Shader.Find) trebuie incluse explicit în build, altfel Unity le scoate.</summary>
         static void AlwaysIncludeShaders(params string[] names)
         {
@@ -341,6 +340,7 @@ namespace RaveAvatar.EditorTools
             so.ApplyModifiedProperties();
         }
 
+        [MenuItem("Tools/Rave Avatar/4. Pregătește build-ul Web (pentru aplicație)", priority = 14)]
         public static void PrepareWebBuild()
         {
             PlayerSettings.WebGL.template = "PROJECT:RaveAvatar";               // Assets/WebGLTemplates/RaveAvatar
