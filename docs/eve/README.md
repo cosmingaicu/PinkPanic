@@ -153,5 +153,6 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - Harta pe tot ecranul, butoane plutitoare (3D/2D, 🔥 aglomerație, 🎯 recentrare), avatarul meu sus-dreapta.
 - Panou jos glisabil (trage de bara mică): butoanele, rândul cu prieteni („acum”, „3 min”), punctele de întâlnire.
 - Tap pe un prieten (în rând sau pe pin în 3D) → card: unde e, de când, baterie, cine mai e acolo, „Du-mă”.
+- Tap pe un pin „+N” (2D sau 3D) → lista cu toți cei de acolo; tap pe un nume → cardul lui, cu „‹ Toți” înapoi la listă.
 - Pin-uri grupate în 3D („Ioana +2”) când mai mulți prieteni sunt în același loc.
 - Lineup: `./?go=<nodeId>` pornește ruta direct; butonul 🎵 deschide `lineup.html?from=<locul meu>`.

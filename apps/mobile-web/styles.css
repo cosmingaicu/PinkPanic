@@ -172,6 +172,21 @@ h2 { font-size: 16px; margin: 12px 2px 4px; }
 .fc-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
 .fc-here { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
 .fc-here button { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; font-size: 15px; padding: 0; cursor: pointer; }
+.group-card { position: absolute; left: 12px; right: 12px; bottom: calc(var(--sheet-h) + 14px); z-index: 8; background: #15112af2; backdrop-filter: blur(10px); border: 1px solid #ffffff1f; border-radius: 18px; padding: 12px; box-shadow: 0 10px 30px #000a; max-width: 560px; margin: 0 auto; }
+.gc-head { display: flex; align-items: center; gap: 8px; }
+.gc-head > div { flex: 1; min-width: 0; }
+.gc-title { font-weight: 800; font-size: 17px; }
+.gc-list { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; max-height: 38vh; overflow-y: auto; }
+.gc-row { display: flex; align-items: center; gap: 10px; width: 100%; background: #ffffff0a; border: 1px solid #ffffff14; border-radius: 12px; padding: 6px 10px; color: var(--ink); cursor: pointer; text-align: left; font: inherit; }
+.gc-row:hover { background: #ff4fa31f; }
+.gc-row .bub { position: relative; width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 21px; border: 2px solid #fff; }
+.gc-row .bub i { position: absolute; right: -2px; bottom: -2px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #15112a; }
+.gc-row b { flex: 1; font-size: 15px; }
+.gc-row small { color: var(--muted); font-size: 12px; }
+.gc-row .chev { color: var(--muted); font-size: 18px; }
+.fc-here .chip { width: auto; height: 26px; border-radius: 999px; padding: 0 8px 0 3px; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: #fff; background: #ffffff14 !important; border: 1px solid #ffffff2a; }
+.fc-here .chip span { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; }
+.fc-back { background: none; border: 0; color: var(--accent, #ff4fa3); font-weight: 700; cursor: pointer; padding: 0; margin-right: 6px; font-size: 13px; }
 .fc-actions { display: flex; flex-direction: column; gap: 6px; }
 .fc-actions .btn.small { min-height: 34px; }
 .member-emoji.big { font-size: 3px; pointer-events: none; }
