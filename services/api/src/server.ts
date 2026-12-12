@@ -3,17 +3,12 @@ import express, { Router, Request, Response, NextFunction } from "express";
 import cors from "cors";
 import { config } from "./core/config";
 import { HttpError, fromBodyParserError } from "./core/errors";
-import { ModuleContext, RegisterModuleFn } from "./core/moduleContract";
+import { RegisterModuleFn } from "./core/moduleContract";
 import { createSharedDb } from "./db/store";
 import { SharedEventBus } from "./realtime/eventBus";
 import { attachWsGateway } from "./realtime/wsGateway";
 import { attachAuthContext, requireRole } from "./middleware/auth";
 import { registerExampleModule } from "./modules/_example/example.router";
-import { registerModule as registerRouting } from "./modules/routing";
-import { registerModule as registerCrew } from "./modules/crew";
-import { ModuleContext as EveModuleContext } from "./modules/routing/types";
-import { registerSosAlertModule } from "./modules/sos-alert";
-import { mountWebApps } from "./webApps";
 
 export function createApp(
   modules: RegisterModuleFn[] = [],
@@ -94,17 +89,11 @@ export function createApp(
 }
 
 if (require.main === module) {
-  // Modulele Evei declară requireRole(role: string); rolurile cerute sunt valide.
-  const forEve = (ctx: ModuleContext) => ctx as unknown as EveModuleContext;
   const registeredModules: RegisterModuleFn[] = [
     registerExampleModule,
-    (ctx) => registerRouting(forEve(ctx)),
-    (ctx) => registerCrew(forEve(ctx)),
-    registerSosAlertModule,
   ];
 
-  const { app, server } = createApp(registeredModules);
-  mountWebApps(app);
+  const { server } = createApp(registeredModules);
   server.listen(config.port, () => {
     console.log(
       `FestivalOS API listening on http://localhost:${config.port} (WS: /ws)`

@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "start": "node dist/services/api/src/server.js",
+    "start": "node dist/server.js",
     "test": "node --import tsx --test src/*.test.ts src/modules/sos-alert/*.test.ts"
   },
   "dependencies": {

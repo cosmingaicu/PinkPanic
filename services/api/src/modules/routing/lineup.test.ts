@@ -44,3 +44,19 @@ describe('EVE-08 lineup', () => {
     expect(res.body.sets.every((s: any) => s.startsAt < s.endsAt)).toBe(true);
   });
 });
+
+describe('🧭 GET /api/stands', () => {
+  it('toate standurile au categorie cunoscută, nod existent și poziție pe hartă', async () => {
+    const { createDevApp } = await import('./dev-server');
+    const { RoutingStore } = await import('./store');
+    const store = new RoutingStore();
+    const r = await request(createDevApp(store).app).get('/api/stands').expect(200);
+    expect(r.body.stands.length).toBeGreaterThanOrEqual(40);
+    for (const s of r.body.stands) {
+      expect(r.body.categories[s.category]).toBeTruthy();
+      expect(store.hasNode(s.nodeId)).toBe(true);
+      expect(s.x).toBeGreaterThan(0); expect(s.x).toBeLessThan(100);
+    }
+    expect(new Set(r.body.stands.map((s: { id: string }) => s.id)).size).toBe(r.body.stands.length);
+  });
+});

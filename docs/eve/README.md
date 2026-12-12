@@ -203,3 +203,53 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - Fiecare om din zonă primește ieșirea cu cel mai mic „metri + încărcare” → mulțimea se împarte pe ieșiri. Ceilalți ocolesc zona (alei ×8).
 - Telefonul din zonă: ecran verde cu săgeată (busolă), ieșirea și distanța, vibrație; în afara zonei: avertizare și rute ocolitoare. Harta: zona roșie pulsând, stâlpi verzi la ieșiri cu câți oameni au ajuns, bulinele gri curg spre ieșiri.
 - Demo: deschide `?operator`, tap pe un loc → „🚨 Exercițiu de evacuare”. (Panoul operatorului poate apela același API.)
+
+## Pas 11 — 🔊 Vibe Radar (harta energiei)
+- Ideea: alte hărți arată UNDE e lume; noi arătăm unde e **energie**. Telefonul măsoară cât de tare sari/dansezi (accelerometru, tap-uri sau SPACE; microfonul doar opțional și doar volumul) și trimite DOAR un număr 0-100, anonim, odată cu ping-ul de prezență (`POST /api/presence { ..., energy }`). Niciun sunet, nicio înregistrare.
+- `GET /api/presence/heat` are acum `nodes[].energy`, `vibe` (energia festivalului) și `moments`: un loc devine „🔥 moment” când are energie ≥72, minim 15 oameni și a crescut cu ≥18 față de acum ~1 minut; rămâne cât timp energia e sus.
+- Simulatorul: la scene oamenii dansează mai tare, la headliner și mai tare, iar la fiecare 45 s vine un „drop” de 15 s → apar momente live.
+- Harta: al treilea mod **🔊 Vibe**. Mulțimea se colorează după energie (mov → roz → auriu), oamenii sar în ritm, bare de egalizator și unde pe fiecare loc, artificii deasupra momentelor + chip „X explodează acum · atinge = Du-mă”.
+- Butonul 🔊: ecranul Vibe (cifra ta live, zona ta, energia festivalului). Demo pe laptop: click sau SPACE repetat.
+- **Pe telefon senzorul merge doar pe HTTPS.** `npm run dev:eve` pornește acum și `https://<IP-laptop>:4443/` (certificat local generat cu `selfsigned`; la avertizare: Avansat → Continuă). Pe iPhone permisiunea „Mișcare și orientare” se cere la tap pe 🔊. Ecranul Vibe spune clar dacă senzorul e activ sau de ce nu merge.
+
+## Pas 12 — 📍 Locație live din GPS (merge și fără internet)
+- Butonul 📍 (dreapta sus) pornește GPS-ul (`watchPosition`, precizie mare). Pe telefon merge doar pe https (linkul cu :4443).
+- Prima poziție se leagă de locul tău de pe hartă; **🎯 Calibrează** + tap pe un loc = „aici sunt acum”. Scara: **×8 sală** (demo: 10 pași prin sală = 80 m de festival), ×20, sau **×1 real** (la festival).
+- Punctul albastru (2D + 3D, cu inel pulsatoriu și precizia ±m) se lipește de alei; locul cel mai apropiat devine „unde sunt” → rutele, punctul de întâlnire și „Aproape” pornesc de unde ești de fapt. Ping-ul anonim de prezență folosește poziția GPS.
+- Fără internet: GPS-ul merge (nu are nevoie de net), harta e salvată de service worker (cache v2 cu toate fișierele), chip-ul arată „📴 Offline”, iar poziția se trimite automat când revine semnalul.
+- Logica: `gps-core.js` (GPS → hartă, lipire de alei, netezire) + teste.
+
+## Pas 13 — 📴 Mod Fără Semnal: rute pe telefon + 👣 pași și busolă
+- **Rute fără net**: `offline-route.js` = același Dijkstra și același punct de întâlnire ca serverul (testat că dă aceleași rute), rulat pe ultima hartă salvată (localStorage + service worker). `api.js` trece singur pe varianta locală când nu e rețea; mesajul arată „📴 calculat pe telefon, fără net”.
+- **Fără GPS** (mulțime, cort, sală): `pdr-core.js` numără pașii din accelerometru (vârfuri, min. 280 ms între pași) și ia direcția din busolă (iPhone `webkitCompassHeading`, Android `deviceorientationabsolute`); fiecare pas mută punctul 0,7 m × scara, lipit de alei.
+- Chip-ul 📍: **📍 auto** = GPS când are precizie ≤30 m și e proaspăt, altfel pași; **👣 doar pași** = forțat (perfect pentru demo în sală). 🎯 Calibrează pune punctul unde atingi.
+- **🤝 Pactul gașcii** (card în panou): loc + oră „dacă ne pierdem”, salvat pe telefon (localStorage) și trimis gașcii ca link `?pact=nod@HH:MM` (Web Share / copiere). Pe hartă: inel + rază verde-mentă și chip cu numărătoare inversă; cu ~5 min înainte să trebuiască să pleci (metri pe ruta offline / 65 m/min) telefonul vibrează: „Pornește spre…”. Tap pe chip = ruta (merge și fără net).
+
+## SOS fără semnal (pas 7)
+- Dacă trimiterea pică din lipsă de rețea, SOS-ul **rămâne în coadă**: card mare „FĂRĂ SEMNAL · SOS ÎN AȘTEPTARE” cu problema și locul (de arătat unui steward), apoi **reîncercare automată** la 5 s și la evenimentul `online`, cu același `clientRequestId` (nicio dublură).
+- „💡 Ecran intermitent”: ecranul clipește alb/roșu pe tot ecranul ca să te găsească echipa în mulțime (wake lock).
+- Testat cu Playwright: offline → card; online → SOS-ul pleacă singur și pornește echipajul.
+
+## Pas 14 — 🔌 Legat de backend-ul Anei (date reale)
+- Backend-ul Anei (main, 1f2ab49) e adus în `eve`. **`npm run dev:full`** = `createApp` al Anei (SQLite, auth cu token, WebSocket `/ws`, `/health`, `/api/demo/state|reset`) + modulele noastre prin `registerModule(ctx)` + aplicația și panoul pe același port: `http://localhost:4000/`, telefon `https://<IP>:4443/` (WS merge și pe https).
+- `route.published` actualizează și starea centrală a Anei (`routeVersion`, `closedEdges`); `demo.reset` resetează și harta.
+- Telefonul folosește automat WebSocket-ul Anei (detectat din `/health`), altfel polling; fiecare eveniment WS e trimis și ca `window` event `festival:event`.
+- Auth: telefonul trimite `Authorization: Bearer dev-participant-token` (sau `dev-operator-token` cu `?operator`); rutele de operator cer token de operator.
+- Teste: `npm test` (vitest, ale noastre) și `npm run test:ana` (node:test, ale Anei); `npm run test:all` = ambele. Necesită Node ≥ 22.13 (SQLite din Node).
+- `npm run dev:eve` (serverul nostru mic, fără SQLite) merge în continuare.
+
+## Pas 15 — 👥 Gașcă reală (cod PINK-XXXX)
+- Butonul **👥 Gașcă reală** (lângă „Gașca ta”): creezi gașca → cod `PINK-XXXX` + 📤 Invită (link `?crew=COD`); prietenii intră cu codul. În gașca reală, prietenii inventați dispar și vezi doar oameni adevărați, live (GPS / pași), cu punct de întâlnire calculat pentru ei.
+- API (`crew/groups.ts` + `groups.router.ts`): `POST /api/crew/groups`, `POST /:code/join`, `GET /:code?me=`, `PUT /:code/members/:id` (max 1/1,5 s), `DELETE /:code/members/:id`, `PUT /:code/pact`. Salvat în baza Anei (`db.collection('crews')`), eveniment WS `crew.updated` (doar cod + versiune, fără coordonate).
+- Confidențialitate: doar membrii văd pozițiile; 👻 mod fantomă = fără poziție; >2 min fără semnal = „veche”, >10 min = offline (poziția nu se mai arată). Id-ul din gașcă e separat de id-ul anonim al aglomerației.
+- Pactul gașcii se sincronizează la toată gașca (cel mai nou câștigă) și rămâne salvat offline pe fiecare telefon.
+- Prietenii inventați nu mai apar implicit (doar cu `?demo`); fără gașcă reală ești doar tu + bula „➕ Adaugă prieteni”. Mulțimea simulată rămâne.
+- Test real fără oameni virtuali: PowerShell `$env:CROWD_SIM="off"; npm run dev:full` (sau Stop din panoul operatorului).
+
+## Pas 16 — 🧭 Explorează (standuri, filtre, pin-uri)
+- Inspirat din funcțiile standard ale hărților de festival (căutare + filtre + pin-uri pe categorii), cu date și design proprii: 51 de standuri **fictive** în `packages/contracts/fixtures/stands.json` (12 categorii), `GET /api/stands`.
+- În panou: căutare (fără diacritice, și pe etichete ca „vegan”), filtre pe categorii, listă sortată după minute de mers + coadă. Pin-uri colorate în 2D (se pot atinge) și 3D (mari când filtrezi).
+- În plus: **coada estimată live** din aglomerația anonimă (`explore.js`, testat) și **minutele de mers** pe ruta offline; „Du-mă” merge și fără net (standurile sunt salvate pe telefon).
+- Buton ◎ „Unde sunt eu”.
+- **🔦 Lanterna sincronizată** (gașca reală): când pornești lanterna pe un prieten, telefonul lui se deschide singur pe ecranul „X te caută!” și clipește în **exact aceleași culori** (codul e calculat din id-urile reale ale amândurora). „Ne-am găsit!” pe oricare telefon oprește lanterna la amândoi, cu confetti. `PUT /api/crew/groups/:code/beacon {me, to|null, found?}`.
+- Reparat: lanterna închisă imediat după pornire lăsa raza pe hartă (pornirea asincronă continua după închidere).

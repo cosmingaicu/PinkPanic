@@ -1,6 +1,8 @@
+import path from "path";
 import dotenv from "dotenv";
 
-dotenv.config();
+// Mereu services/api/.env, și când serverul pornește din rădăcina repo-ului (dev:full)
+dotenv.config({ path: path.resolve(__dirname, "../../.env") });
 
 function parseCorsOrigin(value: string | undefined): "*" | string[] {
   const origins = (value ?? "")

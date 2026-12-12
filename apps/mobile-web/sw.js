@@ -1,11 +1,13 @@
 // Service worker FestivalOS (EVE-08 offline cache).
 // Strategie: întâi rețeaua (ca să vezi mereu codul/datele noi), iar dacă pică
 // Wi-Fi-ul sau serverul -> ultima versiune salvată. POST-urile (SOS, publish) nu se cache-uiesc.
-const CACHE = 'festivalos-v1';
+const CACHE = 'festivalos-v12';
 const SHELL = [
   './', './index.html', './styles.css', './app.js', './api.js', './realtime.js', './map3d.js',
   './sos.html', './sos.js', './sos-client.js', './sos.css', './responders-layer.js',
+  './sos-live.html', './salvator.html', './sos-live.js', './sos-live.css', '/vendor/leaflet/leaflet.js', '/vendor/leaflet/leaflet.css',
   './lineup.html', './lineup.js', './lineup-core.js', './lineup.css', './offline.js',
+  './vibe.js', './gps-core.js', './offline-route.js', './pdr-core.js', './explore.js', '/api/stands', './avatar.js', './wrapped.js', './wrapped-core.js', './advisories.js', './install.js', './manifest.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png',
   '/api/map', '/api/lineup', '/api/routes/version',
 ];
 
@@ -23,7 +25,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/sos-alerts')) return; // poziții GPS live: niciodată din cache
   e.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-cache' }) // revalidăm mereu: după un git pull telefonul ia imediat codul nou
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();

@@ -128,6 +128,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
   }
 
   // ---------- SHOW: artificii, drone, ring de dans ----------
+  const fireworkQueue = []; // 🔊 Vibe Radar: artificii la cerere, deasupra unui „🔥 Moment”
   const stageZ = -43; // scena principală (y=26 pe hartă)
   {
     // artificii: 4 explozii refolosite, una nouă la ~1.6 s
@@ -148,7 +149,14 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
     const fwColors = [0xffd9a0, 0xffffff, 0xff9ec9, 0xffc477];
     let next = 0, nextT = 1.5;
     ambient.push((t) => {
-      if (t > nextT) {
+      if (fireworkQueue.length) {
+        const q = fireworkQueue.shift();
+        const b = bursts[next++ % BURSTS];
+        b.t0 = t;
+        b.speed = 8 + Math.random() * 5;
+        b.pts.position.set(q.x + (Math.random() - 0.5) * 8, 18 + Math.random() * 10, q.z + (Math.random() - 0.5) * 8);
+        b.pts.material.color.setHex([0xff4fa3, 0xffd34d, 0x36e0ff, 0xffffff][Math.floor(Math.random() * 4)]);
+      } else if (t > nextT) {
         const b = bursts[next++ % BURSTS];
         b.t0 = t;
         b.speed = 9 + Math.random() * 6;
@@ -1074,6 +1082,30 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
     camera.position.copy(controls.target).addScaledVector(dir, dist);
   }
   new ResizeObserver(resize).observe(container);
+  // 📱 etichetele nu se mai suprapun: păstrăm întâi scenele/locurile mari, ascundem ce se calcă sau iese din ecran
+  let lastDeclutter = 0;
+  const LBL_PRIO = (el) => (el.classList.contains('member3d') || el.classList.contains('meet3d') ? 0 : el.classList.contains('minor') ? 2 : 1);
+  function declutter() {
+    const box = container.getBoundingClientRect();
+    const els = [...labels.domElement.querySelectorAll('.label3d')].filter((el) => el.style.display !== 'none');
+    const items = els.map((el) => ({ el, r: el.getBoundingClientRect(), p: LBL_PRIO(el) })).sort((a, b) => a.p - b.p || a.r.top - b.r.top);
+    // butoanele de peste hartă contează ca „ocupat” (eticheta de sub ele se ascunde)
+    const placed = [...document.querySelectorAll('.fab-col, .mode-toggle, .hot-chips, .sos-fab, .lu-fab, .moment-chip, .pact-chip, .gps-chip, .float-top, .bottom-sheet')]
+      .filter((el) => el.offsetParent !== null || getComputedStyle(el).position === 'fixed')
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0);
+    const pad = 3;
+    for (const it of items) {
+      const r = it.r;
+      if (r.width === 0) continue;
+      const out = r.left < box.left + 2 || r.right > box.right - 2 || r.top < box.top || r.bottom > box.bottom;
+      const hit = placed.some((q) => r.left < q.right + pad && r.right > q.left - pad && r.top < q.bottom + pad && r.bottom > q.top - pad);
+      const hide = it.p > 0 && (out || hit);
+      it.el.classList.toggle('lbl-off', hide);
+      if (!hide) placed.push(r);
+    }
+  }
+
   function loop() {
     if (!running) return;
     const t = now();
@@ -1087,6 +1119,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
     if (useBloom) composer.render();
     else renderer.render(scene, camera);
     labels.render(scene, camera);
+    if (t - lastDeclutter > 0.25) { lastDeclutter = t; declutter(); }
     requestAnimationFrame(loop);
   }
 
@@ -1096,7 +1129,8 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
   bodyGeo.translate(0, 0.55, 0);
   const headGeo = new THREE.SphereGeometry(0.3, 8, 6);
   headGeo.translate(0, 1.42, 0);
-  const crowdMat = new THREE.MeshStandardMaterial({ color: 0xd2cfe0, emissive: 0x5a5770, roughness: 0.8 });
+  const crowdMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x3a3850, roughness: 0.8 });
+  const GRAY = new THREE.Color(0xd2cfe0);
   const crowdBodies = new THREE.InstancedMesh(bodyGeo, crowdMat, MAXP);
   const crowdHeads = new THREE.InstancedMesh(headGeo, crowdMat, MAXP);
   for (const m of [crowdBodies, crowdHeads]) {
@@ -1106,7 +1140,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
     scene.add(m);
   }
   const liveFrom = new Float32Array(MAXP * 2), liveTo = new Float32Array(MAXP * 2), liveCur = new Float32Array(MAXP * 2);
-  const liveBounce = new Uint8Array(MAXP);
+  const liveBounce = new Float32Array(MAXP); // 0..1: cât de tare sare (energia locului)
   let liveN = 0, liveT0 = 0, liveDur = 3;
   const dummy = new THREE.Object3D();
   const heatPool = new Map(); // nodeId -> { mesh, pill, target }
@@ -1143,7 +1177,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
       liveCur[i * 2] = x;
       liveCur[i * 2 + 1] = z;
       // la scene, lumea „sare” pe ritm
-      const y = liveBounce[i] ? Math.abs(Math.sin(t * 7 + i * 0.37)) * 0.45 : 0;
+      const y = liveBounce[i] ? Math.abs(Math.sin(t * (5 + liveBounce[i] * 6) + i * 0.37)) * liveBounce[i] * 0.9 : 0;
       dummy.position.set(x, y, z);
       dummy.rotation.y = i;
       dummy.scale.setScalar(sc);
@@ -1164,6 +1198,8 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
   /** heat = răspunsul GET /api/presence/heat; map = harta (pentru coordonatele locurilor). */
   function setLive(heat, map, { dur = 3 } = {}) {
     if (!heat || !map) return;
+    const nById = Object.fromEntries(map.nodes.map((k) => [k.id, k]));
+    vibeNodes = (heat.nodes ?? []).filter((c) => c.energy > 0 && nById[c.id]).map((c) => ({ x: nById[c.id].x, y: nById[c.id].y, e: c.energy / 100 }));
     const stages = map.nodes.filter((n) => ['stage', 'tent'].includes(map.zones.find((z) => z.nodeId === n.id)?.type));
     const n = Math.min(MAXP, heat.dots.length / 2);
     const sameCrowd = n === liveN;
@@ -1175,10 +1211,19 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
       liveFrom[i * 2 + 1] = sameCrowd ? liveCur[i * 2 + 1] : z;
       liveTo[i * 2] = x;
       liveTo[i * 2 + 1] = z;
-      liveBounce[i] = stages.some((s) => Math.hypot(s.x - mx, s.y - my) < 3.4) ? 1 : 0;
+      // energia locului cel mai apropiat (Vibe Radar) -> cât de tare sare + culoarea în modul Vibe
+      let en = 0;
+      for (const v of vibeNodes) if (Math.abs(v.x - mx) < 3.4 && Math.abs(v.y - my) < 3.4 && Math.hypot(v.x - mx, v.y - my) < 3.4) { en = v.e; break; }
+      if (!en && stages.some((st) => Math.hypot(st.x - mx, st.y - my) < 3.4)) en = 0.5;
+      liveBounce[i] = en;
+      const col = vibeMode ? vibeColor(en) : GRAY;
+      crowdBodies.setColorAt(i, col);
+      crowdHeads.setColorAt(i, col);
     }
     liveN = n;
     crowdBodies.count = crowdHeads.count = n;
+    if (crowdBodies.instanceColor) crowdBodies.instanceColor.needsUpdate = crowdHeads.instanceColor.needsUpdate = true;
+    updateVibe(heat, map);
     liveT0 = now();
     liveDur = dur;
     const byId = Object.fromEntries(map.nodes.map((k) => [k.id, k]));
@@ -1335,10 +1380,98 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
   }
   ambient.push((t) => evacAnim?.(t));
 
+  // ---------- 🔊 VIBE RADAR: energia fiecărei zone (din mișcarea telefoanelor) ----------
+  let vibeNodes = [];
+  let vibeMode = false;
+  const VC = [new THREE.Color(0x5b3cff), new THREE.Color(0xff4fa3), new THREE.Color(0xffd34d)];
+  const tmpC = new THREE.Color();
+  function vibeColor(e) {
+    if (e <= 0) return tmpC.set(0x4a465c);
+    return e < 0.5 ? tmpC.copy(VC[0]).lerp(VC[1], e / 0.5) : tmpC.copy(VC[1]).lerp(VC[2], (e - 0.5) / 0.5);
+  }
+  const vibeGroup = new THREE.Group();
+  scene.add(vibeGroup);
+  const vibePool = new Map(); // nodeId -> { bars, ring, label, e, eT }
+  const BARS = 7;
+  function vibeFor(n) {
+    let v = vibePool.get(n.id);
+    if (v) return v;
+    const g = new THREE.Group();
+    g.position.copy(P(n));
+    const bars = [];
+    for (let i = 0; i < BARS; i++) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1, 1.5), new THREE.MeshBasicMaterial({ color: 0xff4fa3, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+      m.geometry.translate(0, 0.5, 0);
+      const a = (i / BARS) * Math.PI * 2;
+      m.position.set(Math.cos(a) * 10, 0, Math.sin(a) * 10);
+      g.add(m);
+      bars.push(m);
+    }
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1, 1.25, 48), new THREE.MeshBasicMaterial({ color: 0xff4fa3, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.25;
+    g.add(ring);
+    const lbl = label('', 'moment-pill');
+    lbl.position.set(0, 20, 0);
+    lbl.visible = false;
+    g.add(lbl);
+    vibeGroup.add(g);
+    v = { g, bars, ring, lbl, e: 0, eT: 0, moment: false, lastFw: 0 };
+    vibePool.set(n.id, v);
+    return v;
+  }
+  function updateVibe(heat, map) {
+    const byId = Object.fromEntries(map.nodes.map((k) => [k.id, k]));
+    const moments = new Set((heat.moments ?? []).map((m) => m.id));
+    for (const c of heat.nodes ?? []) {
+      const n = byId[c.id];
+      if (!n || n.kind !== 'location') continue;
+      if (c.energy < 35 && !vibePool.has(c.id)) continue;
+      const v = vibeFor(n);
+      v.eT = c.count >= 5 ? c.energy / 100 : 0;
+      v.moment = moments.has(c.id);
+      v.lbl.visible = v.moment && crowdVisible;
+      if (v.moment) v.lbl.element.textContent = `🔥 MOMENT · ${c.energy}`;
+    }
+  }
+  ambient.push((t) => {
+    for (const v of vibePool.values()) {
+      v.e += (v.eT - v.e) * 0.04;
+      const show = crowdVisible && v.e > 0.3;
+      v.g.visible = show;
+      if (!show) continue;
+      const col = vibeColor(v.e);
+      v.bars.forEach((b, i) => {
+        // egalizator: barele „cântă” mai sus și mai repede când energia e mare
+        const boost = vibeMode ? 1.8 : 1;
+        const h = 1 + v.e * 14 * boost * (0.45 + 0.55 * Math.abs(Math.sin(t * (4 + v.e * 8) + i * 1.7)));
+        b.scale.y = h;
+        b.material.color.copy(col);
+      });
+      const w = (t * (0.5 + v.e * 1.5)) % 1;
+      v.ring.scale.setScalar(4 + w * (10 + v.e * 18));
+      v.ring.material.opacity = v.e * (1 - w);
+      v.ring.material.color.copy(col);
+      if (v.moment && t - v.lastFw > 1.2) {
+        v.lastFw = t;
+        fireworkQueue.push({ x: v.g.position.x, z: v.g.position.z });
+      }
+    }
+  });
+  function setVibeMode(on) {
+    vibeMode = on;
+    // în modul Vibe oamenii „ard” în culorile energiei (fără lumina gri peste)
+    crowdMat.emissive.setHex(on ? 0x000000 : 0x3a3850);
+    crowdMat.color.setHex(on ? 0xffffff : 0xffffff);
+    crowdMat.toneMapped = !on;
+    crowdMat.needsUpdate = true;
+  }
+
   return {
     update,
     addLayer,
     setLive,
+    setVibeMode,
     setEvacuation,
     setCrowdVisible,
     setBeacon,

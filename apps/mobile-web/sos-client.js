@@ -62,7 +62,21 @@ export function checkSosAllowed(history, active, nowMs, limits = SOS_LIMITS) {
 }
 
 /** Id pseudonim al dispozitivului (pentru limitare pe server), fără date personale. */
-export function deviceId(storage, uuid = () => crypto.randomUUID()) {
+/**
+ * UUID care merge și pe http://IP-local (iOS/Android nu au crypto.randomUUID în afara https/localhost).
+ */
+export function safeUuid() {
+  const c = globalThis.crypto;
+  if (typeof c?.randomUUID === 'function') return c.randomUUID();
+  const b = new Uint8Array(16);
+  if (typeof c?.getRandomValues === 'function') c.getRandomValues(b);
+  else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+export function deviceId(storage, uuid = safeUuid) {
   let id = storage.getItem('festivalos.device');
   if (!id) storage.setItem('festivalos.device', (id = `dev-${uuid()}`));
   return id;
@@ -76,7 +90,7 @@ export function validateSos(form) {
   return errors;
 }
 
-export function buildSosRequest(form, { uuid = () => crypto.randomUUID() } = {}) {
+export function buildSosRequest(form, { uuid = safeUuid } = {}) {
   const message = form.message?.trim();
   return {
     clientRequestId: form.clientRequestId ?? `sos-${uuid()}`,
@@ -104,6 +118,12 @@ export class SosError extends Error {
   }
 }
 
+/** Token Ana (localStorage 'festivalos.token'); în dev cade pe token-ul demo. */
+function authHeader() {
+  const t = globalThis.localStorage?.getItem?.('festivalos.token');
+  return { authorization: 'Bearer ' + (t || 'dev-operator-token') };
+}
+
 export function createSosClient({
   fetchFn = (...a) => fetch(...a),
   base = '',
@@ -118,7 +138,7 @@ export function createSosClient({
     try {
       res = await fetchFn(base + '/api/sos', {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'idempotency-key': request.clientRequestId },
+        headers: { ...authHeader(), 'content-type': 'application/json', 'idempotency-key': request.clientRequestId },
         body: JSON.stringify(request),
       });
     } catch (err) {
@@ -187,7 +207,7 @@ export function createSosClient({
 
     const timer = setIntervalFn(async () => {
       try {
-        const res = await fetchFn(`${base}/api/sos/${encodeURIComponent(current.id)}`);
+        const res = await fetchFn(`${base}/api/sos/${encodeURIComponent(current.id)}`, { headers: authHeader() });
         if (res.ok) apply(await res.json());
       } catch { /* următoarea încercare */ }
     }, pollMs);
@@ -200,7 +220,7 @@ export function createSosClient({
     try {
       const res = await fetchFn(`${base}/api/sos/${encodeURIComponent(record.id)}`, {
         method: 'PATCH',
-        headers: { 'content-type': 'application/json' },
+        headers: { ...authHeader(), 'content-type': 'application/json' },
         body: JSON.stringify({ status: 'cancelled', by: 'reporter' }),
       });
       const data = await res.json().catch(() => ({}));

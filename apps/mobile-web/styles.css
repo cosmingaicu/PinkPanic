@@ -409,3 +409,191 @@ body.sheet-hidden { --sheet-h: 0px !important; }
   .wrap-ring span { font-size: 15px; }
   .live-pill { font-size: 11px; padding: 6px 9px; margin-left: 6px; }
 }
+
+/* ---------- 🔊 Vibe Radar ---------- */
+.fab-vibe { background: radial-gradient(circle at 50% 40%, #ff4fa355, #0f0b1acc 70%); border-color: #ff4fa388; }
+body.vibe-on .fab-vibe { animation: fab-glow 0.6s infinite; }
+.mode-toggle button[data-mode="vibe"].active { background: linear-gradient(135deg, #5b3cff, #ff4fa3, #ffd34d); }
+.vibe { position: fixed; inset: 0; z-index: 220; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: calc(16px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom)); color: #fff; text-align: center; background: radial-gradient(circle at 50% 40%, hsl(calc(260 + var(--e, 0) * 1.0) 90% calc(28% + var(--e, 0) * .25%)), #0b0a12 75%); transition: background .3s; touch-action: manipulation; }
+.vb-top { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+.vb-meter { position: relative; width: 240px; height: 240px; display: grid; place-items: center; }
+.vb-ring { position: absolute; inset: 0; border-radius: 50%; border: 6px solid #ffffffcc; transform: scale(calc(.75 + var(--e, 0) * .004)); box-shadow: 0 0 calc(var(--e, 0) * .8px) #ff4fa3, inset 0 0 calc(var(--e, 0) * .5px) #ffd34d; transition: transform .15s; }
+.vb-ring.r2 { border-width: 2px; opacity: .5; animation: vb-wave calc(2.2s - var(--e, 0) * .015s) linear infinite; }
+@keyframes vb-wave { from { transform: scale(.8); opacity: .8; } to { transform: scale(1.6); opacity: 0; } }
+.vb-num { font-size: 96px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 6px 30px #0007; }
+.vb-lbl { position: absolute; bottom: 52px; font-size: 13px; font-weight: 700; opacity: .8; }
+.vb-call { font-size: 22px; font-weight: 900; }
+.vb-stats { display: flex; gap: 12px; width: 100%; max-width: 380px; }
+.vb-stats div { flex: 1; background: #0005; border-radius: 16px; padding: 10px; display: flex; flex-direction: column; }
+.vb-stats b { font-size: 34px; font-weight: 900; }
+.vb-stats small { font-size: 12px; opacity: .85; }
+.vb-hint { font-size: 13px; opacity: .85; max-width: 380px; margin: 0; }
+.vibe .btn { min-height: 46px; flex: none; }
+.moment-chip { position: absolute; top: calc(146px + env(safe-area-inset-top)); left: 12px; right: 74px; z-index: 7; font: inherit; font-size: 13px; font-weight: 800; color: #fff; border: 0; border-radius: 14px; padding: 10px 12px; text-align: left; cursor: pointer; background: linear-gradient(120deg, #ff4fa3, #ff8a3d, #ffd34d); background-size: 200% 100%; animation: wc-shine 2s ease-in-out infinite; box-shadow: 0 0 22px #ff8a3d99; }
+.moment-pill { font-size: 12px; font-weight: 900; color: #2a0b00; background: linear-gradient(120deg, #ffd34d, #ff8a3d); border-radius: 999px; padding: 3px 10px; box-shadow: 0 0 18px #ffb347; white-space: nowrap; pointer-events: none; animation: bc-chip .6s infinite; }
+.vibe2d { fill: none; stroke-width: .7; transform-box: fill-box; transform-origin: center; animation: beacon2d var(--d, 1.6s) ease-out infinite; pointer-events: none; }
+body:not(.vibe-mode) .vibe2d { display: none; }
+
+/* 🔊 Vibe: starea senzorului de mișcare */
+.vb-sensor { font-size: 13px; line-height: 1.35; text-align: center; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.08); max-width: 340px; margin: 4px auto 0; }
+.vb-sensor:empty { display: none; }
+.vb-sensor.ok { background: rgba(80, 220, 140, .18); color: #b8ffd6; }
+.vb-sensor.warn { background: rgba(255, 170, 60, .18); color: #ffe0b0; }
+.vb-sensor a { color: #fff; font-weight: 700; word-break: break-all; }
+
+/* ---------- 📱 lizibilitate pe telefon ---------- */
+.label3d { transition: opacity .25s; }
+.label3d.lbl-off { opacity: 0; pointer-events: none; }
+.fab-more { display: none; font-size: 22px; font-weight: 900; color: #fff; }
+.fab-extra { display: contents; }
+.moment-chip .mc-mini { display: none; }
+.moment-chip.mini { right: auto; padding: 7px 12px; border-radius: 999px; }
+.moment-chip.mini .mc-full { display: none; }
+.moment-chip.mini .mc-mini { display: inline; }
+@media (max-width: 600px) {
+  .snap { --sheet-h: 138px; }
+  .version { display: none; }
+  .mode-toggle { top: calc(56px + env(safe-area-inset-top)); }
+  .mode-toggle button { font-size: 12px; padding: 6px 10px; }
+  .hot-chips { top: calc(96px + env(safe-area-inset-top)); right: 62px; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+  .hot-chip { font-size: 11px; padding: 4px 8px; gap: 4px; }
+  .hot-chip em { font-size: 10px; }
+  .moment-chip { top: calc(128px + env(safe-area-inset-top)); right: 62px; font-size: 12px; padding: 8px 10px; }
+  .fab-col { right: 8px; top: calc(56px + env(safe-area-inset-top)); gap: 8px; }
+  .snap .seg { min-width: 40px; min-height: 34px; font-size: 13px; }
+  .fab { width: 42px; height: 42px; font-size: 18px; }
+  .fab-more { display: block; }
+  .fab-extra { display: none; }
+  /* ⋯ deschide butoanele pe orizontală, la stânga lui (nu mai cad peste 🎵 și SOS) */
+  body.fabs-open .fab-extra { display: flex; flex-direction: row-reverse; gap: 8px; position: absolute; right: 50px; bottom: 0; padding: 4px; border-radius: 999px; background: #0b0a12b3; backdrop-filter: blur(8px); animation: fab-in .18s ease-out; }
+  .snap .sos-fab { width: 54px; height: 54px; font-size: 14px; right: 10px; bottom: calc(var(--sheet-h) + 10px); }
+  .snap .lu-fab { width: 42px; height: 42px; right: 16px; bottom: calc(var(--sheet-h) + 72px); }
+  .snap .lu-fab::before { font-size: 18px; }
+  .label3d { font-size: 10px; padding: 2px 6px; }
+  .label3d.minor { font-size: 8.5px; }
+  .moment-pill { font-size: 10px; padding: 2px 7px; }
+  .heat-pill { font-size: 10px; padding: 1px 6px; }
+  .qa { min-height: 54px; font-size: 11px; border-radius: 14px; }
+  .qa span { font-size: 19px; }
+  .qa-main { font-size: 12.5px; }
+}
+@keyframes fab-in { from { opacity: 0; transform: translateY(-6px); } }
+.node-label.lbl-off, .area-label.lbl-off { opacity: 0; }
+.vb-perm { margin-top: 8px; width: auto; padding: 8px 16px; }
+.vb-diag { display: block; margin-top: 6px; opacity: .6; font-size: 11px; }
+
+/* ---------- 📍 locație live ---------- */
+.fab-gps[aria-pressed="true"] { background: #3aa0ff; border-color: #fff; box-shadow: 0 0 16px #3aa0ffaa; }
+.gps-chip { position: fixed; left: 12px; right: 76px; bottom: calc(var(--sheet-h, 0px) + 12px); z-index: 15; display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; background: #0f1a2ee6; backdrop-filter: blur(8px); border: 1px solid #3aa0ff88; color: #dcecff; border-radius: 16px; padding: 7px 8px 7px 12px; font-size: 12px; font-weight: 700; max-width: 520px; transition: bottom .28s; }
+.gps-chip.offline { border-color: #ffb547; background: #2a1f08e6; color: #ffe2a8; }
+.gps-chip span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gps-chip button { flex: none; }
+.gps-chip #gps-mode[aria-pressed="true"] { background: #3aa0ff; border-color: #fff; }
+@media (max-width: 600px) { .gps-chip { flex-wrap: wrap; } .gps-chip span { flex-basis: 100%; } }
+.gps-chip button { font: inherit; font-size: 11px; font-weight: 800; color: #fff; background: #ffffff1a; border: 1px solid #ffffff2a; border-radius: 999px; padding: 5px 9px; cursor: pointer; }
+#gps2d .gps-dot { fill: #3aa0ff; stroke: #fff; stroke-width: .6; }
+#gps2d .gps-acc { fill: #3aa0ff22; stroke: #3aa0ff66; stroke-width: .2; }
+#gps2d .gps-pulse { fill: none; stroke: #3aa0ff; stroke-width: .4; transform-origin: center; transform-box: fill-box; animation: gps-pulse 1.6s ease-out infinite; }
+#gps2d { pointer-events: none; transition: transform .6s ease-out; }
+@keyframes gps-pulse { from { transform: scale(1); opacity: .9; } to { transform: scale(3.2); opacity: 0; } }
+@media (min-width: 900px) { .gps-chip { left: calc(var(--panel-w, 380px) + 28px); bottom: 16px; } }
+
+/* ---------- 🤝 Pactul gașcii ---------- */
+.pact-card { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 8px; padding: 10px 12px; border: 1px solid #7cf7c555; border-radius: 16px; cursor: pointer; color: #eafff6; text-align: left; font: inherit; background: linear-gradient(120deg, #0f3b30, #14263f); }
+.pact-card .wc-txt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.pact-card small { color: #a7d9c6; font-size: 12px; }
+.pact-chip { position: absolute; left: 12px; top: calc(146px + env(safe-area-inset-top)); z-index: 7; font: inherit; font-size: 12px; font-weight: 800; color: #062a1f; background: #7cf7c5; border: 0; border-radius: 999px; padding: 7px 12px; box-shadow: 0 0 16px #7cf7c588; cursor: pointer; max-width: calc(100% - 90px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.moment-chip:not(.hidden) ~ .pact-chip { top: calc(196px + env(safe-area-inset-top)); }
+.pact-chip.urgent { background: #ffd34d; color: #3a2400; animation: bc-chip .6s infinite; white-space: normal; }
+.pact2d { fill: none; stroke: #7cf7c5; stroke-width: .7; stroke-dasharray: 1.6 1; animation: ev2d 1.4s infinite; pointer-events: none; }
+.pact3d { background: #7cf7c5 !important; color: #062a1f !important; box-shadow: 0 0 16px #7cf7c5 !important; }
+.pact-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0; font-weight: 700; }
+.pact-row select, .pact-row input { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid #ffffff2a; background: #0f0b1a; color: #fff; max-width: 60%; }
+.pact-quick { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 12px; }
+@media (max-width: 600px) {
+  .pact-chip { top: calc(128px + env(safe-area-inset-top)); }
+  .moment-chip:not(.hidden) ~ .pact-chip { top: calc(168px + env(safe-area-inset-top)); }
+}
+.pact-quick .chip { font: inherit; font-size: 12px; font-weight: 700; color: #fff; background: #ffffff14; border: 1px solid #ffffff2a; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+
+/* ---------- 👥 gașcă reală ---------- */
+.crew-real-btn { margin-left: auto; font: inherit; font-size: 11px; font-weight: 800; color: #fff; background: #ffffff14; border: 1px solid #ffffff2a; border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+.crew-real-btn.on { background: linear-gradient(120deg, #ff4fa3, #b14bff); border-color: transparent; box-shadow: 0 0 12px #ff4fa366; }
+.sec-title { display: flex; align-items: center; gap: 8px; }
+.crew-code { font-size: 34px; font-weight: 900; letter-spacing: 3px; text-align: center; margin: 6px 0 10px; padding: 12px; border-radius: 16px; background: #ffffff0d; border: 1px dashed #ff4fa388; color: #fff; }
+.crew-or { text-align: center; opacity: .6; margin: 10px 0 4px; font-size: 12px; }
+.btn.wide { width: 100%; margin-top: 6px; }
+.crew-err { color: #ffb4b4; font-size: 13px; min-height: 1em; margin: 8px 0 0; }
+
+/* ---------- 🧭 Explorează ---------- */
+.explore { margin: 2px 0 8px; }
+.ex-search { display: flex; align-items: center; gap: 8px; background: #ffffff0f; border: 1px solid #ffffff1f; border-radius: 14px; padding: 0 10px; }
+.ex-search input { flex: 1; min-width: 0; font: inherit; font-size: 14px; color: #fff; background: none; border: 0; outline: none; padding: 10px 0; }
+.ex-search button { background: none; border: 0; color: var(--muted); font-size: 14px; cursor: pointer; }
+.ex-cats { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 8px 0 2px; }
+.ex-cats::-webkit-scrollbar { display: none; }
+.ex-cat { flex: none; display: inline-flex; align-items: center; gap: 5px; font: inherit; font-size: 12px; font-weight: 700; color: #fff; background: #ffffff10; border: 1px solid #ffffff22; border-radius: 999px; padding: 6px 10px; cursor: pointer; }
+.ex-cat i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.ex-cat.on { background: color-mix(in srgb, var(--c) 35%, #15112a); border-color: var(--c); }
+.ex-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); margin: 8px 2px 4px; }
+.ex-head button { font: inherit; font-size: 12px; color: #ff8ac6; background: none; border: 0; text-decoration: underline; cursor: pointer; }
+.ex-list { display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto; }
+.ex-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font: inherit; color: #fff; background: #ffffff0a; border: 1px solid #ffffff14; border-radius: 14px; padding: 8px 10px; cursor: pointer; }
+.ex-row:hover { background: #ffffff14; }
+.ex-ico { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; }
+.ex-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ex-txt b { font-size: 14px; }
+.ex-txt small { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ex-meta { font-size: 11px; color: #cfc9e6; margin-top: 2px; }
+.ex-meta em { font-style: normal; font-weight: 800; padding: 1px 6px; border-radius: 999px; }
+.ex-meta em.ok { color: #3ddc97; background: #3ddc9722; }
+.ex-meta em.mid { color: #ffb547; background: #ffb54722; }
+.ex-meta em.bad { color: #ff6b5a; background: #ff6b5a22; }
+.ex-go { flex: none; font-size: 12px; font-weight: 800; color: #fff; background: var(--pink); border-radius: 999px; padding: 6px 10px; }
+.pin2d { cursor: pointer; opacity: .85; }
+.pin2d path { stroke: #fff; stroke-width: .25; transform: scale(.7); }
+.pin2d text { font-size: 1.7px; transform: scale(.7); pointer-events: none; }
+.pin2d.big { opacity: 1; }
+.pin2d.big path, .pin2d.big text { transform: scale(1.25); }
+@media (max-width: 600px) { .snap { --sheet-h: 190px; } }
+.fr.add .bub { background: #ffffff14 !important; border: 2px dashed #ff4fa3; }
+/* meniul ascuns: chip-urile de jos urcă peste butonul „☰ Meniu” */
+body.sheet-hidden .gps-chip { bottom: calc(76px + env(safe-area-inset-bottom)); }
+@media (max-width: 600px) { body.sheet-hidden .gps-chip { right: 76px; } }
+/* 🔋 iPhone: bateria spusă de om */
+.fc-here .batt-pick { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; }
+.fc-here .batt-pick .chip { padding: 0 9px; }
+.fc-here .batt-pick .chip.on { background: #ff4fa3 !important; border-color: #fff; }
+@media (max-width: 899px) { body.card-open .gps-chip { display: none; } }
+.pf-batt { margin: 10px 0 4px; }
+.pf-batt .batt-pick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pf-batt .chip { font: inherit; font-size: 13px; font-weight: 800; color: #fff; background: #ffffff14; border: 1px solid #ffffff2a; border-radius: 999px; padding: 6px 11px; cursor: pointer; }
+.pf-batt .chip.on { background: #ff4fa3; border-color: #fff; }
+/* 📲 aplicație instalabilă */
+.install-card { display: flex; align-items: center; gap: 10px; width: 100%; margin: 4px 0 6px; padding: 8px 10px; border-radius: 16px; cursor: pointer; color: #fff; background: #ffffff10; border: 1px solid #ff4fa366; box-sizing: border-box; }
+.install-card img { width: 40px; height: 40px; border-radius: 10px; flex: none; }
+.install-card .wc-txt { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.install-card small { opacity: .8; font-size: 12px; }
+.install-card .ic-x { flex: none; background: none; border: 0; color: #fff9; font-size: 16px; cursor: pointer; padding: 6px; }
+.install-ios ol { padding-left: 20px; line-height: 1.7; }
+.install-ios p { opacity: .8; font-size: 13px; }
+.no-server { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 7; width: min(320px, 86vw); display: flex; flex-direction: column; gap: 6px; text-align: center; padding: 16px; border-radius: 18px; background: #1a0d2ef2; border: 1px solid #ff4fa388; color: #fff; box-shadow: 0 10px 30px #0008; }
+.no-server span { font-weight: 800; color: #ff8cc6; }
+.no-server small { opacity: .85; line-height: 1.4; }
+.no-server code { background: #ffffff18; padding: 1px 5px; border-radius: 6px; }
+/* 🔦 lanternă de grup: alegi mai mulți prieteni */
+.pick .fr { position: relative; border-radius: 14px; }
+.pick .fr .tick { position: absolute; top: 0; right: 2px; font-size: 11px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; border: 2px solid #ffffff44; color: transparent; font-weight: 900; }
+.pick .fr.on { outline: 2px solid #ff4fa3; background: #ff4fa31a; }
+.pick .fr.on .tick { background: #ff4fa3; border-color: #fff; color: #fff; }
+#pick-all { margin: 0 0 8px; }
+#pick-go:disabled { opacity: .5; }
+/* 🔐 cont email + PIN */
+.acct { margin: 6px 0 10px; padding: 10px; border-radius: 14px; background: #ffffff0d; border: 1px solid #ffffff1f; display: flex; flex-direction: column; gap: 6px; }
+.acct-t { font-weight: 800; font-size: 13px; }
+.acct-row { display: flex; gap: 6px; }
+.acct-row input { min-width: 0; font: inherit; font-size: 16px; color: #fff; background: #0b0a12; border: 1px solid #ffffff2a; border-radius: 10px; padding: 8px 10px; }
+.acct-row #acct-email { flex: 1 1 auto; }
+.acct-row #acct-pin { flex: 0 0 72px; text-align: center; letter-spacing: 3px; }
+.acct small { opacity: .7; font-size: 11px; line-height: 1.35; }
+.acct.in { flex-direction: row; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700; }

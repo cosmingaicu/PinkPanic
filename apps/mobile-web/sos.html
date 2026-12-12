@@ -47,7 +47,20 @@
       </div>
       <p class="sos-hint" id="hold-hint">Glisează până la capăt. Ai apoi 5 secunde să anulezi.</p>
       <p class="sos-err big" id="err-send" role="alert"></p>
+      <!-- fără semnal: SOS-ul rămâne în coadă și pleacă singur când revine conexiunea -->
+      <div class="sos-offline hidden" id="offline-card" role="alert">
+        <div class="sos-off-tag">FĂRĂ SEMNAL · SOS ÎN AȘTEPTARE</div>
+        <div class="sos-off-big" id="off-big"></div>
+        <p id="off-sub">Îl trimitem automat când revine semnalul. Între timp arată ecranul ăsta unui steward sau cere ajutor celor din jur.</p>
+        <div class="row">
+          <button class="btn" type="button" id="off-retry">Reîncearcă acum</button>
+          <button class="btn sos-danger" type="button" id="off-strobe">💡 Ecran intermitent</button>
+        </div>
+        <p class="sos-off-112">Urgență cu pericol de viață: sună la 112</p>
+      </div>
     </form>
+
+    <div class="sos-strobe hidden" id="strobe" aria-hidden="true"><span>SOS</span><small>atinge ca să oprești</small></div>
 
     <!-- 1b. numărătoare (anulare) -->
     <div class="sos-countdown hidden" id="countdown" role="alertdialog" aria-labelledby="cd-title">

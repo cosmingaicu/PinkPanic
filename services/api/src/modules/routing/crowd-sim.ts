@@ -40,6 +40,15 @@ const ATTRACTION: Record<string, number> = {
   food: 3.5, foodstreet: 3.5, bar: 3, cocktail: 2, beach: 2.5, camping: 1.5, chill: 1.5,
   ferris: 2, wc: 1.5, wc2: 1.5, water: 1.2, merch: 1.2, gate: 1.2,
 };
+/** la headliner vine un „drop” la fiecare 45 s, ține 15 s (energia sare) */
+export const DROP_EVERY_MS = 45_000;
+export const DROP_LEN_MS = 15_000;
+const clamp = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
+function hashN(s: string, k: number) {
+  let h = 2166136261 ^ k;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return ((h >>> 0) % 1000) / 1000;
+}
 export const HEADLINER_STAGES = ['stage-main', 'techno', 'lake-stage', 'stage-second'];
 
 export function mulberry32(seed: number) {
@@ -178,8 +187,24 @@ export class CrowdSimulator {
         }
       }
       const p = this.position(a, pos);
-      this.presence.ping(a.id, p, now, true);
+      this.presence.ping(a.id, { ...p, energy: this.energy(a, now, head) }, now, true);
     }
+  }
+
+  /** 🔊 cât de tare „dansează” un om virtual: la headliner mai tare, iar la drop explodează. */
+  private stageIds: Set<string> | null = null;
+  isDrop(now: number) {
+    return now % DROP_EVERY_MS < DROP_LEN_MS;
+  }
+  private energy(a: Agent, now: number, head: string) {
+    this.stageIds ??= new Set(this.routing.graph.zones.filter((z) => ['stage', 'tent'].includes(z.type)).map((z) => z.nodeId));
+    const noise = (hashN(a.id, Math.floor(now / 3000)) - 0.5) * 18;
+    if (a.evac) return 10;
+    if (a.path.length) return clamp(18 + noise);
+    if (!this.stageIds.has(a.at)) return clamp(22 + noise);
+    let e = 52 + noise;
+    if (a.at === head) e += 18 + (this.isDrop(now) ? 28 : 0);
+    return clamp(e);
   }
 
   private position(a: Agent, pos: Map<string, { x: number; y: number }>) {

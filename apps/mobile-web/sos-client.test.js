@@ -89,7 +89,7 @@ describe('SOS mobil · status', () => {
       setIntervalFn: (f) => { tick = f; return 1; }, clearIntervalFn: () => {},
     });
     await tick();
-    expect(fetchFn).toHaveBeenCalledWith('/api/sos/sos-77');
+    expect(fetchFn).toHaveBeenCalledWith('/api/sos/sos-77', expect.objectContaining({ headers: expect.objectContaining({ authorization: expect.stringMatching(/^Bearer /) }) }));
     expect(seen).toEqual(['assigned']);
   });
 });
@@ -138,5 +138,20 @@ describe('Strat echipaje · aceeași poziție ca serverul', () => {
     expect(live.remainingMeters).toBe(105);
     expect(live.etaSeconds).toBe(21);
     expect(live.rest).toHaveLength(2);
+  });
+});
+
+describe('safeUuid (http pe IP local, fără crypto.randomUUID)', () => {
+  it('generează un UUID v4 valid și când randomUUID lipsește', async () => {
+    const { safeUuid } = await import('./sos-client.js');
+    const orig = globalThis.crypto.randomUUID;
+    Object.defineProperty(globalThis.crypto, 'randomUUID', { value: undefined, configurable: true });
+    try {
+      const a = safeUuid(); const b = safeUuid();
+      expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+      expect(a).not.toBe(b);
+    } finally {
+      Object.defineProperty(globalThis.crypto, 'randomUUID', { value: orig, configurable: true });
+    }
   });
 });

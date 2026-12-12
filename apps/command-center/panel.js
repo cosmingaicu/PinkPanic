@@ -35,7 +35,7 @@ let layer = null;
 async function req(method, path, body) {
   const res = await fetch(BASE + path, {
     method,
-    headers: body ? { 'content-type': 'application/json' } : undefined,
+    headers: { authorization: 'Bearer ' + (globalThis.localStorage?.getItem('festivalos.token') || 'dev-operator-token'), ...(body ? { 'content-type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));

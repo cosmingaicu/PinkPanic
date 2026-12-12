@@ -3,6 +3,7 @@
 import {
   SOS_CATEGORIES, SOS_STEPS, SOS_STATUS_LABEL, SOS_LIMITS,
   validateSos, buildSosRequest, createSosClient, SosError, checkSosAllowed, deviceId,
+  safeUuid,
 } from './sos-client.js';
 import { createRespondersLayer, fmtEta, TEAM_STYLE } from './responders-layer.js';
 
@@ -30,7 +31,7 @@ const saveActive = () => (active ? localStorage.setItem(KEY, JSON.stringify(acti
 
 async function api(method, path, body) {
   const res = await fetch(BASE + path, {
-    method, headers: body ? { 'content-type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined,
+    method, headers: { authorization: 'Bearer ' + (globalThis.localStorage?.getItem('festivalos.token') || 'dev-operator-token'), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) { const e = new Error(data.error ?? `HTTP ${res.status}`); e.status = res.status; throw e; }
@@ -212,11 +213,12 @@ async function sendRealAlert(request) {
 const openLive = ({ id, key }) => location.replace(`./sos-live.html#id=${id}&k=${key}`);
 
 async function submit() {
-  form.clientRequestId ??= `sos-${crypto.randomUUID()}`;
-  const request = buildSosRequest(form);
   $('slide').classList.add('disabled');
   $('slide-text').textContent = SOS_STATUS_LABEL.sending;
+  let request;
   try {
+    form.clientRequestId ??= `sos-${safeUuid()}`;
+    request = buildSosRequest(form);
     if (await sendRealAlert(request)) return;
     const out = await client.send(request);
     navigator.vibrate?.([60, 40, 60]);
@@ -224,13 +226,42 @@ async function submit() {
     active = { ...out, request };
     saveActive();
     showStatus();
+    stopPending();
   } catch (err) {
-    $('err-send').textContent = err instanceof SosError && err.kind === 'network'
-      ? 'Nu am putut trimite SOS-ul: nu ai conexiune. Încearcă din nou sau mergi la cel mai apropiat steward. Urgență: 112.'
-      : `Nu am putut trimite SOS-ul: ${err.message}`;
+    if (request && err instanceof SosError && err.kind === 'network') {
+      startPending(request);
+    } else {
+      $('err-send').textContent = `Nu am putut trimite SOS-ul: ${err.message}`;
+    }
   }
   $('slide').classList.remove('disabled');
   $('slide-text').textContent = 'Glisează ca să trimiți SOS  ›››';
+}
+
+// ---------- fără semnal: coadă + reîncercare automată ----------
+let pendingTimer = null;
+function startPending(request) {
+  const cat = SOS_CATEGORIES[request.category];
+  $('off-big').textContent = `🆘 ${cat?.label ?? request.category}\n📍 ${request.location.label ?? request.location.nodeId}`;
+  $('offline-card').classList.remove('hidden');
+  $('err-send').textContent = '';
+  $('offline-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  navigator.vibrate?.([200, 100, 200]);
+  clearInterval(pendingTimer);
+  // același clientRequestId la fiecare încercare -> nicio dublură pe server
+  pendingTimer = setInterval(() => { if (navigator.onLine) submit(); }, 5000);
+}
+function stopPending() {
+  clearInterval(pendingTimer);
+  pendingTimer = null;
+  $('offline-card').classList.add('hidden');
+}
+window.addEventListener('online', () => { if (pendingTimer) submit(); });
+
+function toggleStrobe(on) {
+  const el = $('strobe');
+  el.classList.toggle('hidden', !on);
+  if (on) navigator.wakeLock?.request?.('screen').catch(() => {});
 }
 
 // ---------- status ----------
@@ -436,6 +467,9 @@ async function main() {
   renderCats();
   setupSlide();
   $('message').addEventListener('input', () => { $('count').textContent = String($('message').value.length); });
+  $('off-retry').addEventListener('click', () => submit());
+  $('off-strobe').addEventListener('click', () => toggleStrobe(true));
+  $('strobe').addEventListener('click', () => toggleStrobe(false));
   $('cd-cancel').addEventListener('click', () => { stopCountdown(); $('err-send').textContent = 'Trimitere anulată. Nu s-a trimis nimic.'; });
   $('new').addEventListener('click', () => {
     if (active && !['resolved', 'cancelled'].includes(active.record.status)) {

@@ -1,0 +1,78 @@
+/**
+ * 🔌 SERVERUL COMPLET pentru demo / test pe date reale:
+ *   backend-ul Anei (createApp: SQLite, auth cu token, WebSocket /ws, /health, /api/demo/*)
+ * + modulele Evei (hartă, rute, crew, aglomerație live, lineup, evacuare, echipaje)
+ * + aplicația de telefon și panoul operatorului, pe același port.
+ *
+ * Rulează (din rădăcina repo-ului):  npm run dev:full
+ *   http://localhost:4000/            harta (laptop)
+ *   https://<IP-laptop>:4443/         pe telefon (senzori: Vibe, GPS, busolă)
+ *   ws(s)://.../ws                    evenimentele live (gateway-ul Anei)
+ * Operator: Authorization: Bearer dev-operator-token (din services/api/.env)
+ */
+import https from 'node:https';
+import os from 'node:os';
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import { createApp } from '../../server';
+import { registerModule as registerRouting } from './index';
+import { registerModule as registerCrew } from '../crew/index';
+import { registerSosAlertModule } from '../sos-alert/index';
+import { defaultStore } from './store';
+
+const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
+
+// baza de date SQLite stă în services/api/data/ (ignorată de git), oricare ar fi folderul de pornire
+const dbPath = process.env.DB_PATH ?? here('../../../data/festival.db');
+const { app, server, wss, db, eventBus } = createApp(
+  [(ctx) => registerRouting(ctx as never, defaultStore), (ctx) => registerCrew(ctx as never, defaultStore), registerSosAlertModule],
+  { dbPath },
+);
+
+// versiunea rutelor + aleile închise ajung și în starea centrală a Anei (/api/demo/state, SQLite)
+eventBus.on('route.published', (evt: { payload: { routeVersion?: number; closedEdges?: string[] } }) => {
+  const { routeVersion, closedEdges } = evt.payload ?? {};
+  if (typeof routeVersion === 'number') db.updateState({ routeVersion, ...(closedEdges ? { closedEdges } : {}) });
+});
+// „Reset demo” din backend-ul Anei resetează și harta (alei, aglomerație manuală)
+eventBus.on('demo.reset', () => defaultStore.reset());
+
+// fluxul live din panoul operatorului (ops.js / panel.js citesc /dev/events): ultimele 300 de evenimente
+const recentEvents: unknown[] = [];
+eventBus.on('festival.event', (evt: unknown) => { recentEvents.push(evt); if (recentEvents.length > 300) recentEvents.shift(); });
+app.get('/dev/events', (_req, res) => { res.json(recentEvents); });
+
+// aplicațiile (fără build) servite de același server
+app.use('/vendor/three', express.static(here('../../../../../node_modules/three')));
+app.use('/vendor/leaflet', express.static(here('../../../node_modules/leaflet/dist'))); // harta reală din alerta SOS
+app.use('/command-center', express.static(here('../../../../../apps/command-center')));
+app.use(express.static(here('../../../../../apps/mobile-web')));
+
+const port = Number(process.env.PORT ?? 4000);
+server.listen(port, () => {
+  console.log(`FestivalOS complet: http://localhost:${port}/  ·  /health  ·  WS /ws`);
+  console.log(`Panou operator: http://localhost:${port}/command-center/`);
+});
+
+// 📱 https pentru telefon (senzorii merg doar pe https), cu același WebSocket
+const httpsPort = Number(process.env.EVE_HTTPS_PORT ?? 4443);
+void (async () => {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const mod = (await import('selfsigned')) as unknown as Record<string, any>;
+    const pems = (mod.default ?? mod).generate([{ name: 'commonName', value: 'pinkpanic.local' }], { days: 30, keySize: 2048 });
+    const secure = https.createServer({ key: pems.private, cert: pems.cert }, app);
+    secure.on('upgrade', (req, socket, head) => {
+      if (!req.url?.startsWith('/ws')) return socket.destroy();
+      wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
+    });
+    secure.listen(httpsPort, () => {
+      const ips = Object.values(os.networkInterfaces()).flat().filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i!.address);
+      console.log('Pe TELEFON (același Wi-Fi):');
+      for (const ip of ips.length ? ips : ['<IP-ul laptopului>']) console.log(`   https://${ip}:${httpsPort}/`);
+      console.log('   (la avertizare: Avansat -> Continuă / Afișează detalii -> vizitează site-ul)');
+    });
+  } catch (e) {
+    console.log('HTTPS local indisponibil:', (e as Error).message);
+  }
+})();
