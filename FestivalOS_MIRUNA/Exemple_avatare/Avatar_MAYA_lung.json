@@ -1,0 +1,28 @@
+{
+  "identity": {
+    "nickname": "MAYA",
+    "universe": "dark angel"
+  },
+  "face": {
+    "skinTone": "#c68e6a",
+    "freckles": true
+  },
+  "hair": {
+    "style": "long_straight",
+    "color": "#e8e8f0"
+  },
+  "outfit": {
+    "id": "jacket",
+    "color": "#7b2cff"
+  },
+  "gear": {
+    "glasses": "led_visor",
+    "earrings": "gold_hoops"
+  },
+  "aura": {
+    "color": "#a64dff"
+  },
+  "eyes": {
+    "color": "#9b5cff"
+  }
+}

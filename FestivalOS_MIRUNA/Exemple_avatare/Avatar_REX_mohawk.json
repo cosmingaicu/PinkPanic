@@ -1,0 +1,29 @@
+{
+  "identity": {
+    "nickname": "REX",
+    "universe": "punk"
+  },
+  "face": {
+    "skinTone": "#5a3a2a",
+    "freckles": false,
+    "beard": "goatee"
+  },
+  "hair": {
+    "style": "mohawk",
+    "color": "#ff2d55"
+  },
+  "outfit": {
+    "id": "hoodie",
+    "color": "#111111"
+  },
+  "gear": {
+    "glasses": "sunglasses",
+    "chain": true
+  },
+  "aura": {
+    "color": "#ff4500"
+  },
+  "eyes": {
+    "color": "#ff3b30"
+  }
+}
