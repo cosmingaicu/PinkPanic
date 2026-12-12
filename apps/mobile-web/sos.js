@@ -73,7 +73,20 @@ async function loadPlaces() {
     }
   }
   const fromUrl = new URLSearchParams(location.search).get('node');
-  if (fromUrl && labels[fromUrl]) sel.value = fromUrl;
+  if (fromUrl && labels[fromUrl]) {
+    // locul vine din hartă (GPS / locația ta): nu mai întrebăm, doar arătăm unde te găsim
+    sel.value = fromUrl;
+    $('here-label').textContent = labels[fromUrl];
+    $('here').classList.remove('hidden');
+    sel.classList.add('hidden');
+    $('where-lbl').classList.add('hidden');
+    $('here-change').addEventListener('click', () => {
+      $('here').classList.add('hidden');
+      sel.classList.remove('hidden');
+      $('where-lbl').classList.remove('hidden');
+      sel.focus();
+    }, { once: true });
+  }
 }
 
 function readForm() {

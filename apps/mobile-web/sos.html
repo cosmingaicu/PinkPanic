@@ -26,7 +26,8 @@
       <div class="sos-cats" id="cats" role="radiogroup" aria-label="Tip de problemă"></div>
       <p class="sos-err" id="err-category"></p>
 
-      <label class="sos-lbl" for="where">Unde ești?</label>
+      <div class="sos-here hidden" id="here">📍 <span>Te găsim la: <b id="here-label"></b></span> <button type="button" id="here-change">Schimbă</button></div>
+      <label class="sos-lbl" for="where" id="where-lbl">Unde ești?</label>
       <select id="where" class="select sos-select" required>
         <option value="">Alege locul cel mai apropiat</option>
       </select>
