@@ -252,6 +252,7 @@ namespace RaveAvatar.EditorTools
             builder.hologramShader = Shader.Find("RaveAvatar/Hologram");
             builder.statueShader = Shader.Find("RaveAvatar/CyberMarble");
             builder.neonShader = Shader.Find("RaveAvatar/NeonTwin");
+            builder.gameShader = Shader.Find("RaveAvatar/GameToon");
             var dance = go.AddComponent<DanceController>();
             dance.library = lib;
             go.AddComponent<HologramEffect>();
@@ -318,6 +319,27 @@ namespace RaveAvatar.EditorTools
         }
 
         // ------------------------------------------------------------------ 4
+        /// <summary>Shaderele căutate din cod (Shader.Find) trebuie incluse explicit în build, altfel Unity le scoate.</summary>
+        static void AlwaysIncludeShaders(params string[] names)
+        {
+            var assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset");
+            if (assets == null || assets.Length == 0) return;
+            var so = new SerializedObject(assets[0]);
+            var arr = so.FindProperty("m_AlwaysIncludedShaders");
+            if (arr == null) return;
+            foreach (var n in names)
+            {
+                var sh = Shader.Find(n);
+                if (sh == null) continue;
+                bool found = false;
+                for (int i = 0; i < arr.arraySize; i++) if (arr.GetArrayElementAtIndex(i).objectReferenceValue == sh) { found = true; break; }
+                if (found) continue;
+                arr.InsertArrayElementAtIndex(arr.arraySize);
+                arr.GetArrayElementAtIndex(arr.arraySize - 1).objectReferenceValue = sh;
+            }
+            so.ApplyModifiedProperties();
+        }
+
         [MenuItem("Tools/Rave Avatar/4. Pregătește build-ul Web (pentru aplicație)", priority = 14)]
         public static void PrepareWebBuild()
         {
@@ -325,6 +347,8 @@ namespace RaveAvatar.EditorTools
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             PlayerSettings.WebGL.decompressionFallback = true;                  // merge pe orice hosting, fără setări de server
             PlayerSettings.runInBackground = true;
+            AlwaysIncludeShaders("RaveAvatar/GameToon", "RaveAvatar/NeonTwin", "RaveAvatar/Hologram", "RaveAvatar/CyberMarble",
+                                 "RaveAvatar/LEDScreen", "RaveAvatar/AdditiveGlow");
 
             var list = EditorBuildSettings.scenes.ToList();
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null && !list.Any(sc => sc.path == ScenePath))

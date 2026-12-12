@@ -62,7 +62,7 @@
       setQueueInterval: function (sec) { post("setQueueInterval", sec); },
       setQueueEnabled: function (on) { post("setQueueEnabled", !!on); },
       setBackground: function (hex) { frame.style.background = hex; post("setBackground", hex); },
-      setSkinStyle: function (s) { post("setSkinStyle", s); },          // "neon" | "hologram" | "marble"
+      setSkinStyle: function (s) { post("setSkinStyle", s); },          // "game" (implicit) | "neon" | "hologram" | "marble"
       startMic: function () { post("startMic"); },
       stopMic: function () { post("stopMic"); },
       setAudioMode: function (m) { post("setAudioMode", m); },          // "mic" | "demo" | "manual"

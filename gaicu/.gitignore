@@ -1,0 +1,5 @@
+# date generate de demo (incidente cu cadre JPEG, o foldere fiecare)
+alerts/
+__pycache__/
+*.pyc
+.venv/

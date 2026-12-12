@@ -32,8 +32,8 @@ namespace RaveAvatar
 
             var drv = go.AddComponent<PostFXDriver>();
             drv.bloom = profile.Add<Bloom>(true);
-            drv.bloom.threshold.Override(0.85f);
-            drv.bloom.intensity.Override(1.6f);
+            drv.bloom.threshold.Override(1.0f);   // doar conturul și inelele strălucesc, nu tot corpul
+            drv.bloom.intensity.Override(0.9f);
             drv.bloom.scatter.Override(0.75f);
 
             var tone = profile.Add<Tonemapping>(true);
@@ -61,7 +61,7 @@ namespace RaveAvatar
             }
             pulse = Mathf.MoveTowards(pulse, 0f, Time.deltaTime * 5f);
             if (chroma) chroma.intensity.value = 0.08f + 0.35f * pulse;
-            if (bloom) bloom.intensity.value = 1.6f + 0.8f * pulse;
+            if (bloom) bloom.intensity.value = 0.9f + 0.5f * pulse;
         }
     }
 }

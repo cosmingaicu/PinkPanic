@@ -68,13 +68,14 @@ namespace RaveAvatar
         // ------------------------------------------------------------------ aspect
         /// <summary>Culoarea de fundal, ca să se potrivească cu interfața aplicației (ex. "#140c22").</summary>
         public void SetBackground(string hex) { if (ColorUtility.TryParseHtmlString(hex, out var c)) app.SetBackground(c); }
-        /// <summary>"neon" (implicit, lizibil), "hologram" sau "marble".</summary>
+        /// <summary>"game" (implicit: personaj de joc), "neon", "hologram" sau "marble".</summary>
         public void SetSkinStyle(string style)
         {
             string s = (style ?? "").ToLowerInvariant();
             app.SetSkinStyle(s.StartsWith("holo") ? CharacterBuilder.SkinStyle.Hologram
                            : s.StartsWith("marb") || s.StartsWith("stat") ? CharacterBuilder.SkinStyle.CyberMarble
-                           : CharacterBuilder.SkinStyle.Neon);
+                           : s.StartsWith("neon") ? CharacterBuilder.SkinStyle.Neon
+                           : CharacterBuilder.SkinStyle.Game);
         }
         public void SetHudVisible(string v) => app.SetHudVisible(IsTrue(v));
 

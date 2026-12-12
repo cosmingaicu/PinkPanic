@@ -27,6 +27,14 @@ namespace RaveAvatar
             return d.y > hl;
         }
 
+        /// <summary>
+        /// Stilul firelor: 1/1 = sute de fire subțiri (look holografic „fibre”);
+        /// valorile implicite dau șuvițe mai groase și mai puține, netede, ca la personajele din jocuri.
+        /// </summary>
+        public static float Thickness = 2.1f;
+        public static float Density = 0.42f;
+        static int C(int n) => Mathf.Max(6, Mathf.RoundToInt(n * Density));
+
         static List<Vector3> Roots(int count, System.Random rng, Func<Vector3, bool> mask)
         {
             var list = new List<Vector3>();
@@ -103,38 +111,38 @@ namespace RaveAvatar
             switch (style)
             {
                 case HairStyle.Buzz:
-                    foreach (var d in Roots(900, rng, mask))
+                    foreach (var d in Roots(C(900), rng, mask))
                     {
                         pts.Clear();
                         Walk(pts, d, r, new Vector3(0, -0.4f, -1f), 0.06f, 2, 0.015f, 0.035f);
-                        mb.AddStrand(pts, 0.022f, 0.012f);
+                        mb.AddStrand(pts, (0.022f) * Thickness, (0.012f) * Thickness, 6);
                     }
                     break;
 
                 case HairStyle.Short:
-                    foreach (var d in Roots(460, rng, mask))
+                    foreach (var d in Roots(C(460), rng, mask))
                     {
                         pts.Clear();
                         var g = new Vector3((F(rng) - 0.5f) * 0.4f, -0.45f, -1f);
                         Walk(pts, d, r, g, 0.32f + F(rng) * 0.12f, 6, 0.03f, 0.1f);
                         PushOut(pts, r);
-                        mb.AddStrand(pts, 0.036f, 0.012f);
+                        mb.AddStrand(pts, (0.036f) * Thickness, (0.012f) * Thickness, 6);
                     }
                     break;
 
                 case HairStyle.Curly:
-                    foreach (var d in Roots(400, rng, mask))
+                    foreach (var d in Roots(C(400), rng, mask))
                     {
                         pts.Clear();
                         Walk(pts, d, r, new Vector3((F(rng) - 0.5f) * 0.8f, -0.4f, -1f), 0.25f + F(rng) * 0.1f, 10, 0.06f, 0.22f);
                         Coil(pts, 0.07f, 2.2f + F(rng), F(rng) * 6.28f);
                         PushOut(pts, r);
-                        mb.AddStrand(pts, 0.032f, 0.02f);
+                        mb.AddStrand(pts, (0.032f) * Thickness, (0.02f) * Thickness, 6);
                     }
                     break;
 
                 case HairStyle.Long:
-                    foreach (var d0 in Roots(540, rng, mask))
+                    foreach (var d0 in Roots(C(540), rng, mask))
                     {
                         pts.Clear();
                         // 1) pieptănat spre spate pe scalp până sub nivelul urechilor
@@ -158,14 +166,14 @@ namespace RaveAvatar
                             pts.Add(p);
                         }
                         PushOut(pts, r, 1.05f);
-                        mb.AddStrand(pts, 0.04f, 0.014f);
+                        mb.AddStrand(pts, (0.04f) * Thickness, (0.014f) * Thickness, 6);
                     }
                     break;
 
                 case HairStyle.Ponytail:
                 {
                     var tie = new Vector3(0, 0.15f, -r.z * 1.12f);
-                    foreach (var d0 in Roots(440, rng, mask))
+                    foreach (var d0 in Roots(C(440), rng, mask))
                     {
                         pts.Clear();
                         var d = d0;
@@ -190,7 +198,7 @@ namespace RaveAvatar
                             pts.Add(p);
                         }
                         PushOut(pts, r);
-                        mb.AddStrand(pts, 0.036f, 0.012f);
+                        mb.AddStrand(pts, (0.036f) * Thickness, (0.012f) * Thickness, 6);
                     }
                     mb.AddTorus(MeshBuilder.TRS(tie, Quaternion.FromToRotation(Vector3.up, new Vector3(0, -0.5f, -1f).normalized), Vector3.one), 0.12f, 0.035f, 16, 5);
                     break;
@@ -199,7 +207,7 @@ namespace RaveAvatar
                 case HairStyle.Bun:
                 {
                     var tie = new Vector3(0, 0.78f, -r.z * 0.72f);
-                    foreach (var d0 in Roots(420, rng, mask))
+                    foreach (var d0 in Roots(C(420), rng, mask))
                     {
                         pts.Clear();
                         var d = d0;
@@ -215,7 +223,7 @@ namespace RaveAvatar
                         }
                         pts.Add(tie);
                         PushOut(pts, r);
-                        mb.AddStrand(pts, 0.034f, 0.02f);
+                        mb.AddStrand(pts, (0.034f) * Thickness, (0.02f) * Thickness, 6);
                     }
                     // cocul: șuvițe înfășurate pe o sferă
                     var center = tie + tie.normalized * 0.22f;
@@ -232,13 +240,13 @@ namespace RaveAvatar
                             float a = a0 + k / 12f * Mathf.PI * 1.6f;
                             pts.Add(center + (u * Mathf.Cos(a) + v * Mathf.Sin(a)) * rad);
                         }
-                        mb.AddStrand(pts, 0.05f, 0.03f);
+                        mb.AddStrand(pts, (0.05f) * Thickness, (0.03f) * Thickness, 6);
                     }
                     break;
                 }
 
                 case HairStyle.Afro:
-                    foreach (var d in Roots(950, rng, InHairline))
+                    foreach (var d in Roots(C(950), rng, InHairline))
                     {
                         pts.Clear();
                         var n = N(d, r);
@@ -248,12 +256,12 @@ namespace RaveAvatar
                         var root = S(d, r);
                         for (int k = 0; k <= 7; k++) pts.Add(root + dir * len * k / 7f);
                         Coil(pts, 0.05f, 3f, F(rng) * 6.28f);
-                        mb.AddStrand(pts, 0.042f, 0.03f);
+                        mb.AddStrand(pts, (0.042f) * Thickness, (0.03f) * Thickness, 6);
                     }
                     break;
 
                 case HairStyle.Mohawk:
-                    foreach (var d in Roots(900, rng, x => InHairline(x) && Mathf.Abs(x.x) < 0.17f && x.y > 0.05f))
+                    foreach (var d in Roots(C(900), rng, x => InHairline(x) && Mathf.Abs(x.x) < 0.17f && x.y > 0.05f))
                     {
                         pts.Clear();
                         var dir = (N(d, r) * 0.65f + Vector3.up * 0.55f + Vector3.back * 0.25f).normalized;
@@ -264,21 +272,21 @@ namespace RaveAvatar
                             float t = k / 6f;
                             pts.Add(root + dir * len * t + Vector3.back * 0.08f * t * t);
                         }
-                        mb.AddStrand(pts, 0.035f, 0.006f);
+                        mb.AddStrand(pts, (0.035f) * Thickness, (0.006f) * Thickness, 6);
                     }
                     // laterale rase
-                    foreach (var d in Roots(500, rng, x => InHairline(x) && Mathf.Abs(x.x) >= 0.17f))
+                    foreach (var d in Roots(C(500), rng, x => InHairline(x) && Mathf.Abs(x.x) >= 0.17f))
                     {
                         pts.Clear();
                         Walk(pts, d, r, new Vector3(0, -0.4f, -1f), 0.05f, 2, 0.015f, 0.03f);
-                        mb.AddStrand(pts, 0.02f, 0.012f);
+                        mb.AddStrand(pts, (0.02f) * Thickness, (0.012f) * Thickness, 6);
                     }
                     break;
 
                 case HairStyle.Spiky:
                 {
-                    var centers = Roots(26, rng, x => InHairline(x) && x.y > 0.1f);
-                    foreach (var d in Roots(520, rng, mask))
+                    var centers = Roots(C(26), rng, x => InHairline(x) && x.y > 0.1f);
+                    foreach (var d in Roots(C(520), rng, mask))
                     {
                         Vector3 c = centers.Count > 0 ? centers[0] : Vector3.up;
                         float best = -2f;
@@ -294,7 +302,7 @@ namespace RaveAvatar
                             pts.Add(Vector3.Lerp(root, tip, Mathf.Pow(t, 1.4f)) + n * 0.05f * Mathf.Sin(Mathf.PI * t));
                         }
                         PushOut(pts, r);
-                        mb.AddStrand(pts, 0.036f, 0.006f);
+                        mb.AddStrand(pts, (0.036f) * Thickness, (0.006f) * Thickness, 6);
                     }
                     break;
                 }
@@ -317,7 +325,7 @@ namespace RaveAvatar
 
             void Grow(Func<Vector3, bool> area, int count, float len, float sideways, float r0, float r1)
             {
-                foreach (var d in Roots(count, rng, area))
+                foreach (var d in Roots(C(count), rng, area))
                 {
                     pts.Clear();
                     var n = N(d, r);
@@ -326,7 +334,7 @@ namespace RaveAvatar
                     float l = len * (0.8f + 0.4f * F(rng));
                     for (int k = 0; k <= 4; k++) pts.Add(root + dir * l * k / 4f);
                     PushOut(pts, r, 1.025f);
-                    mb.AddStrand(pts, r0, r1);
+                    mb.AddStrand(pts, (r0) * Thickness, (r1) * Thickness, 6);
                 }
             }
 

@@ -7,9 +7,11 @@ import {tabs,title,palette} from '../apps/avatar-studio/js/studio/catalog.js';
 const $=id=>document.getElementById(id), output=document.querySelector('output'), dialog=document.querySelector('dialog');
 const localPage=location.pathname.startsWith('/avatar-mode/');
 const hostedAvatar=/\/avatar-mode\/apps\/avatar-studio\//.test(location.pathname);
+const embeddedAvatar=new URLSearchParams(location.search).has('embed');
 const assetRoot=hostedAvatar?'../../../../':location.pathname.startsWith('/maria/')?'/maria/':'';
 $('backToFestival').hidden=!(localPage||location.pathname.startsWith('/maria/'));
-if(hostedAvatar)$('backToFestival').href='../../';
+if(hostedAvatar)$('backToFestival').hidden=embeddedAvatar;
+if(hostedAvatar&&!embeddedAvatar)$('backToFestival').href='../../';
 if(localPage){
  $('moderator').hidden=true;$('submit').hidden=true;$('consent').closest('label').hidden=true;
  document.querySelector('.intro p').textContent='Personalizează avatarul și salvează look-uri pe acest dispozitiv. Exportă imaginea sau configurația.';
@@ -101,7 +103,7 @@ function panel(){
  for(const b of nav.children)b.setAttribute('aria-pressed',b.textContent===tab);
  const root=$('panel');root.replaceChildren();
  if(tab==='Coafuri')block(root,'p','Coafuri feminine · scurte și lungi');
- 
+
  if(tab==='Looks')return showLooks(root);
  if(tab==='AI Stylist')return stylist(root);
  if(tab==='Styles'){
@@ -182,11 +184,13 @@ function showLooks(root){
  search.oninput();
 }
 async function api(url,method='GET',body,mod=false){
-if(hostedAvatar)throw new TypeError('Avatar Mode salvează local pe acest dispozitiv.');
  const shared=location.pathname.startsWith('/maria/');
- const auth=shared?await globalThis.PINKPANIC_AUTH?.():null;
- if(shared&&!auth?.token)throw new TypeError('Conectarea la cont este necesară pentru salvarea pe server.');
- const r=await fetch(assetRoot+'/api/'+url,{method,headers:shared?{'Content-Type':'application/json',Authorization:'Bearer '+auth.token,...(auth.userId?{'X-User-Id':auth.userId}:{})}:{'Content-Type':'application/json','X-Demo-User':'demo-maria','X-Demo-Role':mod?'moderator':'participant'},body:JSON.stringify(body)});
+ let auth=null;
+ if(hostedAvatar){try{auth=JSON.parse(localStorage.getItem('festivalos.account.v1')||'null')}catch{}}
+ else if(shared)auth=await globalThis.PINKPANIC_AUTH?.();
+ if((hostedAvatar||shared)&&!auth?.token)throw new TypeError('Intră în contul FestivalOS pentru a salva avatarul pe server.');
+ const headers={'Content-Type':'application/json',...(hostedAvatar?{'X-Account-Token':auth.token}:shared?{Authorization:'Bearer '+auth.token,...(auth.userId?{'X-User-Id':auth.userId}:{})}:{'X-Demo-User':'demo-maria','X-Demo-Role':mod?'moderator':'participant'})};
+ const r=await fetch((hostedAvatar?'/api/':assetRoot+'/api/')+url,{method,headers,body:JSON.stringify(body)});
  if(!r.ok)throw Error((await r.json()).error||'API unavailable');
  return url.endsWith('.zip')?r:r.json();
 }
@@ -197,12 +201,19 @@ async function save(){
  try{
   result=portable(data.avatarId?await api('avatars/'+encodeURIComponent(data.avatarId),'PATCH',data):await api('avatars','POST',data));
  }catch(e){
+  if(hostedAvatar)throw e;
   if(!(e instanceof TypeError))throw e;
   write(saved,data);tell('Offline · saved in this browser only');return;
  }
  write(saved,result);
+ if(hostedAvatar){
+  const session=JSON.parse(localStorage.getItem('festivalos.account.v1')||'null');
+  const response=await fetch('/api/crew/account',{method:'PUT',headers:{'Content-Type':'application/json','X-Account-Token':session.token},body:JSON.stringify({profile:{name:data.nickname,avatarSpec:result}})});
+  if(!response.ok)throw Error('Avatarul a fost salvat, dar profilul nu s-a putut sincroniza. Reîncearcă salvarea.');
+  parent.postMessage({type:'pinkpanic-avatar-saved',avatar:result},location.origin);
+ }
  if(spec!==before)throw Error('Earlier version saved. Save your latest changes again.');
- 
+
  spec=result;refresh();tell('Avatar saved');return result;
 }
 action($('save'),save);

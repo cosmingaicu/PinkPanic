@@ -203,6 +203,142 @@ namespace RaveAvatar
             return tex;
         }
 
+        // ------------------------------------------------------------ 1b) fața „de joc”, proiectată direct pe cap
+        /// <summary>
+        /// Fața pentru look-ul de joc: textură transparentă în spațiul frontal al capului
+        /// (u = 0.5 − x/2·rx, v = 0.5 + y/2, în unități de cap), proiectată pe capul robotului.
+        /// Pielea vine din corp; aici sunt doar trăsăturile: ochi (forma + culoarea irisului), sprâncene,
+        /// nas, gură (după expresie), obraji, pistrui, gene.
+        /// </summary>
+        public static Texture2D GenerateGameFace(AvatarProfile p, Texture2D reuse = null, int size = 512)
+        {
+            var tex = EnsureTexture(ref reuse, size, "GameFace");
+            tex.wrapMode = TextureWrapMode.Clamp;
+            var cv = new Canvas2D(size, size, new Color(0, 0, 0, 0));
+            float S = size;
+            Color skin = p.skinTone;
+            Color ink = new Color(0.11f, 0.07f, 0.13f, 1f);
+            Color browC = p.hairStyle == HairStyle.Bald ? Color.Lerp(skin, Color.black, 0.55f)
+                        : Color.Lerp(p.hairColor, Color.black, 0.3f);
+            browC.a = 1f;
+
+            // obraji rumeni
+            if (p.blush)
+                foreach (float sx in new[] { -1f, 1f })
+                    cv.Ellipse(S * (0.5f + sx * 0.27f), S * 0.36f, S * 0.08f, S * 0.042f, new Color(1f, 0.35f, 0.42f, 0.24f), S * 0.04f);
+
+            float eyeV = 0.54f;
+            foreach (float sx in new[] { -1f, 1f })
+            {
+                float ex = S * (0.5f + sx * 0.2f), ey = S * eyeV;
+                float rx = S * 0.078f, ry = p.eyeShape == EyeShape.Sharp ? S * 0.042f : S * 0.054f;
+                if (p.eyeShape == EyeShape.Calm)
+                {
+                    // ochi închiși, relaxați: un arc
+                    Arc(cv, ex, ey + S * 0.01f, rx, S * 0.03f, 200f, 340f, S * 0.016f, ink);
+                }
+                else
+                {
+                    cv.Ellipse(ex, ey, rx, ry, Color.white, 1.5f);                                   // albul ochiului
+                    float ir = Mathf.Min(S * 0.046f, ry * 0.95f);
+                    float y0 = ey - ry * 0.97f, y1 = ey + ry * 0.97f;
+                    Color iris = p.eyeColor; iris.a = 1f;
+                    cv.Ellipse(ex, ey, ir, ir, Color.Lerp(iris, Color.black, 0.35f), 1.2f, y0, y1);  // marginea irisului
+                    cv.Ellipse(ex, ey, ir * 0.84f, ir * 0.84f, iris, 1.2f, y0, y1);
+                    cv.Ellipse(ex - ir * 0.15f, ey + ir * 0.2f, ir * 0.45f, ir * 0.45f, Color.Lerp(iris, Color.white, 0.35f), ir * 0.3f, y0, y1);
+                    cv.Ellipse(ex, ey, ir * 0.42f, ir * 0.42f, new Color(0.05f, 0.03f, 0.07f, 1f), 1.2f, y0, y1);  // pupila
+                    cv.Circle(ex + ir * 0.35f, ey + ir * 0.35f, ir * 0.24f, Color.white);                // reflexia
+                    cv.Ellipse(ex, ey + ry * 0.75f, rx, ry * 0.35f, new Color(0f, 0f, 0f, 0.16f), ry * 0.2f, y0, y1); // umbra pleoapei
+                    // pleoapa de sus (linia groasă) + cea de jos, fină
+                    Arc(cv, ex, ey, rx * 1.03f, ry * 1.06f, 8f, 172f, S * (p.eyeShape == EyeShape.Sharp ? 0.017f : 0.014f), ink);
+                    Arc(cv, ex, ey, rx * 0.98f, ry * 1.02f, 205f, 335f, S * 0.005f, new Color(ink.r, ink.g, ink.b, 0.35f));
+                    if (p.lashes || p.eyeShape == EyeShape.Sharp)
+                    {
+                        // codiță de tuș spre exterior
+                        float ox = ex + sx * rx * 1.02f, oy = ey + ry * 0.15f;
+                        cv.Line(ox, oy, ox + sx * S * 0.03f, oy + S * 0.022f, S * 0.012f, ink);
+                    }
+                    if (p.lashes)
+                        for (int k = 0; k < 3; k++)
+                        {
+                            float a = (sx > 0 ? 40f + k * 22f : 140f - k * 22f) * Mathf.Deg2Rad;
+                            float lx = ex + Mathf.Cos(a) * rx, ly = ey + Mathf.Sin(a) * ry;
+                            cv.Line(lx, ly, lx + Mathf.Cos(a) * S * 0.02f, ly + Mathf.Sin(a) * S * 0.022f, S * 0.007f, ink);
+                        }
+                }
+                // sprânceana: groasă, curbată, în culoarea părului
+                float lift = p.expression == Expression.Serious ? -0.012f : 0f;
+                Quad(cv, new Vector2(ex - sx * S * 0.075f, ey + S * (0.1f + lift)),
+                         new Vector2(ex, ey + S * (0.135f + (p.expression == Expression.Cool && sx > 0 ? 0.012f : 0f))),
+                         new Vector2(ex + sx * S * 0.088f, ey + S * 0.095f), S * 0.026f, browC);
+            }
+
+            // nas: o curbă moale + o lumină pe vârf
+            Color noseC = Color.Lerp(skin, Color.black, 0.32f); noseC.a = 0.9f;
+            Quad(cv, new Vector2(S * 0.465f, S * 0.385f), new Vector2(S * 0.5f, S * 0.36f), new Vector2(S * 0.535f, S * 0.385f), S * 0.013f, noseC);
+            cv.Ellipse(S * 0.5f, S * 0.43f, S * 0.013f, S * 0.04f, new Color(1f, 1f, 1f, 0.16f), S * 0.01f);
+
+            // gura, după expresie
+            Color lip = new Color(0.42f, 0.14f, 0.2f, 1f);
+            Color lipSoft = Color.Lerp(skin, new Color(0.85f, 0.3f, 0.4f), 0.55f); lipSoft.a = 0.75f;
+            switch (p.expression)
+            {
+                case Expression.Cool:      // zâmbet strâmb
+                    Quad(cv, new Vector2(S * 0.42f, S * 0.245f), new Vector2(S * 0.52f, S * 0.225f), new Vector2(S * 0.6f, S * 0.27f), S * 0.016f, lip);
+                    break;
+                case Expression.Serious:   // linie dreaptă
+                    Quad(cv, new Vector2(S * 0.43f, S * 0.245f), new Vector2(S * 0.5f, S * 0.24f), new Vector2(S * 0.57f, S * 0.245f), S * 0.015f, lip);
+                    Quad(cv, new Vector2(S * 0.46f, S * 0.225f), new Vector2(S * 0.5f, S * 0.215f), new Vector2(S * 0.54f, S * 0.225f), S * 0.012f, lipSoft);
+                    break;
+                default:                   // zâmbet
+                    Quad(cv, new Vector2(S * 0.41f, S * 0.265f), new Vector2(S * 0.5f, S * 0.2f), new Vector2(S * 0.59f, S * 0.265f), S * 0.017f, lip);
+                    Quad(cv, new Vector2(S * 0.46f, S * 0.222f), new Vector2(S * 0.5f, S * 0.207f), new Vector2(S * 0.54f, S * 0.222f), S * 0.012f, lipSoft);
+                    break;
+            }
+
+            if (p.freckles)
+            {
+                var rng = new System.Random(p.Seed);
+                Color frk = Color.Lerp(skin, new Color(0.45f, 0.22f, 0.12f), 0.6f); frk.a = 0.9f;
+                for (int i = 0; i < 34; i++)
+                {
+                    float u = Mathf.Lerp(0.28f, 0.72f, (float)rng.NextDouble());
+                    float v = Mathf.Lerp(0.33f, 0.44f, (float)rng.NextDouble());
+                    if (Mathf.Abs(u - 0.5f) < 0.05f) continue;
+                    cv.Circle(u * S, v * S, S * (0.005f + 0.004f * (float)rng.NextDouble()), frk);
+                }
+            }
+
+            cv.WriteTo(tex);
+            return tex;
+        }
+
+        /// <summary>Arc de elipsă desenat ca linie groasă (unghiuri în grade, y în sus).</summary>
+        static void Arc(Canvas2D cv, float cx, float cy, float rx, float ry, float a0, float a1, float th, Color c, int seg = 18)
+        {
+            Vector2 prev = Vector2.zero;
+            for (int i = 0; i <= seg; i++)
+            {
+                float a = Mathf.Lerp(a0, a1, i / (float)seg) * Mathf.Deg2Rad;
+                var pt = new Vector2(cx + Mathf.Cos(a) * rx, cy + Mathf.Sin(a) * ry);
+                if (i > 0) cv.Line(prev.x, prev.y, pt.x, pt.y, th, c);
+                prev = pt;
+            }
+        }
+
+        /// <summary>Curbă pătratică (a → b, controlată de c) desenată ca linie groasă.</summary>
+        static void Quad(Canvas2D cv, Vector2 a, Vector2 c, Vector2 b, float th, Color col, int seg = 14)
+        {
+            Vector2 prev = a;
+            for (int i = 1; i <= seg; i++)
+            {
+                float t = i / (float)seg;
+                var pt = (1 - t) * (1 - t) * a + 2 * (1 - t) * t * c + t * t * b;
+                cv.Line(prev.x, prev.y, pt.x, pt.y, th, col);
+                prev = pt;
+            }
+        }
+
         // ------------------------------------------------------------ 2) avatarul 2D (preview Bitmoji)
         public static Texture2D GenerateAvatar2D(AvatarProfile p, Texture2D reuse = null, int size = 256)
         {

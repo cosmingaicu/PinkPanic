@@ -129,6 +129,19 @@ namespace RaveAvatar
                 if (outfitWord != null && ColorFromWords(outfitWord.Value.Value, out Color ow)) { p.hoodieColor = ow; Note(rep, ref n, "haine (din nume)", outfitWord.Value); }
             }
 
+            // tipul hainei (pentru look-ul de joc)
+            foreach (var kv in flat)
+            {
+                if (!(kv.Key.Contains("outfit") || kv.Key.Contains("cloth") || kv.Key.Contains("jacket") || kv.Key.Contains("top"))) continue;
+                string v = kv.Value.ToLowerInvariant();
+                if (Has(v, "leather", "piele")) p.outfitStyle = OutfitStyle.Leather;
+                else if (Has(v, "armor", "armour", "chrome", "metal")) p.outfitStyle = OutfitStyle.Armor;
+                else if (Has(v, "tech", "cyber", "utility")) p.outfitStyle = OutfitStyle.Techwear;
+                else if (Has(v, "rave", "neon", "glow")) p.outfitStyle = OutfitStyle.Raver;
+                else continue;
+                break;
+            }
+
             // aura / glow explicit
             var aura = Find(flat, k => k.Contains("aura") || k.Contains("glow") || k.Contains("neon") || k.Contains("accent"), v => LooksLikeColor(v) || ColorFromWords(v, out _));
             if (aura != null && (TryColor(aura.Value.Value, out Color ac) || ColorFromWords(aura.Value.Value, out ac))) { p.glowColor = ac; Note(rep, ref n, "aura → glow", aura.Value); }

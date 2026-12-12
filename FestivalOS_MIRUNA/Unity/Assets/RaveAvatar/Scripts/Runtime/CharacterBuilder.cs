@@ -23,15 +23,17 @@ namespace RaveAvatar
         [Serializable] public class HairOverride { public HairStyle style; public GameObject prefab; }
         [Serializable] public class GlassesOverride { public GlassesType type; public GameObject prefab; }
 
-        public enum SkinStyle { Hologram, CyberMarble, Neon }
+        public enum SkinStyle { Hologram, CyberMarble, Neon, Game }   // valori noi doar la final
 
         public Shader hologramShader;
         [Tooltip("Shader-ul „statuie de marmură cyber” (look-ul Anyma).")]
         public Shader statueShader;
         [Tooltip("Shader-ul „neon” lizibil: suprafețe opace, duotone, contur neon (ca în referințele holografice).")]
         public Shader neonShader;
+        [Tooltip("Shader-ul „personaj de joc”: culori reale, față desenată, contur, lumină moale.")]
+        public Shader gameShader;
         [Tooltip("Neon = hologramă opacă cu contur (recomandat); Hologram = transparent aditiv; CyberMarble = statuie de marmură.")]
-        public SkinStyle skinStyle = SkinStyle.Neon;
+        public SkinStyle skinStyle = SkinStyle.Game;
         public AvatarProfile profile = new AvatarProfile();
         public bool applyOnStart = true;
 
@@ -90,6 +92,9 @@ namespace RaveAvatar
         static readonly int IdProjTex = Shader.PropertyToID("_ProjTex");
         static readonly int IdProjStrength = Shader.PropertyToID("_ProjStrength");
         static readonly int IdProjVertexWeight = Shader.PropertyToID("_ProjVertexWeight");
+        static readonly int IdShoe = Shader.PropertyToID("_ShoeColor");
+        static readonly int IdOutfitStyle = Shader.PropertyToID("_OutfitStyle");
+        static readonly int IdAccent = Shader.PropertyToID("_AccentColor");
 
         void Awake() => Prepare();
 
@@ -111,6 +116,7 @@ namespace RaveAvatar
             if (hologramShader == null) hologramShader = Shader.Find("RaveAvatar/Hologram");
             if (statueShader == null) statueShader = Shader.Find("RaveAvatar/CyberMarble");
             if (neonShader == null) neonShader = Shader.Find("RaveAvatar/NeonTwin");
+            if (gameShader == null) gameShader = Shader.Find("RaveAvatar/GameToon");
             if (hologramShader == null)
             {
                 Debug.LogError("[RaveAvatar] Nu găsesc shader-ul RaveAvatar/Hologram. Verifică dacă proiectul folosește URP.", this);
@@ -338,6 +344,12 @@ namespace RaveAvatar
             accMat.SetColor(IdBase, p.ResolvedAccessory);
             metalMat.SetColor(IdBase, new Color(0.95f, 0.82f, 0.45f)); // auriu
 
+            // look de joc: pantofi, tipul hainei, accentul hainei
+            bool darkPants = p.PantsColor.grayscale < 0.35f;
+            bodyMat.SetColor(IdShoe, darkPants ? new Color(0.94f, 0.94f, 0.96f) : new Color(0.08f, 0.07f, 0.1f));
+            bodyMat.SetFloat(IdOutfitStyle, (float)p.outfitStyle);
+            bodyMat.SetColor(IdAccent, p.ResolvedAccessory);
+
             if (layout != null)
             {
                 ApplyImageProjection(image, layout);
@@ -347,11 +359,11 @@ namespace RaveAvatar
 
             // mod procedural
             ImageMode = false;
-            bodyMat.SetFloat(IdProjStrength, 0f);
             hairMat.SetTexture(IdMainTex, Texture2D.whiteTexture);
             hairMat.SetFloat(IdUVFlow, 1f);
-            if (hoodSlot) hoodSlot.gameObject.SetActive(showHood);
-            if (faceSlot) faceSlot.gameObject.SetActive(showFacePlate);
+            if (hoodSlot) hoodSlot.gameObject.SetActive(showHood && p.outfitStyle == OutfitStyle.Hoodie);
+            if (faceSlot) faceSlot.gameObject.SetActive(false);   // fața e desenată direct pe cap (mai jos)
+            ApplyFaceProjection(p);
             BuildHair(p.hairStyle, p.HatCoversHair);
             BuildGlasses(p.glassesType);
             BuildAccessories(p);
@@ -386,6 +398,39 @@ namespace RaveAvatar
         {
             float sy = (HairlineY - ChinY) / Mathf.Max(1f, L.faceTopY - L.chinY);
             return ChinY + (py - L.chinY) * sy;
+        }
+
+        Texture2D gameFaceTex;
+
+        /// <summary>
+        /// Fața „de joc”: textura cu trăsăturile (ochi, sprâncene, gură, pistrui) proiectată din față pe capul robotului,
+        /// prin UV2 + greutate în alpha-ul culorii de vertex (aceeași cale ca desenul din PNG). Fără plăcuță separată.
+        /// </summary>
+        void ApplyFaceProjection(AvatarProfile p)
+        {
+            gameFaceTex = AvatarTextureGenerator.GenerateGameFace(p, gameFaceTex);
+            var r = HeadRadii;
+            var uv2 = new List<Vector2>();
+            foreach (var g in bodyGeo)
+            {
+                if (!g.mesh || !g.mesh.isReadable) continue;
+                uv2.Clear();
+                for (int v = 0; v < g.pos.Length; v++)
+                {
+                    bool isHead = v < g.head.Length && g.head[v];
+                    Vector3 h = (g.pos[v] - headCenterLocal) / headUnitLocal;
+                    // robotul privește spre +Z; +X al lui apare în stânga imaginii văzute din față
+                    uv2.Add(new Vector2(0.5f - h.x / (2f * Mathf.Max(r.x, 0.1f)), 0.5f + h.y * 0.5f));
+                    var c = g.colors[v];
+                    c.a = isHead ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.1f, 0.5f, g.nrm[v].z)) : 0f;
+                    g.colors[v] = c;
+                }
+                g.mesh.SetUVs(1, uv2);
+                g.mesh.colors = g.colors;
+            }
+            bodyMat.SetTexture(IdProjTex, gameFaceTex);
+            bodyMat.SetFloat(IdProjStrength, 1f);
+            bodyMat.SetFloat(IdProjVertexWeight, 1f);
         }
 
         /// <summary>True când pe robot e desenul persoanei (din PNG), nu piesele procedurale.</summary>
@@ -678,6 +723,7 @@ namespace RaveAvatar
         {
             if (s == SkinStyle.CyberMarble && statueShader != null) return statueShader;
             if (s == SkinStyle.Neon && neonShader != null) return neonShader;
+            if (s == SkinStyle.Game && gameShader != null) return gameShader;
             return hologramShader;
         }
 
@@ -690,11 +736,12 @@ namespace RaveAvatar
             {
                 if (!m) continue;
                 if (m == faceMat) { m.shader = hologramShader; m.renderQueue = -1; continue; } // ochii holografici strălucesc și pe statuie
+                if (m == lensMat && s == SkinStyle.Game) { m.shader = hologramShader; m.renderQueue = -1; continue; } // lentilele rămân transparente
                 m.shader = sh;
                 m.renderQueue = -1;
             }
             ConfigureStatueParams();
-            if (faceSlot) faceSlot.gameObject.SetActive(showFacePlate && !ImageMode);
+            if (faceSlot) faceSlot.gameObject.SetActive(false);   // fața e desenată direct pe cap
         }
 
         /// <summary>Parametri per piesă pentru statuie (ignorați de shader-ul hologramă).</summary>
@@ -703,7 +750,8 @@ namespace RaveAvatar
             if (bodyMat == null) return;
             // neon: culorile alese de persoană rămân vizibile (duotone mic), conturul mai fin la păr
             bodyMat.SetFloat("_Duotone", 0.35f);
-            if (hairMat) { hairMat.SetFloat("_Duotone", 0.2f); hairMat.SetFloat("_OutlineWidth", 0.25f); }
+            if (hairMat) { hairMat.SetFloat("_Duotone", 0.2f); hairMat.SetFloat("_OutlineWidth", skinStyle == SkinStyle.Game ? 0.35f : 0.25f); }
+            bodyMat.SetFloat("_OutlineWidth", skinStyle == SkinStyle.Game ? 0.7f : 0.55f);
             foreach (var m in new[] { frameMat, lensMat, accMat, metalMat, hoodMat })
                 if (m) { m.SetFloat("_Duotone", 0.15f); m.SetFloat("_OutlineWidth", 0.4f); }
             SetStatue(bodyMat, tint: 0.3f, bump: 0.25f, bumpScale: 18f, crack: 0.15f);
@@ -841,6 +889,7 @@ namespace RaveAvatar
         {
             foreach (var m in allMaterials) if (m) Destroy(m);
             if (faceTex) Destroy(faceTex);
+            if (gameFaceTex) Destroy(gameFaceTex);
         }
     }
 }

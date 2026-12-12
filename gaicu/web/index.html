@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detectare incidente · demo</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: #0d1117; color: #e6edf3;
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh; display: flex; flex-direction: column;
+}
+header.app {
+  display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center;
+  padding: 14px 20px; border-bottom: 1px solid #263041; background: #11161e;
+}
+header.app h1 { font-size: 18px; margin: 0 12px 0 0; font-weight: 650; letter-spacing: .2px; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.chip {
+  font-size: 12.5px; padding: 4px 10px; border-radius: 999px;
+  border: 1px solid #2c3648; background: #161b22; color: #aab6c6; white-space: nowrap;
+}
+.chip.ok { border-color: #1f6f3f; color: #56d364; background: #0f2417; }
+.chip.warn { border-color: #7a5a12; color: #e3b341; background: #251d0c; }
+.chip.err { border-color: #8b2f2a; color: #ff7b72; background: #2a1215; }
+.chip.alert { border-color: #8b2f2a; color: #ffe1de; background: #b62324; font-weight: 600; }
+main { padding: 18px 20px 28px; display: grid; gap: 16px; align-items: start;
+  grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); }
+@media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+.panel { background: #161b22; border: 1px solid #263041; border-radius: 12px; padding: 14px 16px; }
+.panel > h2 { font-size: 12.5px; text-transform: uppercase; letter-spacing: .08em;
+  color: #8b98a9; margin: 0 0 12px; font-weight: 600; }
+.video-wrap { position: relative; border-radius: 10px; overflow: hidden; background: #000;
+  aspect-ratio: 16 / 9; }
+.video-wrap img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.video-wrap img.dim { opacity: .22; }
+.live-tag { position: absolute; top: 10px; left: 10px; font-size: 11px; letter-spacing: .12em;
+  background: #b62324; color: #fff; padding: 3px 8px; border-radius: 4px; font-weight: 700; }
+.video-offline { position: absolute; inset: 0; display: flex; align-items: center;
+  justify-content: center; text-align: center; padding: 20px; color: #ffb4ae;
+  font-weight: 600; background: rgba(13, 17, 23, .55); }
+.video-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px;
+  color: #8b98a9; font-size: 12.5px; }
+.video-meta .err { color: #ff7b72; }
+.hint { color: #8b98a9; font-size: 12.5px; margin: 12px 0 0; }
+<style>
+/* --- panou scoruri --- */
+.score { border: 1px solid #263041; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px;
+  background: #11161e; transition: border-color .15s, background .15s; }
+.score.hot { border-color: #8b2f2a; background: #1d1214; }
+.score-head { display: flex; align-items: baseline; gap: 8px; }
+.score-name { font-weight: 600; font-size: 14px; }
+.score-raw { color: #6e7b8d; font-size: 11.5px; letter-spacing: .03em; }
+.score-value { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700;
+  font-size: 16px; }
+.bar { position: relative; height: 9px; border-radius: 999px; background: #212a37;
+  margin: 9px 0 6px; overflow: hidden; }
+.bar-fill { height: 100%; width: 0; border-radius: 999px; background: #4b5d78;
+  transition: width .35s ease, background .15s; }
+.hot .bar-fill { background: #e5534b; }
+.bar-thr { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #e3b341;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .45); }
+.score-foot { display: flex; justify-content: space-between; color: #8b98a9; font-size: 12px; }
+.score-streak.hot { color: #ff9a90; font-weight: 600; }
+.rules { color: #8b98a9; font-size: 12.5px; border-top: 1px dashed #263041;
+  padding-top: 10px; margin: 4px 0 0; }
+
+/* --- modal --- */
+.modal { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center;
+  justify-content: center; padding: 20px; background: rgba(4, 7, 12, .78);
+  backdrop-filter: blur(3px); }
+.modal-card { width: min(960px, 100%); max-height: 94vh; overflow: auto;
+  background: #131922; border: 1px solid #3a4658; border-radius: 14px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .6); }
+.modal-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px;
+  border-bottom: 1px solid #263041; position: sticky; top: 0; background: #131922; }
+.modal-head h2 { margin: 0; font-size: 17px; }
+.inc-label { font-size: 12px; padding: 3px 10px; border-radius: 999px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .06em; }
+.inc-label.fight { background: #4a1a18; color: #ff9a90; border: 1px solid #8b2f2a; }
+.inc-label.mosh { background: #3d2f0b; color: #e3b341; border: 1px solid #7a5a12; }
+.modal-queue { margin-left: auto; color: #8b98a9; font-size: 12.5px; white-space: nowrap; }
+.modal-body { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(240px, 1fr);
+  gap: 16px; padding: 16px 18px; }
+@media (max-width: 760px) { .modal-body { grid-template-columns: 1fr; } }
+.replay-wrap { position: relative; background: #000; border-radius: 10px; overflow: hidden;
+  aspect-ratio: 16 / 9; border: 1px solid #263041; }
+.replay-wrap img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.replay-hint { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 10px;
+  font-size: 12px; color: #cdd6e2; background: rgba(8, 12, 18, .75); }
+.progress { height: 3px; background: #263041; border-radius: 2px; margin-top: 8px;
+  overflow: hidden; }
+.progress > div { height: 100%; width: 0; background: #58a6ff; }
+.snapshot-box { text-align: center; margin-bottom: 10px; }
+.snapshot-box img { width: 100%; border-radius: 8px; border: 1px solid #263041; display: block; }
+.snapshot-box span { display: block; margin-top: 4px; color: #8b98a9; font-size: 11.5px;
+  text-transform: uppercase; letter-spacing: .08em; }
+dl.facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0;
+  font-size: 13.5px; }
+dl.facts dt { color: #8b98a9; }
+dl.facts dd { margin: 0; font-variant-numeric: tabular-nums; word-break: break-all; }
+.modal-note { color: #8b98a9; font-size: 11.5px; margin: 12px 0 0; line-height: 1.5; }
+.modal-note code { color: #aab6c6; }
+.modal-actions { display: flex; gap: 12px; padding: 14px 18px 18px; }
+.btn { flex: 1; border-radius: 10px; border: 1px solid transparent; padding: 12px 16px;
+  font: inherit; font-weight: 650; font-size: 15px; cursor: pointer; transition: filter .15s; }
+.btn:hover:not(:disabled) { filter: brightness(1.12); }
+.btn:disabled { opacity: .55; cursor: progress; }
+.btn.confirm { background: #1f8a4c; color: #fff; border-color: #2ea55c; }
+.btn.cancel { background: #2a1215; color: #ff9a90; border-color: #8b2f2a; }
+.hidden { display: none !important; }
+.toast { position: fixed; right: 18px; bottom: 18px; z-index: 80; max-width: 340px;
+  background: #1c2430; border: 1px solid #3a4658; border-radius: 10px; padding: 10px 14px;
+  font-size: 13px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+.toast.error { border-color: #8b2f2a; color: #ff9a90; }
+</style>
+
+</style>
+</head>
+<body>
+
+<header class="app">
+  <h1>Detectare incidente</h1>
+  <div class="badges">
+    <span class="chip" id="chip-mode">mod: –</span>
+    <span class="chip" id="chip-camera">camera: –</span>
+    <span class="chip" id="chip-server">server: –</span>
+    <span class="chip" id="chip-ws">WebSocket: se conectează…</span>
+    <span class="chip alert hidden" id="chip-queue">0 alerte în așteptare</span>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>Video live</h2>
+    <div class="video-wrap">
+      <img id="live" src="/video" alt="Flux video live">
+      <span class="live-tag">LIVE</span>
+      <div class="video-offline hidden" id="video-offline">Semnal video indisponibil</div>
+    </div>
+    <div class="video-meta">
+      <span id="meta-source">sursă: –</span>
+      <span id="meta-fps">– fps</span>
+      <span id="meta-updated">actualizat: –</span>
+      <span class="err hidden" id="meta-error"></span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Predicție curentă</h2>
+    <div id="scores"><p class="hint">se așteaptă primele scoruri…</p></div>
+    <p class="rules" id="rules">–</p>
+  </section>
+</main>
+
+<div class="modal hidden" id="modal" role="dialog" aria-modal="true"
+     aria-labelledby="modal-title">
+  <div class="modal-card">
+    <header class="modal-head">
+      <h2 id="modal-title">Incident detectat</h2>
+      <span class="inc-label" id="inc-label">–</span>
+      <span class="modal-queue" id="modal-queue"></span>
+    </header>
+    <div class="modal-body">
+      <div>
+        <div class="replay-wrap">
+          <img id="replay" alt="Reluarea ultimelor secunde din incident">
+          <div class="replay-hint" id="replay-hint">se încarcă cadrele…</div>
+        </div>
+        <div class="progress"><div id="replay-progress"></div></div>
+      </div>
+      <div>
+        <div class="snapshot-box">
+          <img id="snapshot" alt="Instantaneu al incidentului">
+          <span>instantaneu (ultimul cadru)</span>
+        </div>
+        <dl class="facts">
+          <dt>Clasă</dt><dd id="fact-label">–</dd>
+          <dt>Scor</dt><dd id="fact-score">–</dd>
+          <dt>Prag</dt><dd id="fact-threshold">–</dd>
+          <dt>Ora</dt><dd id="fact-time">–</dd>
+          <dt>Clip</dt><dd id="fact-clip">–</dd>
+        </dl>
+        <p class="modal-note">Verdictul se scrie în <code>alerts/&lt;id&gt;/meta.json</code>.
+          Media și detecția continuă în fundal; restul alertelor așteaptă în coadă.</p>
+      </div>
+    </div>
+    <footer class="modal-actions">
+      <button class="btn confirm" id="btn-confirm" type="button">Incident confirmat</button>
+      <button class="btn cancel" id="btn-false" type="button">Alarmă falsă</button>
+    </footer>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast" role="status"></div>
+
+
+<script>
+"use strict";
+
+const CLASS_LABELS = { fight: "Bătaie", mosh: "Mosh pit", dance: "Dans", normal: "Normal" };
+const CLASS_COLORS = { fight: "#e5534b", mosh: "#e3b341", dance: "#a371f7", normal: "#3fb950" };
+
+const els = {
+  chipMode: document.getElementById("chip-mode"),
+  chipCamera: document.getElementById("chip-camera"),
+  chipServer: document.getElementById("chip-server"),
+  chipWs: document.getElementById("chip-ws"),
+  chipQueue: document.getElementById("chip-queue"),
+  live: document.getElementById("live"),
+  videoOffline: document.getElementById("video-offline"),
+  metaSource: document.getElementById("meta-source"),
+  metaFps: document.getElementById("meta-fps"),
+  metaUpdated: document.getElementById("meta-updated"),
+  metaError: document.getElementById("meta-error"),
+  scores: document.getElementById("scores"),
+  rules: document.getElementById("rules"),
+  modal: document.getElementById("modal"),
+  modalQueue: document.getElementById("modal-queue"),
+  incLabel: document.getElementById("inc-label"),
+  replay: document.getElementById("replay"),
+  replayHint: document.getElementById("replay-hint"),
+  replayProgress: document.getElementById("replay-progress"),
+  snapshot: document.getElementById("snapshot"),
+  factLabel: document.getElementById("fact-label"),
+  factScore: document.getElementById("fact-score"),
+  factThreshold: document.getElementById("fact-threshold"),
+  factTime: document.getElementById("fact-time"),
+  factClip: document.getElementById("fact-clip"),
+  btnConfirm: document.getElementById("btn-confirm"),
+  btnFalse: document.getElementById("btn-false"),
+  toast: document.getElementById("toast"),
+};
+
+/* configurare primita de la server (o singura sursa de adevar) */
+const cfg = {
+  classes: Object.keys(CLASS_LABELS),
+  thresholds: {},
+  thresholdDefault: 0.5,
+  alertClasses: ["fight", "mosh"],
+  consecutive: 3,
+  cooldown: 20,
+  windowSeconds: 3,
+  mode: "–",
+};
+
+const cards = {};          /* clasa -> referinte la elementele cardului */
+let lastState = null;
+
+/* coada de incidente: serverul le tine pana la verdict, noi le afisam pe rand */
+const queue = [];          /* incidente in asteptare */
+const queuedIds = new Set();
+let current = null;        /* incidentul din modal */
+let playback = null;       /* {id, raf} */
+let verdictBusy = false;
+let toastTimer = null;
+
+/* ------------------------------------------------------------------ badge */
+function setChip(el, text, kind) {
+  el.textContent = text;
+  el.className = "chip" + (kind ? " " + kind : "");
+}
+
+/* --------------------------------------------------------- stare conexiune */
+let ws = null;
+let wsRetry = 1000;
+
+function connectWs() {
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  ws = new WebSocket(proto + "://" + location.host + "/ws");
+  ws.onopen = () => {
+    setChip(els.chipWs, "WebSocket: conectat", "ok");
+    wsRetry = 1000;
+  };
+  ws.onclose = () => {
+    setChip(els.chipWs, "WebSocket: deconectat – reîncerc…", "err");
+    ws = null;
+    setTimeout(connectWs, wsRetry);
+    wsRetry = Math.min(Math.round(wsRetry * 1.6), 8000);
+  };
+  ws.onerror = () => { if (ws) ws.close(); };
+  ws.onmessage = (event) => {
+    let message;
+    try { message = JSON.parse(event.data); } catch (err) { return; }
+    handleMessage(message);
+  };
+}
+
+function handleMessage(message) {
+  switch (message.type) {
+    case "hello":
+      if (message.config) applyConfig(message.config);
+      if (message.state) applyState(message.state);
+      (message.pending || []).forEach(enqueueIncident);
+      break;
+    case "state":
+      applyState(message.state);
+      break;
+    case "alert":
+      enqueueIncident(message.incident);
+      break;
+    case "verdict":
+      if (message.incident) removeFromQueue(message.incident.id);
+      break;
+    default:
+      break;
+  }
+}
+</script>
+
+
+<script>
+"use strict";
+
+/* ------------------------------------------------------------ configurare */
+function applyConfig(config) {
+  if (config.classes && config.classes.length) cfg.classes = config.classes;
+  cfg.thresholds = config.thresholds || {};
+  cfg.thresholdDefault = config.threshold_default ?? 0.5;
+  cfg.alertClasses = config.alert_classes || cfg.alertClasses;
+  cfg.consecutive = config.consecutive ?? cfg.consecutive;
+  cfg.cooldown = config.cooldown ?? cfg.cooldown;
+  cfg.windowSeconds = config.window_seconds ?? cfg.windowSeconds;
+  cfg.mode = config.mode || cfg.mode;
+
+  buildScoreCards();
+  els.rules.textContent =
+    "Alertă după " + cfg.consecutive + " ferestre consecutive peste prag, apoi pauză de " +
+    Math.round(cfg.cooldown) + " s. Clase de alertă: " + cfg.alertClasses.join(", ") + ".";
+  setChip(els.chipMode,
+    "mod: " + (cfg.mode === "mock" ? "mock (fără cluster)" : "live"),
+    cfg.mode === "mock" ? "warn" : "ok");
+  els.metaSource.textContent = "sursă: " + (config.source || "–");
+  els.metaSource.title = config.source || "";
+}
+
+function thresholdOf(cls) {
+  return cfg.thresholds[cls] !== undefined ? Number(cfg.thresholds[cls])
+                                           : Number(cfg.thresholdDefault);
+}
+
+function buildScoreCards() {
+  els.scores.innerHTML = "";
+  Object.keys(cards).forEach((key) => delete cards[key]);
+  for (const cls of cfg.classes) {
+    const thr = thresholdOf(cls);
+    const card = document.createElement("div");
+    card.className = "score";
+    card.innerHTML =
+      '<div class="score-head">' +
+        '<span class="score-name"></span><span class="score-raw"></span>' +
+        '<span class="score-value">–</span>' +
+      '</div>' +
+      '<div class="bar"><div class="bar-fill"></div><div class="bar-thr"></div></div>' +
+      '<div class="score-foot"><span class="score-thr"></span>' +
+        '<span class="score-streak"></span></div>';
+    card.querySelector(".score-name").textContent = CLASS_LABELS[cls] || cls;
+    card.querySelector(".score-raw").textContent = cls;
+    card.querySelector(".score-thr").textContent = "prag " + thr.toFixed(2);
+    const refs = {
+      card: card,
+      fill: card.querySelector(".bar-fill"),
+      marker: card.querySelector(".bar-thr"),
+      value: card.querySelector(".score-value"),
+      streak: card.querySelector(".score-streak"),
+      isAlert: cfg.alertClasses.indexOf(cls) !== -1,
+    };
+    refs.fill.style.background = CLASS_COLORS[cls] || "#4b5d78";
+    refs.marker.style.left = "calc(" + (thr * 100).toFixed(1) + "% - 1px)";
+    cards[cls] = refs;
+    els.scores.appendChild(card);
+  }
+  if (lastState) applyState(lastState);
+}
+
+/* ------------------------------------------------------------------ stare */
+function applyState(state) {
+  if (!state) return;
+  lastState = state;
+  const scores = state.scores || {};
+  const hits = state.hits || {};
+  for (const cls of cfg.classes) {
+    const refs = cards[cls];
+    if (!refs) continue;
+    const score = Number(scores[cls] ?? 0);
+    const thr = thresholdOf(cls);
+    const hot = score > thr;
+    refs.card.classList.toggle("hot", hot);
+    refs.value.textContent = score.toFixed(2);
+    refs.value.style.color = hot ? "#ff9a90" : "";
+    refs.fill.style.width = Math.min(100, Math.max(0, score * 100)).toFixed(1) + "%";
+    refs.fill.style.background = hot ? "#e5534b" : (CLASS_COLORS[cls] || "#4b5d78");
+    if (refs.isAlert) {
+      const n = Number(hits[cls] || 0);
+      refs.streak.textContent = n + "/" + cfg.consecutive + " ferestre";
+      refs.streak.classList.toggle("hot", n > 0);
+    } else {
+      refs.streak.textContent = "";
+    }
+  }
+  applyCamera(state);
+  setChip(els.chipServer, "server: " + serverText(state.server), serverKind(state.server));
+  els.metaFps.textContent = Number(state.fps || 0).toFixed(1) + " fps";
+  let meta = "actualizat: " + (state.updated_at ? timeOf(state.updated_at) : "–");
+  if (state.predictions !== undefined && state.predictions !== null) {
+    meta += " · " + state.predictions + " inferențe";
+  }
+  els.metaUpdated.textContent = meta;
+  if (state.error) {
+    els.metaError.textContent = state.error;
+    els.metaError.classList.remove("hidden");
+  } else {
+    els.metaError.classList.add("hidden");
+  }
+}
+
+function applyCamera(state) {
+  const camera = state.camera || "necunoscut";
+  const labels = {
+    starting: ["camera: pornește…", "warn"],
+    connecting: ["camera: se conectează…", "warn"],
+    connected: ["camera: conectată", "ok"],
+    disconnected: ["camera: deconectată", "err"],
+  };
+  const pair = labels[camera] || ["camera: " + camera, "warn"];
+  setChip(els.chipCamera, pair[0], pair[1]);
+  const offline = camera !== "connected";
+  els.videoOffline.classList.toggle("hidden", !offline);
+  els.live.classList.toggle("dim", offline);
+}
+
+function serverText(server) {
+  const labels = { mock: "mock", connected: "conectat", error: "eroare",
+                   unknown: "necunoscut", starting: "pornește…" };
+  return labels[server] || server || "necunoscut";
+}
+
+function serverKind(server) {
+  if (server === "connected") return "ok";
+  if (server === "error") return "err";
+  return "warn";
+}
+
+function timeOf(epochSeconds) {
+  const date = new Date(epochSeconds * 1000);
+  return date.toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
+</script>
+
+
+<script>
+"use strict";
+
+/* ------------------------------------------------------------------- coada */
+function updateQueueBadge() {
+  const n = queue.length;
+  els.chipQueue.textContent = n + (n === 1 ? " alertă în așteptare" : " alerte în așteptare");
+  els.chipQueue.classList.toggle("hidden", n === 0);
+  els.modalQueue.textContent = n ? "În coadă: " + n : "";
+}
+
+function enqueueIncident(incident) {
+  if (!incident || !incident.id) return;
+  if (queuedIds.has(incident.id) || (current && current.id === incident.id)) return;
+  queuedIds.add(incident.id);
+  queue.push(incident);
+  updateQueueBadge();
+  if (!current) showNextIncident();
+}
+
+function removeFromQueue(incidentId) {
+  queuedIds.delete(incidentId);
+  const index = queue.findIndex((item) => item.id === incidentId);
+  if (index !== -1) queue.splice(index, 1);
+  updateQueueBadge();
+}
+
+function showNextIncident() {
+  if (current) return;
+  if (!queue.length) { hideModal(); return; }
+  current = queue.shift();
+  queuedIds.delete(current.id);
+  openModal(current);
+}
+
+/* ------------------------------------------------------------------- modal */
+function snapshotUrl(id) { return "/api/incidents/" + encodeURIComponent(id) + "/snapshot.jpg"; }
+function frameUrl(id, index) {
+  return "/api/incidents/" + encodeURIComponent(id) + "/frames/" + index + ".jpg";
+}
+
+function formatIncidentTime(incident) {
+  const date = incident.epoch ? new Date(incident.epoch * 1000) : new Date();
+  return date.toLocaleString("ro-RO", { day: "2-digit", month: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
+
+function openModal(incident) {
+  els.modal.classList.remove("hidden");
+  els.incLabel.textContent = CLASS_LABELS[incident.label] || incident.label;
+  els.incLabel.className = "inc-label " + incident.label;
+  els.factLabel.textContent = (CLASS_LABELS[incident.label] || incident.label) +
+    " (" + incident.label + ")";
+  els.factScore.textContent = Number(incident.score || 0).toFixed(2);
+  els.factThreshold.textContent = incident.threshold != null
+    ? Number(incident.threshold).toFixed(2) : "–";
+  els.factTime.textContent = formatIncidentTime(incident);
+  els.factClip.textContent = (incident.frames || 0) + " cadre · " +
+    Number(incident.clip_duration || 0).toFixed(1) + " s";
+  els.snapshot.src = snapshotUrl(incident.id);
+  els.replay.src = snapshotUrl(incident.id);
+  els.replayProgress.style.width = "0%";
+  els.btnConfirm.disabled = false;
+  els.btnFalse.disabled = false;
+  updateQueueBadge();
+  startReplay(incident);
+}
+
+function hideModal() {
+  stopPlayback();
+  current = null;
+  els.modal.classList.add("hidden");
+  els.replay.removeAttribute("src");
+  els.snapshot.removeAttribute("src");
+}
+</script>
+
+
+<script>
+"use strict";
+
+/* ------------------------------------------------------- reluare 3 secunde */
+function loadImage(url) {
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => resolve(null);
+    image.src = url;
+  });
+}
+
+function stopPlayback() {
+  if (playback && playback.raf) cancelAnimationFrame(playback.raf);
+  playback = null;
+}
+
+async function startReplay(incident) {
+  stopPlayback();
+  const token = { id: incident.id, raf: 0 };
+  playback = token;
+  const count = Math.max(0, Number(incident.frames || 0));
+  if (count === 0) {
+    els.replayHint.textContent = "Niciun cadru salvat – vezi instantaneul.";
+    els.replayHint.classList.remove("hidden");
+    return;
+  }
+  els.replayHint.textContent = "se încarcă " + count + " cadre…";
+  els.replayHint.classList.remove("hidden");
+  const urls = [];
+  for (let i = 0; i < count; i++) urls.push(frameUrl(incident.id, i));
+  const loaded = (await Promise.all(urls.map(loadImage))).filter(Boolean);
+  if (playback !== token) return;
+  if (!loaded.length) {
+    els.replayHint.textContent = "Reluarea nu poate fi încărcată – vezi instantaneul.";
+    return;
+  }
+  els.replayHint.classList.add("hidden");
+  const fps = Math.min(20, Math.max(5, Number(incident.fps) || 10));
+  const period = 1000 / fps;
+  const started = performance.now();
+  let lastIndex = -1;
+  const tick = (nowMs) => {
+    if (playback !== token) return;
+    const index = Math.floor((nowMs - started) / period) % loaded.length;
+    if (index !== lastIndex) {
+      els.replay.src = loaded[index].src;
+      els.replayProgress.style.width = ((index + 1) / loaded.length * 100).toFixed(1) + "%";
+      lastIndex = index;
+    }
+    token.raf = requestAnimationFrame(tick);
+  };
+  token.raf = requestAnimationFrame(tick);
+}
+</script>
+
+
+<script>
+"use strict";
+
+/* ----------------------------------------------------------------- verdict */
+async function submitVerdict(verdict) {
+  if (!current || verdictBusy) return;
+  const incident = current;
+  verdictBusy = true;
+  els.btnConfirm.disabled = true;
+  els.btnFalse.disabled = true;
+  try {
+    const response = await fetch(
+      "/api/incidents/" + encodeURIComponent(incident.id) + "/verdict",
+      { method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ verdict: verdict }) });
+    if (!response.ok) {
+      let detail = await response.text();
+      try { detail = JSON.parse(detail).detail || detail; } catch (err) { /* text simplu */ }
+      throw new Error(detail || ("HTTP " + response.status));
+    }
+    const meta = await response.json();
+    showToast(verdict === "confirmed"
+      ? "Incident confirmat și salvat: " + meta.id
+      : "Marcat ca alarmă falsă: " + meta.id, false);
+    removeFromQueue(incident.id);
+    hideModal();
+    showNextIncident();
+  } catch (err) {
+    showToast("Eroare la salvarea verdictului: " + err.message, true);
+    els.btnConfirm.disabled = false;
+    els.btnFalse.disabled = false;
+  } finally {
+    verdictBusy = false;
+  }
+}
+
+function showToast(text, isError) {
+  els.toast.textContent = text;
+  els.toast.className = "toast" + (isError ? " error" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { els.toast.className = "toast hidden"; }, 5000);
+}
+
+/* ------------------------------------------------------------------ pornire */
+els.btnConfirm.addEventListener("click", () => submitVerdict("confirmed"));
+els.btnFalse.addEventListener("click", () => submitVerdict("false_alarm"));
+els.live.addEventListener("error", () => {
+  els.videoOffline.textContent = "Fluxul video nu răspunde – se reîncearcă…";
+  els.videoOffline.classList.remove("hidden");
+});
+els.live.addEventListener("load", () => {
+  els.videoOffline.textContent = "Semnal video indisponibil";
+});
+connectWs();
+</script>
+</body>
+</html>
+

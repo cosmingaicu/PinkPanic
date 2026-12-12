@@ -7,6 +7,9 @@ namespace RaveAvatar
     public enum GlassesType { None, Round, Square, Visor, Shades }
     public enum FacialHair { None, Stubble, Mustache, Goatee, Beard }
     public enum Headwear { None, Cap, Beanie, BucketHat, Bandana }
+    public enum OutfitStyle { Hoodie, Leather, Armor, Techwear, Raver }
+    public enum Expression { Smile, Cool, Serious }
+    public enum EyeShape { Friendly, Sharp, Calm }
 
     /// <summary>
     /// Datele avatarului simplu (tip Bitmoji). Asta e TOT ce trebuie să știe aplicația
@@ -36,6 +39,12 @@ namespace RaveAvatar
         public bool earrings = false;
         [Tooltip("Culoarea șepcii / căciulii / bandanei. Cu alpha 0 = culoarea hainelor.")]
         public Color accessoryColor = new Color(0f, 0f, 0f, 0f);
+        [Header("Look de joc")]
+        public OutfitStyle outfitStyle = OutfitStyle.Hoodie;
+        public Expression expression = Expression.Smile;
+        public EyeShape eyeShape = EyeShape.Friendly;
+        public bool lashes = false;
+        public bool blush = true;
 
         public Color ResolvedAccessory => accessoryColor.a > 0.01f ? accessoryColor : hoodieColor;
         public bool HatCoversHair => headwear == Headwear.Cap || headwear == Headwear.Beanie || headwear == Headwear.BucketHat;

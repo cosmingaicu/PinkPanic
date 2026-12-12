@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My project</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--rave-bg, #0e0917); }
+    #unity-canvas { width: 100%; height: 100%; display: block; background: var(--rave-bg, #0e0917); outline: none; }
+    #rave-loading { position: fixed; left: 50%; bottom: 12%; transform: translateX(-50%); width: 40%; max-width: 280px;
+                    height: 3px; background: rgba(255,255,255,.12); border-radius: 2px; overflow: hidden; }
+    #rave-loading > div { height: 100%; width: 0; background: linear-gradient(90deg, #ff2d95, #b04cff); transition: width .2s; }
+    #rave-tap { position: fixed; inset: auto 0 6% 0; margin: auto; width: max-content; padding: 12px 20px; border-radius: 999px;
+                border: 1px solid rgba(255,255,255,.25); background: rgba(10,6,20,.7); color: #fff; font: 600 15px system-ui, sans-serif;
+                cursor: pointer; display: none; backdrop-filter: blur(6px); }
+  </style>
+</head>
+<body>
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+  <div id="rave-loading"><div></div></div>
+  <button id="rave-tap" type="button">🎧 Atinge ca robotul să asculte muzica</button>
+  <script>
+    // ---------------------------------------------------------------- parametri din URL
+    //   ?bg=%23140c22   culoarea fundalului (ca în aplicație)
+    //   &mic=1          arată butonul de microfon dacă e nevoie (implicit 1)
+    //   &style=neon     neon (implicit), hologram sau marble
+    //   &interval=10    secunde per persoană în coadă
+    var params = new URLSearchParams(location.search);
+    var bg = params.get("bg") || "#0e0917";
+    document.documentElement.style.setProperty("--rave-bg", bg);
+
+    // ---------------------------------------------------------------- API-ul paginii (window.RaveAvatar)
+    var unity = null, pending = [], micRunning = false;
+    function send(method, arg) {
+      if (unity) unity.SendMessage("RaveAvatarBridge", method, arg == null ? "" : String(arg));
+      else pending.push([method, arg]);
+    }
+    function asJson(a) { return typeof a === "string" ? a : JSON.stringify(a); }
+    window.RaveAvatar = {
+      showAvatar: function (avatar) { send("ShowAvatar", asJson(avatar)); },     // apare acum + intră în coadă
+      enqueue: function (avatar) { send("Enqueue", asJson(avatar)); },           // la coadă
+      enqueueMany: function (list) { send("EnqueueMany", asJson(list)); },
+      // imaginea avatarului (PNG) trimisă separat: attachImage("id", "data:image/png;base64,...") sau attachImage({id, image})
+      attachImage: function (a, b) { send("AttachImage", JSON.stringify(typeof a === "object" ? a : { id: a, image: b })); },
+      next: function () { send("NextAvatar"); },
+      clearQueue: function () { send("ClearQueue"); },
+      setQueueInterval: function (sec) { send("SetQueueInterval", sec); },
+      setQueueEnabled: function (on) { send("SetQueueEnabled", on ? "1" : "0"); },
+      setBackground: function (hex) { document.documentElement.style.setProperty("--rave-bg", hex); send("SetBackground", hex); },
+      setSkinStyle: function (s) { send("SetSkinStyle", s); },                   // "neon" | "hologram" | "marble"
+      startMic: function () { send("StartMicrophone"); },
+      stopMic: function () { send("StopMicrophone"); },
+      setAudioMode: function (m) { send("SetAudioMode", m); },                   // "mic" | "demo" | "manual"
+      setBpm: function (b) { send("SetBpm", b); },
+      reach: function (bars) { send("ReachToAudience", bars || 2); },
+      drop: function () { send("ForceDrop"); },
+      setHud: function (on) { send("SetHudVisible", on ? "1" : "0"); }
+    };
+
+    // ---------------------------------------------------------------- comenzi de la aplicația-părinte (iframe)
+    // parent: iframe.contentWindow.postMessage({ target: "raveavatar", cmd: "showAvatar", data: {...} }, "*")
+    window.addEventListener("message", function (e) {
+      var m = e.data;
+      if (!m || m.target !== "raveavatar" || typeof window.RaveAvatar[m.cmd] !== "function") return;
+      if (m.cmd === "startMic") { var M = window.__raveMic; if (M && M.ctx && M.ctx.state === "suspended") M.ctx.resume(); }
+      window.RaveAvatar[m.cmd](m.data);
+    });
+
+    // ---------------------------------------------------------------- microfon: browserul cere un gest al utilizatorului
+    var tapBtn = document.getElementById("rave-tap");
+    function audioCtxSuspended() { var M = window.__raveMic; return M && M.ctx && M.ctx.state === "suspended"; }
+    function tapToStart() {
+      var M = window.__raveMic;
+      if (M && M.ctx && M.ctx.state === "suspended") M.ctx.resume();
+      if (!micRunning) window.RaveAvatar.startMic();
+    }
+    tapBtn.addEventListener("click", function () { tapToStart(); tapBtn.style.display = "none"; });
+    document.getElementById("unity-canvas").addEventListener("pointerdown", function () { if (audioCtxSuspended()) window.__raveMic.ctx.resume(); });
+    window.addEventListener("raveavatar:mic", function (e) { micRunning = !!(e.detail && e.detail.running); if (micRunning) tapBtn.style.display = "none"; });
+    window.addEventListener("raveavatar:needsMicrophone", function () { if (params.get("mic") !== "0") tapBtn.style.display = "block"; });
+    setInterval(function () { if (micRunning && audioCtxSuspended()) tapBtn.style.display = "block"; }, 1500);
+
+    // ---------------------------------------------------------------- încărcarea build-ului Unity
+    var buildUrl = "Build";
+    var loaderUrl = buildUrl + "/raveavatar.loader.js";
+    var config = {
+      arguments: [],
+      dataUrl: buildUrl + "/raveavatar.data.unityweb",
+      frameworkUrl: buildUrl + "/raveavatar.framework.js.unityweb",
+      codeUrl: buildUrl + "/raveavatar.wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "DefaultCompany",
+      productName: "My project",
+      productVersion: "0.1.0",
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 1.25 : 2)
+    };
+    var bar = document.querySelector("#rave-loading > div");
+    var script = document.createElement("script");
+    script.src = loaderUrl;
+    script.onerror = function () {
+      var error = "Nu s-a putut încărca loader-ul Unity: " + loaderUrl;
+      console.error(error);
+      window.parent.postMessage({ source: "raveavatar", type: "loadError", message: error }, "*");
+    };
+    script.onload = function () {
+      createUnityInstance(document.getElementById("unity-canvas"), config, function (p) { bar.style.width = (p * 100) + "%"; })
+        .then(function (instance) {
+          unity = instance;
+          document.getElementById("rave-loading").style.display = "none";
+          send("SetBackground", bg);
+          if (params.get("style")) send("SetSkinStyle", params.get("style"));
+          if (params.get("interval")) send("SetQueueInterval", params.get("interval"));
+          pending.forEach(function (c) { send(c[0], c[1]); });
+          pending = [];
+        })
+        .catch(function (err) {
+          console.error(err);
+          window.parent.postMessage({ source: "raveavatar", type: "loadError", message: String(err && err.message || err || "Eroare necunoscută la pornirea Unity.") }, "*");
+        });
+    };
+    document.body.appendChild(script);
+  </script>
+</body>
+</html>
