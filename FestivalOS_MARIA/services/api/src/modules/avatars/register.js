@@ -21,6 +21,7 @@ export function createSharedRepository(db){
 
 export function registerModule({router,db,eventBus}){
  const repository=createSharedRepository(db);
+ const accounts=db.collection('accounts');
  const service=createAvatarService({repository,publishEvent:event=>eventBus.publish({
   type:event.type,payload:event.payload,simulated:false
  })});
@@ -35,6 +36,13 @@ export function registerModule({router,db,eventBus}){
   };
   try{
    const handled=await handleAvatarRoutes(input,res,{service,auth:async()=>{
+    // FestivalOS mobile accounts authenticate with x-account-token.
+    const token=String(req.headers['x-account-token']||'');
+    if(token){
+     const account=accounts.list().find(item=>item?.tokens?.includes(token));
+     if(!account)return null;
+     return {userId:account.crewId,role:'participant'};
+    }
     if(!req.user)return null;
     return {userId:req.user.id,role:['operator','show-director'].includes(req.user.role)?'moderator':'participant'};
    }});

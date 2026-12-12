@@ -615,6 +615,12 @@ body.card-open .gps-chip:not(.cal) { display: none; }
 .pf-avatar { display: block; text-align: center; margin: 12px 0 6px; padding: 12px; border-radius: 14px; text-decoration: none; }
 .pf-hint { display: block; opacity: .7; font-size: 12px; margin: 0 0 10px; }
 .pf-hint.hidden, #pf-emoji-box.hidden, .pf-avatar.hidden { display: none; }
+.avatar-studio-dialog { width: min(1100px, 96vw); height: min(900px, 94dvh); max-width: none; max-height: none; padding: 0; overflow: hidden; color: #fff; background: #100a1b; border: 1px solid #ffffff30; border-radius: 20px; box-shadow: 0 24px 80px #000b; }
+.avatar-studio-dialog::backdrop { background: #05020bd9; backdrop-filter: blur(8px); }
+.avatar-studio-frame-head { height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; background: #1b1028; }
+.avatar-studio-frame-head button { border: 0; border-radius: 50%; width: 34px; height: 34px; color: #fff; background: #ffffff20; font-size: 18px; }
+.avatar-studio-dialog iframe { display: block; width: 100%; height: calc(100% - 48px); border: 0; background: #100a1b; }
+@media (max-width: 600px) { .avatar-studio-dialog { width: 100vw; height: 100dvh; border: 0; border-radius: 0; } }
 /* 😇 cont marcat de organizatori ca înger (echipaj SOS) */
 .angel-chip { position: fixed; top: calc(118px + env(safe-area-inset-top)); right: 76px; z-index: 14; background: #fff; color: #15112a; font-weight: 800; font-size: 13px; text-decoration: none; padding: 8px 12px; border-radius: 999px; box-shadow: 0 4px 14px #0008; border: 2px solid #ffd166; }
 .angel-chip.hidden, #acct-angel.hidden { display: none; }

@@ -22,6 +22,7 @@ import { registerSosModule } from '../sos/index';
 import { defaultStore } from './store';
 import { reportMailStatus } from '../crew/mailer';
 import { onlineAngels } from '../crew/angels';
+import { registerModule as registerMariaAvatars } from '../../../../../FestivalOS_MARIA/services/api/src/modules/avatars/register.js';
 
 // /api/sos (Ana) -> motorul de echipaje (Eve): același efect ca POST /api/responders/dispatch și /finish
 const sosCrew = (bus: { publish(evt: never): unknown }): CrewEngine => {
@@ -44,7 +45,7 @@ const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 // baza de date SQLite stă în services/api/data/ (ignorată de git), oricare ar fi folderul de pornire
 const dbPath = process.env.DB_PATH ?? here('../../../data/festival.db');
 const { app, server, wss, db, eventBus } = createApp(
-  [(ctx) => registerRouting(ctx as never, defaultStore), (ctx) => registerCrew(ctx as never, defaultStore), (ctx) => registerSosModule(ctx, sosCrew(ctx.eventBus))],
+  [(ctx) => registerRouting(ctx as never, defaultStore), (ctx) => registerCrew(ctx as never, defaultStore), (ctx) => registerSosModule(ctx, sosCrew(ctx.eventBus)), (ctx) => registerMariaAvatars(ctx as never)],
   { dbPath },
 );
 

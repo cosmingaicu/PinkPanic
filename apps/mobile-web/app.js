@@ -1348,7 +1348,7 @@ async function applyAccount(a) {
   if (a.profile?.emoji) m.avatar.emoji = a.profile.emoji;
   if (a.profile?.color) m.avatar.accentColor = a.profile.color;
   // avatarul din Avatar Mode vine și el din cont (telefon nou / incognito)
-  if (a.profile?.avatarSpec && !mySpec()) { try { localStorage.setItem('pinkpanic.saved', JSON.stringify(a.profile.avatarSpec)); } catch { /* */ } loadMyAvatar(); }
+  if (a.profile?.avatarSpec) { try { localStorage.setItem('pinkpanic.saved', JSON.stringify(a.profile.avatarSpec)); localStorage.setItem('pinkpanic.draft', JSON.stringify(a.profile.avatarSpec)); } catch { /* */ } loadMyAvatar(); }
   saveAvatars(demoCrew);
   $('acct-pin').value = '';
   // 📌 locurile mele: ce e în cont câștigă; dacă contul nu are încă, urcăm ce e pe telefon
@@ -2012,6 +2012,19 @@ function openProfile(memberId) {
   render();
   dlg.showModal();
 }
+
+const avatarStudioDialog = $('avatar-studio-dialog');
+$('pf-avatar').addEventListener('click', (event) => {
+  event.preventDefault();
+  $('profile').close();
+  avatarStudioDialog.showModal();
+});
+$('avatar-studio-close').addEventListener('click', () => avatarStudioDialog.close());
+window.addEventListener('message', (event) => {
+  if (event.origin !== location.origin || event.data?.type !== 'pinkpanic-avatar-saved') return;
+  loadMyAvatar();
+  refresh();
+});
 
 function fillDestinations() {
   const sel = $('dest');
