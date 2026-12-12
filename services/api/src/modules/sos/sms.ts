@@ -1,4 +1,4 @@
-import { SosAlertConfig } from "./config";
+import { SosConfig } from "./config";
 import { FetchFn, LatLng } from "./geo";
 
 export type SmsStatus = "pending" | "sent" | "console" | "failed" | "limited";
@@ -45,7 +45,7 @@ export function buildSmsText(input: {
 /** Trimite prin aplicația Android „SMS Gateway” (POST /message). */
 export async function sendSms(
   text: string,
-  { phone, gateway }: Pick<SosAlertConfig, "phone" | "gateway">,
+  { phone, gateway }: Pick<SosConfig, "phone" | "gateway">,
   fetchFn: FetchFn = fetch
 ): Promise<SmsStatus> {
   if (!phone || !gateway) {

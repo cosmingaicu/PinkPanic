@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="theme-color" content="#0f0b1a" />
+  <title>FestivalOS · Echipaj SOS</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./sos.css" />
+  <link rel="stylesheet" href="./echipaj.css" />
+</head>
+<body class="sos-page">
+  <header class="top">
+    <div class="brand">FestivalOS <span>ECHIPAJ</span></div>
+    <button class="version hidden" id="logout" type="button">Ieși din tură</button>
+  </header>
+  <main>
+    <p class="sos-112">Prototip de test. Pentru o urgență reală, sună la 112.</p>
+
+    <form id="login">
+      <h1 class="sos-h1">Intră în tură</h1>
+      <label class="sos-lbl" for="code">Codul de echipaj</label>
+      <input class="select crew-field" id="code" type="password" autocomplete="off" required />
+      <label class="sos-lbl" for="team">Echipajul tău</label>
+      <select class="select crew-field" id="team" required></select>
+      <button class="btn primary crew-btn" id="login-go">Sunt disponibil</button>
+      <p class="sos-err big" id="login-error" role="alert"></p>
+    </form>
+
+    <section id="duty" class="hidden">
+      <p class="live-note" id="state" role="status"></p>
+      <div id="card" class="hidden">
+        <div id="alert-box">
+          <h1 class="sos-h1" id="title" aria-live="assertive"></h1>
+          <p class="live-note" id="details"></p>
+        </div>
+        <div class="sos-eta" id="eta">
+          <div><b id="eta-title"></b><small id="eta-meta"></small></div>
+          <span class="sos-eta-time" id="eta-time"></span>
+        </div>
+        <div class="crew-tabs" id="tabs">
+          <button class="btn" type="button" id="tab-real" aria-pressed="true">Străzi (GPS)</button>
+          <button class="btn" type="button" id="tab-festival" aria-pressed="false">Harta festivalului</button>
+        </div>
+        <div id="real-map" class="live-map" aria-label="Ruta pe străzi până la persoană"></div>
+        <svg id="festival-map" class="sos-map hidden" viewBox="-4 -4 108 108" aria-label="Harta festivalului cu echipajul"></svg>
+        <button class="btn primary crew-btn" type="button" id="action"></button>
+        <a class="btn crew-btn hidden" id="maps-link" target="_blank" rel="noopener">Deschide în Google Maps</a>
+      </div>
+      <p class="sos-err big" id="error" role="alert"></p>
+    </section>
+  </main>
+  <script type="module" src="./echipaj.js"></script>
+</body>
+</html>

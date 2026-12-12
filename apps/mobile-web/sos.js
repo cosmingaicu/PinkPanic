@@ -11,7 +11,6 @@ const $ = (id) => document.getElementById(id);
 const BASE = window.FESTIVAL_API ?? '';
 const KEY = 'festivalos.sos.active';
 const HIST = 'festivalos.sos.history';
-const ALERT = 'festivalos.sos.alert'; // alertă reală (SMS + GPS) în desfășurare
 const SVG = 'http://www.w3.org/2000/svg';
 const client = createSosClient({ base: BASE, forceMock: window.FESTIVAL_SOS_MOCK === true });
 
@@ -147,7 +146,6 @@ function setupSlide() {
 // numărătoare 5 s cu Anulează
 let cdTimer = null;
 function startCountdown() {
-  gps = locate(); // cât timp numărăm, telefonul caută locația
   const box = $('countdown');
   const arc = $('cd-arc');
   const total = SOS_LIMITS.countdownSec;
@@ -174,44 +172,6 @@ function stopCountdown() {
   $('countdown').classList.add('hidden');
 }
 
-// ---------- alerta reală: SMS către salvator + GPS (modulul sos-alert) ----------
-let gps = Promise.resolve(null);
-function locate() {
-  if (!window.isSecureContext || !navigator.geolocation) return Promise.resolve(null);
-  return new Promise((resolve) => {
-    setTimeout(() => resolve(null), 12000); // fără GPS trimitem oricum alerta
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => resolve({ lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy }),
-      () => resolve(null),
-      { enableHighAccuracy: true, maximumAge: 5000, timeout: 11000 },
-    );
-  });
-}
-
-/** @returns true dacă alerta a fost creată și trecem pe pagina live */
-async function sendRealAlert(request) {
-  if (window.FESTIVAL_SOS_MOCK === true) return false;
-  const position = await gps;
-  let out;
-  try {
-    out = await api('POST', '/api/sos-alerts', {
-      clientRequestId: request.clientRequestId,
-      category: request.category,
-      ...(request.message ? { message: request.message } : {}),
-      ...(request.location.label ? { placeLabel: request.location.label } : {}),
-      ...(position ? { position } : {}),
-    });
-  } catch (err) {
-    if ([404, 405, 501].includes(err.status)) return false; // server fără modulul de alertă
-    throw new SosError(err.message, err.status ? 'server' : 'network', err);
-  }
-  saveHistory([...history(), { at: Date.now(), id: out.id }]);
-  localStorage.setItem(ALERT, JSON.stringify(out));
-  openLive(out);
-  return true;
-}
-const openLive = ({ id, key }) => location.replace(`./sos-live.html#id=${id}&k=${key}`);
-
 async function submit() {
   $('slide').classList.add('disabled');
   $('slide-text').textContent = SOS_STATUS_LABEL.sending;
@@ -219,7 +179,6 @@ async function submit() {
   try {
     form.clientRequestId ??= `sos-${safeUuid()}`;
     request = buildSosRequest(form);
-    if (await sendRealAlert(request)) return;
     const out = await client.send(request);
     navigator.vibrate?.([60, 40, 60]);
     saveHistory([...history(), { at: Date.now(), id: out.record.id }]);
@@ -460,10 +419,6 @@ function resetForm() {
 }
 
 async function main() {
-  const live = localStorage.getItem(ALERT);
-  if (live) {
-    try { openLive(JSON.parse(live)); return; } catch { localStorage.removeItem(ALERT); }
-  }
   renderCats();
   setupSlide();
   $('message').addEventListener('input', () => { $('count').textContent = String($('message').value.length); });

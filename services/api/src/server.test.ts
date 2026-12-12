@@ -170,6 +170,7 @@ test("production config requires own tokens and ignores the x-role flag", () => 
       DEMO_TOKEN_PARTICIPANT: "a",
       DEMO_TOKEN_OPERATOR: "dev-operator-token",
       DEMO_TOKEN_DIRECTOR: "c",
+      DEMO_TOKEN_CREW: "d",
     })
   );
   const prod = loadConfig({
@@ -178,6 +179,7 @@ test("production config requires own tokens and ignores the x-role flag", () => 
     DEMO_TOKEN_PARTICIPANT: "a",
     DEMO_TOKEN_OPERATOR: "b",
     DEMO_TOKEN_DIRECTOR: "c",
+    DEMO_TOKEN_CREW: "d",
   });
   assert.equal(prod.allowDevRoleHeader, false);
 });

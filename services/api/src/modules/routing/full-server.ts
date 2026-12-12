@@ -15,17 +15,34 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { createApp } from '../../server';
-import { registerModule as registerRouting } from './index';
+import { nearestNode, registerModule as registerRouting, respondersFor } from './index';
 import { registerModule as registerCrew } from '../crew/index';
-import { registerSosAlertModule } from '../sos-alert/index';
+import type { CrewEngine } from '../sos/index';
+import { registerSosModule } from '../sos/index';
 import { defaultStore } from './store';
+
+// /api/sos (Ana) -> motorul de echipaje (Eve): același efect ca POST /api/responders/dispatch și /finish
+const sosCrew = (bus: { publish(evt: never): unknown }): CrewEngine => {
+  const responders = respondersFor(defaultStore);
+  return {
+    teams: () => responders.teams,
+    nearestNode: (x, y) => nearestNode(defaultStore.graph, x, y).id,
+    dispatch: (input) => {
+      const out = responders.dispatch(input);
+      if (out.created) bus.publish(responders.event('responder.dispatched', out.mission) as never);
+      return out.mission;
+    },
+    finish: (sosId) => responders.finish(sosId),
+    reset: () => responders.reset(),
+  };
+};
 
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 // baza de date SQLite stă în services/api/data/ (ignorată de git), oricare ar fi folderul de pornire
 const dbPath = process.env.DB_PATH ?? here('../../../data/festival.db');
 const { app, server, wss, db, eventBus } = createApp(
-  [(ctx) => registerRouting(ctx as never, defaultStore), (ctx) => registerCrew(ctx as never, defaultStore), registerSosAlertModule],
+  [(ctx) => registerRouting(ctx as never, defaultStore), (ctx) => registerCrew(ctx as never, defaultStore), (ctx) => registerSosModule(ctx, sosCrew(ctx.eventBus))],
   { dbPath },
 );
 

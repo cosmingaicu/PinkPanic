@@ -19,6 +19,7 @@ function resolveRoleFromHeader(req: Request): Role | null {
   if (token === config.tokens.operator) return "operator";
   if (token === config.tokens["show-director"]) return "show-director";
   if (token === config.tokens.participant) return "participant";
+  if (token === config.tokens.crew) return "crew";
 
   if (!config.allowDevRoleHeader) return null;
 
@@ -26,7 +27,8 @@ function resolveRoleFromHeader(req: Request): Role | null {
   if (
     devRole === "participant" ||
     devRole === "operator" ||
-    devRole === "show-director"
+    devRole === "show-director" ||
+    devRole === "crew"
   ) {
     return devRole;
   }

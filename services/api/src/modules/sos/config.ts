@@ -1,16 +1,13 @@
-import { randomBytes } from "node:crypto";
-
-export interface SosAlertConfig {
+export interface SosConfig {
   /** Numărul salvatorului, format internațional. null = SMS-ul apare doar în consolă. */
   phone: string | null;
   gateway: { url: string; user: string; password: string } | null;
   /** Adresa https publică (tunel), fără "/" la final. */
   publicUrl: string | null;
-  responderCode: string;
   routingUrl: string | null;
 }
 
-export function loadSosAlertConfig(env: NodeJS.ProcessEnv): SosAlertConfig {
+export function loadSosConfig(env: NodeJS.ProcessEnv): SosConfig {
   const read = (name: string) => env[name]?.trim() || null;
 
   const phone = read("SOS_ALERT_PHONE")?.replace(/[\s.-]/g, "") ?? null;
@@ -35,7 +32,6 @@ export function loadSosAlertConfig(env: NodeJS.ProcessEnv): SosAlertConfig {
     phone,
     gateway: url && user && password ? { url, user, password } : null,
     publicUrl: read("PUBLIC_URL")?.replace(/\/+$/, "") ?? null,
-    responderCode: read("RESPONDER_CODE") ?? randomBytes(4).toString("hex"),
     routingUrl:
       routing === "off"
         ? null

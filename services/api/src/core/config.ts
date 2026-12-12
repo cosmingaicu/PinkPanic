@@ -39,6 +39,7 @@ export function loadConfig(env: NodeJS.ProcessEnv) {
       participant: readToken("DEMO_TOKEN_PARTICIPANT", "dev-participant-token"),
       operator: readToken("DEMO_TOKEN_OPERATOR", "dev-operator-token"),
       "show-director": readToken("DEMO_TOKEN_DIRECTOR", "dev-director-token"),
+      crew: readToken("DEMO_TOKEN_CREW", "dev-crew-token"),
     },
   };
 }

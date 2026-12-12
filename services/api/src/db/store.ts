@@ -3,7 +3,7 @@ import path from "path";
 import { DatabaseSync } from "node:sqlite";
 import { runMigrations } from "./migrations";
 
-export type Role = "participant" | "operator" | "show-director";
+export type Role = "participant" | "operator" | "show-director" | "crew";
 
 export interface FestivalEvent<TPayload = Record<string, unknown>> {
   eventId: string;
