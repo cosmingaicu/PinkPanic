@@ -103,7 +103,7 @@ function panel(){
  for(const b of nav.children)b.setAttribute('aria-pressed',b.textContent===tab);
  const root=$('panel');root.replaceChildren();
  if(tab==='Coafuri')block(root,'p','Coafuri feminine · scurte și lungi');
- 
+
  if(tab==='Looks')return showLooks(root);
  if(tab==='AI Stylist')return stylist(root);
  if(tab==='Styles'){
@@ -210,10 +210,10 @@ async function save(){
   const session=JSON.parse(localStorage.getItem('festivalos.account.v1')||'null');
   const response=await fetch('/api/crew/account',{method:'PUT',headers:{'Content-Type':'application/json','X-Account-Token':session.token},body:JSON.stringify({profile:{name:data.nickname,avatarSpec:result}})});
   if(!response.ok)throw Error('Avatarul a fost salvat, dar profilul nu s-a putut sincroniza. Reîncearcă salvarea.');
-  parent.postMessage({type:'pinkpanic-avatar-saved'},location.origin);
+  parent.postMessage({type:'pinkpanic-avatar-saved',avatar:result},location.origin);
  }
  if(spec!==before)throw Error('Earlier version saved. Save your latest changes again.');
- 
+
  spec=result;refresh();tell('Avatar saved');return result;
 }
 action($('save'),save);
