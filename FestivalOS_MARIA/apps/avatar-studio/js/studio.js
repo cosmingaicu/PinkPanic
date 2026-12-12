@@ -1,9 +1,19 @@
-import {OPTIONS,DEFAULT_SPEC} from '../../../packages/contracts/avatar-options.js';
-import {portable,choices,colors,AVATAR_FIELD_CATEGORIES as fields,stylistPatch} from '../../../packages/contracts/avatar-spec.js';
-import {portrait} from './portrait-v4.js';
-import {svgToPng} from './avatar-svg.js';
+import {OPTIONS,DEFAULT_SPEC} from '../packages/contracts/avatar-options.js';
+import {portable,choices,colors,AVATAR_FIELD_CATEGORIES as fields,stylistPatch} from '../packages/contracts/avatar-spec.js';
+import {portrait} from '../apps/avatar-studio/js/portrait-v4.js';
+import {svgToPng} from '../apps/avatar-studio/js/studio/png.js';
+import {tabs,title,palette} from '../apps/avatar-studio/js/studio/catalog.js';
 
 const $=id=>document.getElementById(id), output=document.querySelector('output'), dialog=document.querySelector('dialog');
+const localPage=location.pathname.startsWith('/avatar-mode/');
+const hostedAvatar=/\/avatar-mode\/apps\/avatar-studio\//.test(location.pathname);
+const assetRoot=hostedAvatar?'../../../../':location.pathname.startsWith('/maria/')?'/maria/':'';
+$('backToFestival').hidden=!(localPage||location.pathname.startsWith('/maria/'));
+if(hostedAvatar)$('backToFestival').href='../../';
+if(localPage){
+ $('moderator').hidden=true;$('submit').hidden=true;$('consent').closest('label').hidden=true;
+ document.querySelector('.intro p').textContent='Personalizează avatarul și salvează look-uri pe acest dispozitiv. Exportă imaginea sau configurația.';
+}
 const draft='pinkpanic.draft', library='pinkpanic.looks', saved='pinkpanic.saved';
 let timeout;
 function tell(message){
@@ -40,6 +50,10 @@ function read(key,fallback){
 function write(key,value){localStorage.setItem(key,JSON.stringify(value))}
 const fresh=()=>portable(DEFAULT_SPEC);
 let spec=fresh(),tab='Styles',past=[],future=[],looks=read(library,[]);
+if(!Array.isArray(looks))looks=[];
+looks=looks.filter(look=>{
+ try{return typeof look.name==='string'&&!!portable(look.data)}catch{return false}
+});
 try{const raw=read(draft,read('festivalos-maria-avatar-v1',spec));
  spec=portable({...raw,nickname:'NOVA'});
  if(typeof raw.nickname==='string')spec.nickname=raw.nickname.slice(0,14)}catch{tell('Invalid draft. Using defaults.')}
@@ -71,7 +85,7 @@ $('nickname').oninput=e=>{
 $('nickname').onblur=()=>typing=false;
 action($('reset'),()=>{if(confirm('Start a new avatar?'))change(fresh(),true)});
 const pick=list=>list[Math.floor(Math.random()*list.length)];
-const palette=['#211824','#66382e','#ecb676','#f4e3df','#ff319f','#a04dff','#32f313','#57dff7'];
+
 action($('random'),()=>change(Object.fromEntries(['hairId','faceShapeId','outfitId','expressionId','eyeColorId','eyebrowId','skinToneId'].map(k=>[k,pick(OPTIONS[fields[k]]).id]).concat([['hairColor',pick(palette)],['accentColor',pick(palette)]]))));
 function preset(p,i){
  const {hairId,outfitId,accessoryIds}=p;
@@ -81,16 +95,8 @@ function preset(p,i){
   details:{...spec.details,background:['dusk','midnight','candy','lagoon'][i%4],outfitColor:palette[(i+2)%8],
    liner:[2,4,5].includes(i)?'on':'off',blush:i===4?'on':'off',aura:i>4?'on':'off'}};
 }
-const tabs={Identitate:'gender',Coafuri:'hairId hairColor lights',Styles:'background',Face:'faceShapeId width jawShapeId chin cheeks skinToneId freckles mark',
- Eyes:'eyeShapeId eyeSize spacing eyeColorId lashes gaze',Brows:'eyebrowId thickness browColor position',
- Nose:'nose noseWidth noseSize',Mouth:'mouth lips lipColor expressionId',Hair:'hairId hairColor lights',
- 'Facial hair':'beard mustache stubble facialColor',Makeup:'shadow liner blush tint makeupColor intensity',
- Body:'bodyPresetId shoulders neck',Outfit:'outfitId outfitColor secondaryColor',Accessories:'accessoryIds',
- Effects:'accentColor background aura stickers frame',Looks:'','AI Stylist':''};
-const title=k=>({lights:'Highlights',mark:'Beauty mark',width:'Face width',gaze:'Gaze',accentColor:'Neon accent',accessoryIds:'Accessories · up to 3'}[k]||
- k.replace(/Id$/,'').replace(/[A-Z]/g,l=>' '+l.toLowerCase()).replace(/^./,l=>l.toUpperCase()));
 const nav=document.querySelector('nav');
-for(const t of Object.keys(tabs))add(nav,t,()=>{tab=t;panel()});
+for(const t of Object.keys(tabs).filter(t=>!localPage||t!=='AI Stylist'))add(nav,t,()=>{tab=t;panel()});
 function panel(){
  for(const b of nav.children)b.setAttribute('aria-pressed',b.textContent===tab);
  const root=$('panel');root.replaceChildren();
@@ -176,10 +182,11 @@ function showLooks(root){
  search.oninput();
 }
 async function api(url,method='GET',body,mod=false){
+if(hostedAvatar)throw new TypeError('Avatar Mode salvează local pe acest dispozitiv.');
  const shared=location.pathname.startsWith('/maria/');
  const auth=shared?await globalThis.PINKPANIC_AUTH?.():null;
  if(shared&&!auth?.token)throw new TypeError('Conectarea la cont este necesară pentru salvarea pe server.');
- const r=await fetch('/api/'+url,{method,headers:shared?{'Content-Type':'application/json',Authorization:'Bearer '+auth.token,...(auth.userId?{'X-User-Id':auth.userId}:{})}:{'Content-Type':'application/json','X-Demo-User':'demo-maria','X-Demo-Role':mod?'moderator':'participant'},body:JSON.stringify(body)});
+ const r=await fetch(assetRoot+'/api/'+url,{method,headers:shared?{'Content-Type':'application/json',Authorization:'Bearer '+auth.token,...(auth.userId?{'X-User-Id':auth.userId}:{})}:{'Content-Type':'application/json','X-Demo-User':'demo-maria','X-Demo-Role':mod?'moderator':'participant'},body:JSON.stringify(body)});
  if(!r.ok)throw Error((await r.json()).error||'API unavailable');
  return url.endsWith('.zip')?r:r.json();
 }

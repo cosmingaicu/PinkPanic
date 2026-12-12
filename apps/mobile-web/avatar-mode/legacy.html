@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ro"><head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="theme-color" content="#09090D"/><meta name="description" content="FestivalOS — Build Your Own Avatar, from basic to cinematic stage-ready identity"/>
+<title>FestivalOS / Maria — Avatar Studio</title>
+<link rel="stylesheet" href="/css/styles.css"/>
+<link rel="icon" href="data:,"/></head><body>
+<div class="app-shell">
+  <header class="topbar">
+    <a class="brand" href="#builder" aria-label="FestivalOS Avatar Studio"><span class="brand-mark">✳</span><span>FESTIVAL<span class="brand-green">OS</span><small>AVATAR STUDIO / MARIA MODULE</small></span></a>
+    <div class="top-right"><span id="connectionBadge" class="connection"><span class="status-dot"></span>CHECKING API</span><span class="top-pill">HACKSTAGE 2026</span></div>
+  </header>
+  <main>
+   <section class="intro"><div><span class="eyebrow">YOUR DIGITAL IDENTITY / THE CROWD BECOMES THE SHOW</span><h1>BUILD YOUR <em>ALTER EGO.</em></h1><p>Începe cu un avatar cartoon personalizat. Transformă-l apoi într-o identitate cinematică și înscrie-l în show.</p></div><div class="step-count"><span>01</span><i>/</i>04 <small>BUILD → EVOLVE → PREMIUM → TAKEOVER</small></div></section>
+   <nav class="main-tabs" aria-label="Etapele avatarului"><button type="button" class="main-tab active" data-view="builder"><span>01</span> AVATAR BUILDER</button><button type="button" class="main-tab" data-view="cinematic"><span>02</span> CINEMATIC FORM</button><button type="button" class="main-tab premium-nav" data-view="premium"><span>03</span> ✦ PREMIUM LAB</button><button type="button" class="main-tab" data-view="takeover"><span>04</span> ENTER THE TAKEOVER</button><button type="button" class="main-tab admin" data-view="moderator"><span>◆</span> MODERATOR DEMO</button></nav>
+
+   <section id="builderView" class="view active" aria-labelledby="builderTitle">
+    <div class="builder-grid">
+      <aside class="side-panel">
+        <div class="section-top"><span class="overline">CHOOSE YOUR VIBE</span><strong>8 universuri</strong></div>
+        <div id="styleGrid" class="style-grid"></div>
+        <div class="side-divider"></div>
+        <div class="section-top"><span class="overline">CUSTOMIZE</span><span class="muted-small">8 categorii</span></div>
+        <nav id="categoryNav" class="category-nav" aria-label="Categorii personalizare"></nav>
+        <div class="note-card"><span>✦ AVATAR SPEC / CONTRACT V1</span><p>Alegerile sunt salvate ca ID-uri stabile. Scena locală folosește stilul și culorile tale.</p></div>
+      </aside>
+      <section class="preview-panel" aria-labelledby="builderTitle">
+        <div class="preview-head"><div><span class="overline">LIVE CHARACTER PREVIEW</span><h2 id="builderTitle">YOUR BASIC AVATAR</h2></div><span id="previewStyleBadge" class="stage-badge">STREET / 001</span></div>
+        <div class="identity-toggle"><button id="basicLook" aria-pressed="true">BASIC</button><button id="liveLook" aria-pressed="false">✦ STAGE FACE</button><select id="formLook" aria-label="Stil de scenă"></select></div>
+        <div class="avatar-stage"><img id="livePortrait" hidden alt="Portretul de scenă" /><div class="star-mesh"></div><div class="stage-aurora"></div><div class="stage-grid"></div><div id="avatarDrawing" class="avatar-art" aria-label="Previzualizarea avatarului"></div><div class="stage-label"><span class="stage-led"></span><span>LIVE PREVIEW / UPDATES INSTANTLY</span></div></div>
+        <div class="avatar-title-row"><div><strong id="avatarTitle">NOVA</strong><small id="avatarDetails">STREET • hoodie • short hair</small></div><div class="built-chip">✧ CUSTOMIZABLE</div></div>
+        <div class="preview-actions"><button id="randomBtn" class="button-secondary">↝ RANDOMIZE</button><button id="resetBtn" class="button-secondary">↺ RESET</button><button id="downloadPngBtn" class="button-secondary">↓ PNG</button></div>
+      </section>
+      <section class="editor-panel"><div class="editor-head"><span class="overline">CHARACTER CUSTOMIZATION</span><h2 id="editorTitle">IDENTITY</h2><p id="editorDesc">Definește cine ești în universul FestivalOS.</p></div><div id="editorFields" class="editor-fields"></div><div class="editor-footer"><button id="saveBtn" class="button-primary">✓ SAVE AVATAR</button><div class="editor-footer-grid"><button id="exportBtn" class="button-secondary">↓ EXPORT AVATAR · JSON</button><button id="importBtn" class="button-secondary">↑ IMPORT JSON</button></div><input id="importFile" type="file" accept=".json,application/json" hidden/><span id="saveInfo" class="muted-small">Modificările sunt păstrate local până la salvare.</span></div></section>
+    </div>
+    <div class="next-banner"><span><b>READY FOR YOUR FINAL FORM?</b><small>Avatarul basic rămâne același — doar prezentarea scenică evoluează.</small></span><button class="button-hot" data-next="cinematic">TRANSFORM MY ALTER EGO <span>↗</span></button></div>
+   </section>
+
+   <section id="cinematicView" class="view" aria-label="Transformare cinematică"><div class="section-heading"><span class="overline pink">02 / EVOLUTION SEQUENCE</span><h2>UNLOCK YOUR <em>CINEMATIC FORM.</em></h2><p>Alege atmosfera viitoarei tale apariții. Previzualizarea de aici este un preset demonstrativ. Pentru generare AI reală și modelare 3D, mergi la PREMIUM STUDIO.</p></div>
+     <div id="cinematicStyles" class="cinematic-grid"></div>
+     <div class="comparison-grid"><div class="comparison-card"><span class="comp-label">BEFORE / BASIC</span><div id="beforeArt" class="comparison-image"></div><span id="beforeName" class="comp-name">NOVA / BASIC</span></div><div class="comparison-card cinematic-card"><span class="comp-label neon">AFTER / CINEMATIC · DEMO PRESET</span><div id="afterArt" class="comparison-image"></div><span id="afterName" class="comp-name">NOVA / CYBER ANGEL</span></div></div>
+     <div class="cinematic-bottom"><div><strong>UNCHANGED IDENTITY. AMPLIFIED VISUALS.</strong><p>Același AvatarSpec. Transformarea cinematică este un asset vizual separat.</p></div><button id="generateBtn" class="button-primary">✦ CREATE CINEMATIC PREVIEW</button><button class="button-secondary" data-next="premium">✦ PREMIUM TRANSFORMATION →</button></div>
+   </section>
+
+   <!-- Maria-owned Premium Experience; no keys and no payment credentials in browser. -->
+   <section id="premiumView" class="view" aria-label="Premium Alter Ego Studio">
+     <div class="premium-masthead">
+       <div class="premium-masthead-copy">
+         <div class="premium-eyebrow"><span class="premium-live-dot"></span> FESTIVALOS / TRANSFORMATION ENGINE / BETA</div>
+         <h2>GO BEYOND<br/><em>HUMAN.</em></h2>
+         <p>Din identitatea ta cartoon, într-un alter ego biomecanic, cinematic și pregătit pentru modelare 3D. Acelasi avatar. Alt univers.</p>
+         <div class="premium-tags"><span>✦ AVATAR SPEC</span><span>⬡ AI IMAGE</span><span>⟡ WEBGL STAGE</span></div>
+       </div>
+       <div class="premium-signal" aria-hidden="true"><div class="signal-orbit"><div class="signal-core">✳</div></div><b>UNLOCK YOUR FINAL FORM</b><span>FESTIVAL OS / 2026</span></div>
+     </div>
+
+     <div class="premium-workspace">
+       <aside class="premium-side">
+         <div class="premium-panel-top"><span>PREMIUM CONTROL DECK</span><span class="premium-step-count">NO PAYMENTS</span></div>
+         <div class="premium-price"><div class="premium-price-over">CREATIVE ACCESS / HACKSTAGE</div><h3>FREE<span>✳</span></h3><div class="premium-price-sub">Configure your look. Generate your future self.</div></div>
+         <div class="premium-side-divider"></div>
+         <div class="premium-panel-top"><span>01 / CHARACTER IDENTITY</span></div>
+         <div id="premiumIdentityLabel" class="premium-selected-style"><b>NEON NOVA</b><small>Based on your saved basic avatar</small></div>
+         <div class="premium-side-divider"></div>
+         <div class="premium-panel-top"><span>02 / CHOOSE FINAL FORM</span></div>
+         <div id="premiumStyleChoices" class="premium-style-choices" role="group" aria-label="Stiluri premium"></div>
+         <div class="premium-side-divider"></div>
+         <div class="premium-panel-top"><span>03 / GENERATION</span></div>
+         <button type="button" class="premium-action premium-generate" id="premiumGenerateBtn">✦ GENERATE MY PREMIUM ALTER EGO <span>↗</span></button>
+         <div class="premium-small-help">Fără checkout. AI real cu OPENAI_API_KEY pe server; altfel preview cinematic demonstrativ. Cererile AI pot consuma credite API.</div>
+       </aside>
+
+       <div class="premium-center">
+         <div class="premium-compare-head"><div><span>BASIC VS PREMIUM</span><h3>ONE IDENTITY. <em>TWO WORLDS.</em></h3></div><span id="premiumRenderLabel" class="premium-mini-tag">LIVE DEMO PRESET</span></div>
+         <div class="premium-compare">
+           <div class="premium-art premium-art-before"><div class="premium-art-label"><span class="premium-dot"></span>ORIGIN / 01</div><div id="premiumBeforeArt" class="premium-figure"></div><div class="premium-art-bottom"><strong>YOUR ORIGINAL SELF</strong><small>Social-cartoon • AvatarSpec v1</small></div></div>
+           <div class="premium-transit" aria-hidden="true"><span>↗</span><i></i><small>EVOLVE</small></div>
+           <div class="premium-art premium-art-after"><div class="premium-art-label"><span class="premium-dot"></span>FINAL FORM / 02</div><div class="premium-energy-ring" aria-hidden="true"></div><div id="premiumAfterArt" class="premium-figure premium-cyber-figure"></div><div class="premium-art-bottom"><strong id="premiumAvatarName">NEON NOVA</strong><small id="premiumAvatarMode">ORIGINAL CYBER STAGE CONCEPT</small></div></div>
+         </div>
+         <div class="premium-cinematic-ribbon"><div><span class="premium-ribbon-index">F/OS — 001</span><strong>ATLAS / 3D ALTER EGO</strong><small>ATLAS folosește culorile tale și chipul sculptat. Pentru trăsăturile din editor alege LOOK · FANTASY.</small></div><button class="button-secondary" data-next="takeover">PREVIEW 3D AVATAR</button><button id="premiumStageBtn" type="button" class="button-secondary">↗ ENTER THE TAKEOVER</button></div>
+       </div>
+
+       <aside class="premium-pipeline">
+         <div class="premium-panel-top"><span>PRODUCTION PIPELINE</span><span class="premium-step-count">4 PHASES</span></div>
+         <h3>FROM <em>PIXELS</em><br/>TO PERFORMANCE.</h3>
+         <p class="premium-pipeline-intro">Urmărește transformarea și descarcă pachetul pentru export.</p>
+         <div class="premium-pipeline-list">
+           <div class="premium-process" id="premiumStepAccess"><span class="premium-process-no">01</span><div><b>BASIC AVATAR REFERENCE</b><small id="premiumAccessText">Not activated</small></div><span class="premium-process-icon">○</span></div>
+           <div class="premium-process" id="premiumStepImage"><span class="premium-process-no">02</span><div><b>AI IMAGE GENERATION</b><small id="premiumImageText">Not started</small></div><span class="premium-process-icon">○</span></div>
+           <div class="premium-process" id="premiumStepMesh"><span class="premium-process-no">03</span><div><b>3D MESH + AUTO RIG</b><small id="premiumMeshText">Needs Meshy API</small></div><span class="premium-process-icon">○</span></div>
+           <div class="premium-process" id="premiumStepUnity"><span class="premium-process-no">04</span><div><b>LOCAL SHOW</b><small>Avatar procedural • WebGL sau fallback 2D</small></div><span class="premium-process-icon">○</span></div>
+         </div>
+         <div id="premiumLiveMessage" class="premium-live-message" role="status" aria-live="polite">Salvează avatarul și apasă GENERATE MY PREMIUM ALTER EGO.</div>
+         <button type="button" class="premium-action premium-mesh" id="premiumMeshBtn">⬡ GENERATE 3D + SKELETON</button>
+         <button type="button" class="premium-outline-btn" id="premiumDownloadPortraitBtn">↓ DOWNLOAD PREMIUM PORTRAIT</button>
+         <button type="button" class="premium-outline-btn" id="premiumHandoffBtn">↓ EXPORT ASSETS</button>
+         <div id="premiumModelLinks" class="premium-model-links"></div>
+         <div class="premium-disclaimer"><b>3D SHOW.</b> Dansul folosește AvatarSpec. Imaginea AI și modelele Meshy sunt exporturi separate. Compatibilitatea animației GLB nu este verificată.</div>
+       </aside>
+     </div>
+   </section>
+
+   <section id="takeoverView" class="view" aria-label="Înscriere show"><div class="section-heading"><span class="overline pink">04 / THE CROWD IS THE SHOW</span><h2>ENTER THE <em>TAKEOVER.</em></h2><p>ATLAS • 120 BPM · Importă fișierul .atlas.json pentru coregrafia de la secunda 12. LOOK schimbă personajul.</p></div>
+    <div id="concert"></div>
+    <div class="fos-queue"><div><span class="overline">SELECTION / 04</span><h2 id="takeoverName"></h2><p id="takeoverStyle"></p><button id="stageExport" class="button-secondary">↓ EXPORT AVATAR</button></div><div class="takeover-controls"><div class="numbered"><span>01</span><div><b>Save your look</b><p>Salvează avatarul pentru a avea un identificator persistent.</p></div><span id="savedStep" class="step-status">PENDING</span></div><div class="numbered"><span>02</span><div><b>Consent to participate</b><p>Numele și avatarul pot fi afișate într-un show demonstrativ moderat.</p></div></div><label class="consent"><input type="checkbox" id="consent"/> <span>Sunt de acord cu afișarea avatarului și nickname-ului meu în ALTER EGO TAKEOVER.</span></label><div class="numbered"><span>03</span><div><b>Join the selection queue</b><p>Submit nu garantează apariția. Aprobarea și GO LIVE sunt pași separați.</p></div></div><button id="submitBtn" class="button-primary">✦ SUBMIT FOR TAKEOVER</button><div id="takeoverStatus" class="status-panel"><span class="status-indicator"></span><div><b>NOT SUBMITTED</b><p>Salvează avatarul și acceptă consimțământul pentru a continua.</p></div></div><button class="button-secondary" data-next="moderator">OPEN MODERATOR DEMO →</button></div></div>
+   </section>
+
+   <section id="moderatorView" class="view" aria-label="Panou moderator"><div class="section-heading"><span class="overline">COMMAND CENTER / MARIA OWNERSHIP</span><h2>TAKEOVER <em>MODERATION.</em></h2><p>Acesta este un panou FIFO cu snapshot-uri persistente. Permisiunea demo NU înlocuiește autentificarea reală.</p></div>
+    <div class="mod-toolbar mod-metrics"><span>TOTAL QUEUE <b id="modTotal">0</b></span><span>WAITING <b id="modWaiting">0</b></span><span>APPROVED <b id="modApproved">0</b></span><span>SELECTED <b id="modSelected">0</b></span><span>ON STAGE <b id="modLive">0</b></span><span>COMPLETED <b id="modCompleted">0</b></span></div>
+    <div class="mod-toolbar"><button id="approveFirstBtn" class="button-secondary">APPROVE FIRST 10</button><button id="selectNextBtn" class="button-primary">SELECT NEXT 10</button><button id="downloadBatchBtn" class="button-secondary">DOWNLOAD FIRST 10 JSON</button><button id="downloadZipBtn" class="button-secondary">DOWNLOAD ZIP</button><button id="previewStageBtn" class="button-secondary">PREVIEW ON STAGE</button><button id="goLiveBtn" class="button-hot">GO LIVE</button><button id="finishShowBtn" class="button-secondary">FINISH SHOW</button><button id="loadNextBtn" class="button-secondary">LOAD NEXT 10</button><button id="refreshQueueBtn" class="button-secondary">↻ REFRESH QUEUE</button><span id="modCount">0 înscrieri</span></div>
+    <div id="moderationList" class="moderation-list"></div></section>
+  </main>
+  <footer class="foot"><span>FESTIVALOS <b>✳</b> MARIA MODULE · ATLAS 4.0</span><span>Original social-cartoon identity · Neon cyber-festival experience</span></footer>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/js/app.js"></script>
+</body></html>

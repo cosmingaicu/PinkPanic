@@ -1,8 +1,10 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PINKPANIC • Avatar Studio</title>
 <link rel="icon" href="data:,"><link rel="stylesheet" href="css/studio.css">
-<header><strong>PINK<span>PANIC</span></strong><small>AVATAR STUDIO</small><button id="moderator">Moderation</button><button id="save" class="primary">Save avatar</button></header>
+</head><body>
+<header><strong class="brand">PINK<span>PANIC</span></strong><small>AVATAR STUDIO</small><a id="backToFestival" hidden href="/">Înapoi la festival</a><button id="moderator">Moderation</button><button id="save" class="primary">Save avatar</button></header>
+<div class="intro"><h1>Avatar Studio</h1><p>Creează-ți personajul. Alege un stil și personalizează fiecare detaliu.</p></div>
 <main>
 <section>
 <div id="avatarDrawing">Loading portrait…</div>
@@ -18,4 +20,4 @@
 <label><input id="consent" type="checkbox"> I consent to public display</label><button id="submit">Submit avatar</button></footer>
 <dialog><button id="close">Close</button><div id="modal"></div></dialog>
 <output role="status"></output>
-<script type="module" src="js/studio.js"></script></html>
+<script type="module" src="js/studio.js"></script></body></html>

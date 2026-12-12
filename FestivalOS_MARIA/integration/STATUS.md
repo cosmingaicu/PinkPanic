@@ -1,30 +1,18 @@
-# Integrarea Maria cu Eve și Ana
+# Integrarea Avatar Mode
 
-## Responsabilități verificate
+Pagina statică se află în apps/mobile-web/avatar-mode la rădăcina repository-ului.
+Profilul Evei are un link către ./avatar-mode/. Serverele existente o servesc prin ruta statică deja prezentă.
 
-Eve are aplicația mobilă, profilul simplu, Crew Radar, hartă, rutare, PWA și integrarea modulelor sale cu createApp al Anei.
-Ana are createApp, ModuleContext, req.user, rolurile participant/operator/show-director, SharedDb.collection și SharedEventBus.publish.
-Maria are editorul detaliat, look-uri locale, exporturi, AI Stylist, înscrieri și moderare.
+Nu sunt necesare modificări în server, conturi, hartă sau rutare.
+Pagina funcționează cu salvare locală, look-uri, istoric, import și export.
+Moderarea, înscrierea și AI Stylist sunt ascunse în această pagină deoarece API-ul Mariei nu este montat în serverul comun.
+Avatarul nu se sincronizează automat cu Crew Radar.
 
-## Implementat în Maria
+Sursele se editează în FestivalOS_MARIA/apps/avatar-studio și packages/contracts.
+După schimbări rulează python scripts/build-avatar-page.py din FestivalOS_MARIA pentru actualizarea fișierelor statice.
 
-services/api/src/modules/avatars/register.js exportă registerModule(ctx), compatibil structural cu ModuleContext.
-Folosește colecția maria.avatar-studio, persistă starea prin SharedDb și serializează modificările.
-Identitatea provine exclusiv din req.user. Operator și show-director primesc drepturile de moderare.
-Rutele existente acceptă corpul deja procesat de express.json.
-Evenimentele sunt publicate în eventBus al Anei.
+Adaptorul register.js pentru backendul Anei rămâne disponibil separat, fără înregistrare automată.
+Patch-ul eve.patch este o propunere anterioară și nu trebuie aplicat pentru pagina statică actuală.
 
-Frontendul servit sub /maria folosește un furnizor de sesiune global PINKPANIC_AUTH, asincron, care întoarce {token,userId}. Tokenul se folosește în Authorization și nu se salvează în look-uri sau exporturi. Furnizorul trebuie conectat de gazdă la sesiunea existentă. Fără furnizor, salvarea rămâne locală. Nu se inventează conturi sau tokenuri.
-
-## Integrare încă neaplicată
-
-Gazda trebuie să înregistreze registerModule în createApp și să servească directorul editorului. Nu s-au modificat fișierele sau ramurile Evei/Anei.
-eve.patch include numai linkul din profil și ruta statică. Nu montează adaptorul backend.
-Sincronizarea portretului cu membrii Crew Radar și afișarea portretului pe hartă nu sunt implementate.
-API-ul premium legacy nu este montat de acest adaptor.
-
-## Verificare
-
-50 teste Node trecute, inclusiv persistență între adaptoare, modificări concurente, rollback la eroare, corp JSON procesat de Express, proprietarul avatarului, refuzul headerelor demo și moderare.
-Testele noi folosesc un substitut pentru SharedDb și router. Nu reprezintă un test end-to-end cu serverul Anei și SQLite reale.
+Ultima integrare a paginii a avut importurile locale verificate static. Testele Node și Chrome anterioare au trecut înaintea acestei ultime integrări. Reverificarea completă, actualizarea main, commit, push și merge sunt încă necesare.
 
