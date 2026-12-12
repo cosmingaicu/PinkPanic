@@ -5,7 +5,7 @@ import { computeMeetpoint, type CrewMember } from './meetpoint';
 const STATUSES = new Set(['sharing_on', 'sharing_off', 'stale', 'offline']);
 
 export function mountCrewRoutes(router: Router, store: RoutingStore) {
-  // POST /api/crew/meetpoint { members: [{ id, name?, status, nodeId? | x,y }] }  (EVE-04)
+  // POST /api/crew/meetpoint { members: [{ id, name?, status, nodeId? | x,y }], meetAt? }  (EVE-04)
   router.post('/api/crew/meetpoint', (req, res) => {
     const members = req.body?.members;
     if (!Array.isArray(members) || members.length === 0) {
@@ -25,8 +25,17 @@ export function mountCrewRoutes(router: Router, store: RoutingStore) {
         return res.status(404).json({ error: `nod necunoscut pentru ${m.id}`, nodeId: m.nodeId });
       }
     }
+    const meetAt = req.body?.meetAt;
+    if (meetAt !== undefined) {
+      if (typeof meetAt !== 'string' || !store.hasNode(meetAt)) {
+        return res.status(404).json({ error: 'punct de întâlnire necunoscut', meetAt });
+      }
+      if (!store.graph.nodes.find((n) => n.id === meetAt)!.meetable) {
+        return res.status(400).json({ error: 'acest loc nu e permis ca punct de întâlnire', meetAt });
+      }
+    }
     // nu trimitem înapoi coordonate pentru membrii ascunși
-    const result = computeMeetpoint(store.graph, members, store.closedEdges);
+    const result = computeMeetpoint(store.graph, members, store.closedEdges, { meetAt });
     res.json({ routeVersion: store.routeVersion, ...result });
   });
 }

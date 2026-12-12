@@ -4,7 +4,12 @@ import { subscribeRoutes } from './realtime.js';
 const SVG = 'http://www.w3.org/2000/svg';
 const $ = (id) => document.getElementById(id);
 
-const ZONE_COLORS = { entrance: '#6ec6ff', stage: '#ff4fa3', food: '#ffb547', medical: '#3ddc97', info: '#b388ff' };
+const ZONE_COLORS = {
+  entrance: '#6ec6ff', stage: '#ff4fa3', food: '#ffb547', medical: '#3ddc97', info: '#b388ff',
+  wc: '#8d99ae', merch: '#f72585', bar: '#ff9e00', chill: '#4cc9f0',
+};
+const CROWD_COLORS = { low: '#3ddc97', medium: '#ffb547', high: '#ff6b3b' };
+const CROWD_LABEL = { low: 'liber', medium: 'mediu', high: 'aglomerat' };
 const STATUS_LABEL = {
   sharing_on: 'Partajează',
   sharing_off: 'Locație ascunsă',
@@ -21,7 +26,11 @@ const state = {
     { id: 'ioana', name: 'Ioana', color: '#6ec6ff', status: 'sharing_on', nodeId: 'stage-main' },
     { id: 'radu', name: 'Radu', color: '#ffd166', status: 'sharing_on', nodeId: 'j-north' },
     { id: 'mara', name: 'Mara', color: '#3ddc97', status: 'sharing_on', nodeId: 'food' },
+    { id: 'tudor', name: 'Tudor', color: '#c77dff', status: 'sharing_on', nodeId: 'stage-second' },
+    { id: 'sara', name: 'Sara', color: '#ff8fab', status: 'sharing_on', nodeId: 'bar' },
   ],
+  showCrowd: false,
+  meetAt: null, // varianta aleasă manual
   selected: null,
   mode: null, // 'meet' | 'route' | null
   result: null,
@@ -64,7 +73,17 @@ function drawMap() {
   // muchii (cele închise roșu punctat)
   for (const e of edges) {
     const a = node(e.from), b = node(e.to);
-    svg.append(el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: 'edge' + (e.closed ? ' closed' : '') }));
+    const crowd = state.showCrowd && !e.closed ? ` crowd-${e.crowdLevel}` : '';
+    svg.append(el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: 'edge' + (e.closed ? ' closed' : '') + crowd }));
+  }
+
+  // halouri de aglomerație pe locații
+  if (state.showCrowd) {
+    for (const n of nodes) {
+      if (n.kind !== 'location' || n.crowdLevel === 'low') continue;
+      const r = n.crowdLevel === 'high' ? 9 : 6.5;
+      svg.append(el('circle', { cx: n.x, cy: n.y, r, fill: CROWD_COLORS[n.crowdLevel], class: 'halo ' + n.crowdLevel }));
+    }
   }
 
   // rute (sub noduri, peste muchii)
@@ -73,6 +92,7 @@ function drawMap() {
       if (!r.found) continue;
       const color = state.members.find((m) => m.id === r.memberId)?.color ?? '#fff';
       const pts = r.nodes.map((id) => `${node(id).x},${node(id).y}`).join(' ');
+      svg.append(el('polyline', { points: pts, class: 'route-casing' }));
       svg.append(el('polyline', { points: pts, class: 'route', stroke: color }));
     }
   }
@@ -185,12 +205,37 @@ function onNodeTap(nodeId) {
   refresh();
 }
 
+function drawOptions() {
+  const box = $('options');
+  const opts = state.mode === 'meet' && state.result?.options;
+  if (!opts || opts.length < 2) return box.classList.add('hidden');
+  box.classList.remove('hidden');
+  const best = opts[0];
+  $('options-list').replaceChildren(
+    ...opts.map((o, i) => {
+      const b = document.createElement('button');
+      b.className = 'opt' + (o.nodeId === state.result.meetingPoint.nodeId ? ' active' : '');
+      const extra = i === 0 ? 'recomandat' : `+${Math.round(o.totalMeters - best.totalMeters)} m în total`;
+      b.innerHTML = `${o.label} <small>${extra} · <span class="lvl-${o.crowdLevel}">${CROWD_LABEL[o.crowdLevel]}</span></small>`;
+      b.addEventListener('click', () => { state.meetAt = i === 0 ? null : o.nodeId; refresh(); });
+      return b;
+    }),
+  );
+}
+
 async function computeMeet() {
-  const res = await api.meetpoint(state.members.map(({ id, name, status, nodeId }) => ({ id, name, status, nodeId })));
+  const members = state.members.map(({ id, name, status, nodeId }) => ({ id, name, status, nodeId }));
+  let res = await api.meetpoint(members, state.meetAt ?? undefined);
+  if (res.status === 'no_route' && state.meetAt) {
+    // varianta aleasă nu mai e accesibilă (ex. blocaj) -> revenim la recomandare
+    state.meetAt = null;
+    res = await api.meetpoint(members);
+  }
   if (res.status === 'ok') {
     state.result = res;
     const hidden = res.hidden.length ? ` · ${res.hidden.length} ascuns(i)` : '';
-    setMsg(`Ne vedem la ${res.meetingPoint.label} ★ (${res.routes.length} rute)${hidden}`, 'ok');
+    const lvl = CROWD_LABEL[res.meetingPoint.crowdLevel];
+    setMsg(`Ne vedem la ${res.meetingPoint.label} ★ (${res.routes.length} rute, ${lvl})${hidden}`, 'ok');
   } else {
     state.result = null;
     setMsg(res.message, 'error'); // ex. „Nu există rută disponibilă” – fără linie falsă
@@ -223,6 +268,7 @@ async function refresh() {
   drawCrew();
   await recompute();
   drawMap();
+  drawOptions();
 }
 
 async function reloadMap() {
@@ -243,7 +289,14 @@ async function main() {
   drawCrew();
   drawMap();
 
-  $('btn-meet').addEventListener('click', () => { state.mode = 'meet'; refresh(); });
+  $('btn-meet').addEventListener('click', () => { state.mode = 'meet'; state.meetAt = null; refresh(); });
+  $('btn-crowd').addEventListener('click', () => {
+    state.showCrowd = !state.showCrowd;
+    $('btn-crowd').setAttribute('aria-pressed', String(state.showCrowd));
+    $('btn-crowd').textContent = state.showCrowd ? 'Ascunde aglomerația' : 'Arată aglomerația';
+    $('crowd-legend').classList.toggle('hidden', !state.showCrowd);
+    drawMap();
+  });
   $('btn-go').addEventListener('click', () => { state.mode = 'route'; refresh(); });
   $('btn-share').addEventListener('click', () => {
     const m = me();

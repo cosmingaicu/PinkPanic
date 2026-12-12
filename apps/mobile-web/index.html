@@ -18,6 +18,13 @@
     <section class="map-card">
       <svg id="map" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-label="Harta festivalului"></svg>
       <ul class="legend" id="legend"></ul>
+      <button class="chip-toggle" id="btn-crowd" aria-pressed="false">Arată aglomerația</button>
+      <ul class="legend hidden" id="crowd-legend">
+        <li><i style="background:#3ddc97"></i>Liber</li>
+        <li><i style="background:#ffb547"></i>Mediu</li>
+        <li><i style="background:#ff6b3b"></i>Aglomerat</li>
+        <li class="note">Date sintetice, orientative</li>
+      </ul>
     </section>
 
     <section class="panel">
@@ -33,6 +40,10 @@
       </div>
 
       <p class="msg" id="msg"></p>
+      <div class="options hidden" id="options">
+        <div class="options-title">Alte puncte de întâlnire</div>
+        <div class="options-list" id="options-list"></div>
+      </div>
 
       <h2>Crew Radar</h2>
       <p class="hint">Atinge un membru, apoi un punct pe hartă ca să-l muți (poziții sintetice pentru demo).</p>

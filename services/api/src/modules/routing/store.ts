@@ -3,6 +3,7 @@ import type { FestivalGraph } from '../../../../../packages/contracts/src/graph'
 import type { RoutePublishedEvent } from '../../../../../packages/contracts/src/events';
 import fixture from '../../../../../packages/contracts/fixtures/festival-graph.json';
 import { validateGraph } from './graph';
+import { edgeCrowdLevel, nodeCrowdLevel } from './crowd';
 
 /**
  * Starea rutelor (în memorie până când Ana oferă db).
@@ -34,7 +35,12 @@ export class RoutingStore {
     return {
       ...this.graph,
       routeVersion: this.routeVersion,
-      edges: this.graph.edges.map((e) => ({ ...e, closed: e.closed || closed.has(e.id) })),
+      nodes: this.graph.nodes.map((n) => ({ ...n, crowdLevel: nodeCrowdLevel(this.graph, n) })),
+      edges: this.graph.edges.map((e) => ({
+        ...e,
+        closed: e.closed || closed.has(e.id),
+        crowdLevel: edgeCrowdLevel(this.graph, e),
+      })),
     };
   }
 

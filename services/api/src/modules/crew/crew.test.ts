@@ -50,7 +50,7 @@ describe('EVE-04 Crew Sync — meeting point', () => {
 
   it('T3: graf deconectat -> mesaj explicit, fără rute inventate', () => {
     // intrarea e izolată complet
-    const r = computeMeetpoint(graph, crew, ['e1', 'e14']);
+    const r = computeMeetpoint(graph, crew, ['e1', 'e14', 'e18']);
     expect(r.status).toBe('no_route');
     expect(r.message).toBe(NO_ROUTE_MESSAGE);
     expect(r.routes).toEqual([]);
@@ -68,5 +68,36 @@ describe('EVE-04 Crew Sync — meeting point', () => {
 
   it('sub 2 membri activi -> not_enough_members', () => {
     expect(computeMeetpoint(graph, [crew[0]]).status).toBe('not_enough_members');
+  });
+
+  it('întoarce max 3 variante sortate; prima e recomandarea, cu nivel de aglomerație', () => {
+    const r = computeMeetpoint(graph, crew);
+    expect(r.options.length).toBe(3);
+    expect(r.options[0].nodeId).toBe(r.meetingPoint!.nodeId);
+    for (let i = 1; i < r.options.length; i++) expect(r.options[i].score).toBeGreaterThanOrEqual(r.options[i - 1].score);
+    for (const o of r.options) expect(['low', 'medium', 'high']).toContain(o.crowdLevel);
+  });
+
+  it('meetAt: utilizatorul alege altă variantă -> toate rutele duc acolo', () => {
+    const r = computeMeetpoint(graph, crew, [], { meetAt: 'chill' });
+    expect(r.status).toBe('ok');
+    expect(r.meetingPoint!.nodeId).toBe('chill');
+    for (const route of r.routes) expect(route.nodes.at(-1)).toBe('chill');
+  });
+
+  it('meetAt inaccesibil -> no_route, fără rute', () => {
+    const r = computeMeetpoint(graph, crew, ['e19', 'e20'], { meetAt: 'chill' });
+    expect(r.status).toBe('no_route');
+    expect(r.routes).toEqual([]);
+  });
+
+  it('6 prieteni: toți primesc rută spre același punct', () => {
+    const six: CrewMember[] = ['gate', 'stage-main', 'j-north', 'food', 'stage-second', 'bar'].map((nodeId, i) => ({
+      id: 'm' + i, status: 'sharing_on', nodeId,
+    }));
+    const r = computeMeetpoint(graph, six);
+    expect(r.status).toBe('ok');
+    expect(r.routes).toHaveLength(6);
+    expect(new Set(r.routes.map((x) => x.nodes.at(-1))).size).toBe(1);
   });
 });

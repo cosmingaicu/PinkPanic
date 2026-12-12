@@ -56,3 +56,9 @@ Test rapid de blocaj (PowerShell):
 ```
 Invoke-RestMethod -Method Post -Uri http://localhost:4100/api/routes/publish -ContentType 'application/json' -Body '{"closedEdges":["e2","e7"],"reason":"coridor blocat în simulare"}'
 ```
+
+## Aglomerație + variante de întâlnire (pas 2b)
+- Graful are acum și Toalete, Merch, Bar, Chill zone (14 locații+intersecții, e1–e20).
+- `GET /api/map` adaugă `crowdLevel` (`low`/`medium`/`high`) pe noduri și muchii, calculat din `crowdPenalty` / `crowd` și pragurile `crowdLevels` din fixture. Date sintetice, orientative.
+- `POST /api/crew/meetpoint` întoarce `options` (top 3 locuri, cu `totalMeters` și `crowdLevel`) și acceptă `meetAt` ca să alegi altă variantă (400 dacă locul nu e permis, 404 dacă nu există).
+- Pe telefon: butonul „Arată aglomerația” colorează aleile și pune halouri pe locurile aglomerate; sub mesaj apar variantele de întâlnire; crew-ul are 6 membri.

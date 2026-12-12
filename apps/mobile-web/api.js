@@ -16,5 +16,5 @@ export const api = {
   map: () => req('GET', '/api/map'),
   version: () => req('GET', '/api/routes/version'),
   plan: (from, to) => req('POST', '/api/routes/plan', { from, to }),
-  meetpoint: (members) => req('POST', '/api/crew/meetpoint', { members }),
+  meetpoint: (members, meetAt) => req('POST', '/api/crew/meetpoint', { members, meetAt }),
 };

@@ -95,4 +95,17 @@ describe('EVE-09 API Eve', () => {
     await request(app).post('/api/routes/plan').send({ from: 'gate' }).expect(400);
     await request(app).post('/api/routes/plan').send({ from: 'gate', to: 'mars' }).expect(404);
   });
+
+  it('GET /api/map are crowdLevel pe noduri și muchii', async () => {
+    const res = await request(app).get('/api/map').expect(200);
+    expect(res.body.edges.find((e: { id: string }) => e.id === 'e10').crowdLevel).toBe('high');
+    expect(res.body.nodes.find((n: { id: string }) => n.id === 'chill').crowdLevel).toBe('low');
+  });
+
+  it('meetpoint cu meetAt: 200 pe loc permis, 400 pe loc nepermis, 404 pe loc inexistent', async () => {
+    const ok = await request(app).post('/api/crew/meetpoint').send({ members: crew, meetAt: 'food' }).expect(200);
+    expect(ok.body.meetingPoint.nodeId).toBe('food');
+    await request(app).post('/api/crew/meetpoint').send({ members: crew, meetAt: 'medical' }).expect(400);
+    await request(app).post('/api/crew/meetpoint').send({ members: crew, meetAt: 'luna' }).expect(404);
+  });
 });

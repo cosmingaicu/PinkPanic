@@ -1,6 +1,7 @@
-import type { FestivalGraph, SharingStatus } from '../../../../../packages/contracts/src/graph';
+import type { CrowdLevel, FestivalGraph, SharingStatus } from '../../../../../packages/contracts/src/graph';
 import { buildAdjacency, nearestNode } from '../routing/graph';
 import { dijkstraAll, shortestPath, type PathResult } from '../routing/dijkstra';
+import { nodeCrowdLevel } from '../routing/crowd';
 
 export interface CrewMember {
   id: string;
@@ -11,60 +12,81 @@ export interface CrewMember {
   y?: number;
 }
 
+export interface MeetOption {
+  nodeId: string;
+  label: string;
+  score: number; // suma costurilor + aglomerația locului
+  totalMeters: number; // cât merg toți împreună (schematic)
+  crowdLevel: CrowdLevel;
+}
+
 export interface MeetpointResult {
   status: 'ok' | 'no_route' | 'not_enough_members';
   message?: string;
-  meetingPoint: { nodeId: string; label: string; score: number } | null;
+  meetingPoint: MeetOption | null;
+  /** Cele mai bune variante (max 3), sortate după scor; prima = recomandarea. */
+  options: MeetOption[];
   routes: Array<{ memberId: string } & PathResult>;
   /** Membrii care NU apar pe hartă (sharing_off / stale / offline) — fără coordonate. */
   hidden: Array<{ memberId: string; status: SharingStatus }>;
 }
 
 export const NO_ROUTE_MESSAGE = 'Nu există rută disponibilă';
+export const MAX_OPTIONS = 3;
 
 /**
  * Crew Sync (cap. 11): pentru fiecare candidat permis calculăm distanța pe graf de la
  * fiecare membru; alegem suma minimă (+ penalizarea de aglomerație a locului).
  * NU folosim centrul geometric. Doar membrii cu sharing_on participă.
+ * `meetAt` = punctul ales manual de utilizator dintre variante.
  */
 export function computeMeetpoint(
   graph: FestivalGraph,
   members: CrewMember[],
   closedEdges: Iterable<string> = [],
+  opts: { meetAt?: string } = {},
 ): MeetpointResult {
   const active = members.filter((m) => m.status === 'sharing_on');
   const hidden = members
     .filter((m) => m.status !== 'sharing_on')
     .map((m) => ({ memberId: m.id, status: m.status }));
+  const empty = { meetingPoint: null, options: [], routes: [], hidden };
 
   if (active.length < 2) {
-    return {
-      status: 'not_enough_members',
-      message: 'Sunt necesari cel puțin 2 membri cu locația partajată',
-      meetingPoint: null,
-      routes: [],
-      hidden,
-    };
+    return { status: 'not_enough_members', message: 'Sunt necesari cel puțin 2 membri cu locația partajată', ...empty };
   }
 
   const adj = buildAdjacency(graph, closedEdges);
   const startNodes = active.map((m) => resolveNode(graph, m));
-  const distMaps = startNodes.map((n) => dijkstraAll(adj, n).dist);
+  const runs = startNodes.map((n) => dijkstraAll(adj, n));
 
-  let best: { nodeId: string; label: string; score: number } | null = null;
+  const options: MeetOption[] = [];
   for (const cand of graph.nodes.filter((n) => n.meetable)) {
-    const costs = distMaps.map((d) => d.get(cand.id) ?? Infinity);
+    const costs = runs.map((r) => r.dist.get(cand.id) ?? Infinity);
     if (!costs.every(Number.isFinite)) continue; // cineva nu poate ajunge acolo
-    const score = costs.reduce((a, b) => a + b, 0) + (cand.crowd ?? 0);
-    if (!best || score < best.score) best = { nodeId: cand.id, label: cand.label, score };
+    options.push({
+      nodeId: cand.id,
+      label: cand.label,
+      score: costs.reduce((a, b) => a + b, 0) + (cand.crowd ?? 0),
+      totalMeters: runs.reduce((a, r) => a + (r.meters.get(cand.id) ?? 0), 0),
+      crowdLevel: nodeCrowdLevel(graph, cand),
+    });
+  }
+  options.sort((a, b) => a.score - b.score);
+
+  if (!options.length) return { status: 'no_route', message: NO_ROUTE_MESSAGE, ...empty };
+
+  let chosen = options[0];
+  if (opts.meetAt) {
+    const picked = options.find((o) => o.nodeId === opts.meetAt);
+    if (!picked) return { status: 'no_route', message: NO_ROUTE_MESSAGE, ...empty }; // ales, dar inaccesibil
+    chosen = picked;
   }
 
-  if (!best) {
-    return { status: 'no_route', message: NO_ROUTE_MESSAGE, meetingPoint: null, routes: [], hidden };
-  }
-
-  const routes = active.map((m, i) => ({ memberId: m.id, ...shortestPath(adj, startNodes[i], best!.nodeId) }));
-  return { status: 'ok', meetingPoint: best, routes, hidden };
+  const top = options.slice(0, MAX_OPTIONS);
+  if (!top.includes(chosen)) top.push(chosen);
+  const routes = active.map((m, i) => ({ memberId: m.id, ...shortestPath(adj, startNodes[i], chosen.nodeId) }));
+  return { status: 'ok', meetingPoint: chosen, options: top, routes, hidden };
 }
 
 export function resolveNode(graph: FestivalGraph, m: CrewMember): string {

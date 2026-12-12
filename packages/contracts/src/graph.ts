@@ -33,7 +33,15 @@ export interface FestivalGraph {
   nodes: GraphNode[];
   edges: GraphEdge[];
   zones: GraphZone[];
+  crowdLevels?: CrowdThresholds & { note?: string };
 }
 
 // Stările Crew Radar (cap. 12)
 export type SharingStatus = 'sharing_on' | 'sharing_off' | 'stale' | 'offline';
+
+// Niveluri de aglomerație (date sintetice, orientative — nu pentru evacuare).
+export type CrowdLevel = 'low' | 'medium' | 'high';
+export interface CrowdThresholds {
+  edge: { medium: number; high: number }; // pe crowdPenalty
+  node: { medium: number; high: number }; // pe crowd (metri echivalenți)
+}
