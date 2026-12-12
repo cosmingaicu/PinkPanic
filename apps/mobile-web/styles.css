@@ -556,3 +556,6 @@ body:not(.vibe-mode) .vibe2d { display: none; }
 .pin2d.big path, .pin2d.big text { transform: scale(1.25); }
 @media (max-width: 600px) { .snap { --sheet-h: 190px; } }
 .fr.add .bub { background: #ffffff14 !important; border: 2px dashed #ff4fa3; }
+/* meniul ascuns: chip-urile de jos urcă peste butonul „☰ Meniu” */
+body.sheet-hidden .gps-chip { bottom: calc(76px + env(safe-area-inset-bottom)); }
+@media (max-width: 600px) { body.sheet-hidden .gps-chip { right: 76px; } }

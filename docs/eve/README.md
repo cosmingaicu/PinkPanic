@@ -251,3 +251,5 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - În panou: căutare (fără diacritice, și pe etichete ca „vegan”), filtre pe categorii, listă sortată după minute de mers + coadă. Pin-uri colorate în 2D (se pot atinge) și 3D (mari când filtrezi).
 - În plus: **coada estimată live** din aglomerația anonimă (`explore.js`, testat) și **minutele de mers** pe ruta offline; „Du-mă” merge și fără net (standurile sunt salvate pe telefon).
 - Buton ◎ „Unde sunt eu”.
+- **🔦 Lanterna sincronizată** (gașca reală): când pornești lanterna pe un prieten, telefonul lui se deschide singur pe ecranul „X te caută!” și clipește în **exact aceleași culori** (codul e calculat din id-urile reale ale amândurora). „Ne-am găsit!” pe oricare telefon oprește lanterna la amândoi, cu confetti. `PUT /api/crew/groups/:code/beacon {me, to|null, found?}`.
+- Reparat: lanterna închisă imediat după pornire lăsa raza pe hartă (pornirea asincronă continua după închidere).

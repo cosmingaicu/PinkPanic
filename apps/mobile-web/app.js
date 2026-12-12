@@ -423,7 +423,9 @@ function onOrient(e) {
 function drawBeaconArrow() {
   if (!beacon) return;
   const f = state.members.find((m) => m.id === beacon.id);
+  if (!f) return;
   const a = node(me().nodeId), b = node(f.nodeId);
+  if (!a || !b) return;
   const here = a.id === b.id;
   const rot = bearingTo(a, b) - (heading ?? 0);
   $('bc-arrow').style.transform = `rotate(${rot}deg)`;
@@ -431,31 +433,38 @@ function drawBeaconArrow() {
   if (here) $('bc-dist').textContent = 'Sunteți în același loc! Uită-te după culoarea asta 👀';
 }
 
-async function startBeacon(id) {
+async function startBeacon(id, { incoming = false } = {}) {
   const f = state.members.find((m) => m.id === id);
   if (!f || f.id === 'me') return;
+  if (beacon) stopBeacon(false, { silent: true });
   closeFriend();
-  const code = beaconCode(me().id + me().name, f.id + f.name);
-  beacon = { id, code, step: 0 };
+  // în gașca reală codul vine din id-urile reale -> ambele telefoane calculează EXACT aceleași culori
+  const code = f.real ? beaconCode(crewId(), f.id) : beaconCode(me().id + me().name, f.id + f.name);
+  const b = (beacon = { id, code, step: 0, incoming, foundAt0: lastFound.get(id) ?? 0 });
+  const alive = () => beacon === b; // dacă între timp ai închis lanterna, nu mai pornim nimic
+  if (f.real && !incoming && realCrew) crewReq('PUT', `/api/crew/groups/${realCrew.code}/beacon`, { me: crewId(), to: f.id }).catch(() => {});
   $('bc-avatar').textContent = f.avatar.emoji;
   $('bc-avatar').style.background = f.color;
-  $('bc-name').textContent = f.name;
+  $('bc-name').textContent = incoming ? `${f.name} te caută!` : f.name;
   $('bc-code').replaceChildren(...code.map((c) => Object.assign(document.createElement('i'), { style: `background:${c}` })));
-  $('bc-hint').textContent = `Ține telefonul sus deasupra capului. ${f.name} vede pe ecranul ei/lui exact același cod de culori care clipește.`;
+  $('bc-hint').textContent = incoming
+    ? `Ridică telefonul deasupra capului: ${f.name} caută exact culorile astea în mulțime.`
+    : `Ține telefonul sus deasupra capului. ${f.name} vede pe ecranul ei/lui exact același cod de culori care clipește.`;
   $('bc-dist').textContent = '…';
   $('beacon').classList.remove('hidden');
   // ecranul clipește în codul vostru: culoare, culoare, culoare, pauză
-  clearInterval(beacon.t);
-  beacon.t = setInterval(() => {
+  b.t = setInterval(() => {
     const seq = [...code, '#0b0a12'];
-    const c = seq[beacon.step++ % seq.length];
+    const c = seq[b.step++ % seq.length];
     $('beacon').style.setProperty('--bc', c);
     $('beacon-chip').style.setProperty('--bc', code[0]);
   }, 320);
   navigator.vibrate?.([200, 120, 200, 120, 400]);
-  try { beacon.lock = await navigator.wakeLock?.request('screen'); } catch { /* ecranul se poate stinge */ }
+  try { b.lock = await navigator.wakeLock?.request('screen'); } catch { /* ecranul se poate stinge */ }
+  if (!alive()) return b.lock?.release?.();
   // busola telefonului (pe iPhone trebuie cerută permisiunea, la tap)
-  try { if (typeof DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch {}
+  try { if (!incoming && typeof DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch {}
+  if (!alive()) return;
   window.addEventListener('deviceorientationabsolute', onOrient);
   window.addEventListener('deviceorientation', onOrient);
   map3d?.setBeacon({ nodeId: f.nodeId, color: code[0], meNodeId: me().nodeId, meColor: me().color });
@@ -463,24 +472,28 @@ async function startBeacon(id) {
   drawBeaconArrow();
   if (f.nodeId !== me().nodeId) {
     const r = await api.plan(me().nodeId, f.nodeId).catch(() => null);
-    if (beacon?.id === id) {
+    if (alive()) {
       $('bc-dist').textContent = r?.status === 'ok'
         ? `~${Math.round(r.meters)} m · ~${Math.max(1, Math.round(r.meters / 70))} min pe jos${heading == null ? ' (direcția după hartă)' : ''}`
         : 'Nu găsesc rută acum; urmărește lumina de pe hartă';
     }
   }
-  $('beacon-chip').textContent = `🔦 Lanterna activă · ${f.name}`;
+  if (alive()) $('beacon-chip').textContent = `🔦 Lanterna activă · ${f.name}`;
 }
 function hideBeaconScreen() {
   $('beacon').classList.add('hidden');
   if (beacon) $('beacon-chip').classList.remove('hidden');
 }
-function stopBeacon(found = false) {
+function stopBeacon(found = false, { silent = false, remote = false } = {}) {
   if (!beacon) return;
   clearInterval(beacon.t);
   beacon.lock?.release?.();
   const f = state.members.find((m) => m.id === beacon.id);
+  // anunțăm și telefonul prietenului (dacă nu tocmai el a oprit-o)
+  if (f?.real && realCrew && !remote) crewReq('PUT', `/api/crew/groups/${realCrew.code}/beacon`, { me: crewId(), to: null, ...(found ? { found: true } : {}) }).catch(() => {});
+  if (f?.real) beaconSeen.add(f.id + ':' + (beaconIn.get(f.id) ?? ''));
   beacon = null;
+  if (silent) { window.removeEventListener('deviceorientationabsolute', onOrient); window.removeEventListener('deviceorientation', onOrient); map3d?.setBeacon(null); return; }
   window.removeEventListener('deviceorientationabsolute', onOrient);
   window.removeEventListener('deviceorientation', onOrient);
   $('beacon').classList.add('hidden');
@@ -1037,7 +1050,29 @@ function applyGroup(g) {
   // pactul gășcii: cel mai nou câștigă și se salvează și offline pe telefon
   if (g.pact && (!pact || g.pact.setAt > (pact.setAt ?? 0))) { syncingPact = true; savePact({ nodeId: g.pact.nodeId, time: g.pact.time, setAt: g.pact.setAt }); syncingPact = false; }
   drawCrewReal();
+  handleBeacons(g.beacons ?? []);
   if (JSON.stringify(state.members.map((m) => [m.id, m.nodeId, m.status])) !== before) refresh();
+}
+// 🔦 lanterna sincronizată: când un prieten te caută, ecranul tău clipește în ACELEAȘI culori
+const beaconSeen = new Set(), beaconIn = new Map(), lastFound = new Map();
+function handleBeacons(list) {
+  const mine = crewId();
+  for (const x of list) if (x.found) lastFound.set(x.from, x.at);
+  // eu caut, iar prietenul a apăsat „Ne-am găsit!” -> sărbătorim la amândoi
+  if (beacon && !beacon.incoming && (lastFound.get(beacon.id) ?? 0) > beacon.foundAt0) return stopBeacon(true);
+  const incoming = list.filter((b) => b.to === mine);
+  beaconIn.clear();
+  for (const b of incoming) beaconIn.set(b.from, b.at);
+  const b = incoming.sort((x, y) => y.at - x.at)[0];
+  if (b && !beaconSeen.has(b.from + ':' + b.at) && beacon?.id !== b.from && state.members.some((m) => m.id === b.from)) {
+    beaconSeen.add(b.from + ':' + b.at);
+    startBeacon(b.from, { incoming: true });
+  }
+  // prietenul a oprit lanterna (sau v-ați găsit) -> o oprim și la noi
+  if (beacon?.incoming && !beaconIn.has(beacon.id)) {
+    const found = list.some((x) => x.from === beacon.id && x.found);
+    stopBeacon(found, { remote: true });
+  }
 }
 let syncingPact = false, crewBusy = false, lastPushKey = '', lastPushAt = 0;
 async function pullCrew() {
@@ -1847,7 +1882,11 @@ async function main() {
     try { if (navigator.share) await navigator.share({ title: 'Gașca mea', text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); $('crew-err').textContent = '📋 Link copiat!'; } } catch {}
   });
   const cq = new URLSearchParams(location.search).get('crew');
-  if (cq && cq.toUpperCase() !== realCrew?.code) joinCrew(cq).catch((e) => setMsg('Nu am putut intra în gașcă: ' + e.message, 'error'));
+  if (cq && cq.toUpperCase() !== realCrew?.code) {
+    // link de invitație: dacă nu ți-ai pus încă numele, ți-l cerem întâi (ca prietenii să te recunoască)
+    if (me().name === 'Eu') { openCrewDlg(); $('crew-codein').value = cq.toUpperCase(); setTimeout(() => $('crew-me').focus(), 100); }
+    else joinCrew(cq).catch((e) => setMsg('Nu am putut intra în gașcă: ' + e.message, 'error'));
+  }
   else if (realCrew) pullCrew().then(() => pushMe(true));
   drawCrewReal();
   $('pact-chip').addEventListener('click', () => pact && routeToNode(pact.nodeId, `🤝 Spre pactul gașcii: ${node(pact.nodeId).label} la ${pact.time}`).then(() => map3d?.focusNode(pact.nodeId)));

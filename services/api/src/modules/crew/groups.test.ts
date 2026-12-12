@@ -70,3 +70,20 @@ describe('👥 gașcă reală (cod + poziții)', () => {
     await request(app).delete(`/api/crew/groups/${code}/members/${ana.id}`).expect(204);
   });
 });
+
+describe('🔦 lanterna sincronizată', () => {
+  it('Eve o caută pe Ana -> Ana vede lanterna; oprită (găsite) -> dispare pentru Ana', () => {
+    const g = new CrewGroups(new RoutingStore());
+    const c = g.create('X', eve, T0);
+    const code = c.ok ? c.group.code : '';
+    g.join(code, ana, T0);
+    expect(g.setBeacon(code, eve.id, { to: 'phone-strain-99' }, T0)).toMatchObject({ ok: false, status: 400 });
+    g.setBeacon(code, eve.id, { to: ana.id }, T0);
+    let v = g.get(code, ana.id, T0 + 1000);
+    expect(v.ok && v.group.beacons).toEqual([{ from: eve.id, to: ana.id, at: T0 }]);
+    g.setBeacon(code, eve.id, { to: null, found: true }, T0 + 5000);
+    v = g.get(code, ana.id, T0 + 6000);
+    expect(v.ok && v.group.beacons.filter((b) => b.to === ana.id)).toEqual([]);
+    expect(v.ok && v.group.beacons.find((b) => b.from === eve.id)).toMatchObject({ to: null, found: true });
+  });
+});

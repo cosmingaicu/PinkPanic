@@ -27,7 +27,10 @@ export interface CrewGroup {
   version: number;
   members: Record<string, CrewMemberLive>;
   pact?: CrewPact;
+  beacons?: Record<string, CrewBeacon>;
 }
+export interface CrewBeacon { from: string; to: string | null; at: number; found?: boolean }
+export const BEACON_TTL_MS = 10 * 60_000;
 
 export interface CollectionLike<T> {
   get(id: string): T | undefined;
@@ -107,6 +110,19 @@ export class CrewGroups {
     return { ok: true as const, group: this.view(this.save(g), memberId, now) };
   }
 
+  /** 🔦 lanterna: `to` = pe cine cauți (null = oprită). Telefonul prietenului clipește în același cod. */
+  setBeacon(code: string, memberId: string, body: unknown, now = Date.now()) {
+    const g = this.load(normCode(code));
+    if (!g) return { ok: false as const, status: 404, error: 'Nu există gașcă cu acest cod' };
+    if (!g.members[memberId]) return { ok: false as const, status: 403, error: 'Nu ești în această gașcă' };
+    const b = (body ?? {}) as Record<string, unknown>;
+    const to = typeof b.to === 'string' ? b.to : null;
+    if (to && !g.members[to]) return { ok: false as const, status: 400, error: 'prietenul nu e în gașcă' };
+    g.beacons ??= {};
+    g.beacons[memberId] = { from: memberId, to, at: now, ...(b.found === true ? { found: true } : {}) };
+    return { ok: true as const, group: this.view(this.save(g), memberId, now) };
+  }
+
   get(code: string, memberId: string, now = Date.now()) {
     const g = this.load(normCode(code));
     if (!g) return { ok: false as const, status: 404, error: 'Nu există gașcă cu acest cod' };
@@ -122,7 +138,9 @@ export class CrewGroups {
       const base = { id: m.id, name: m.name, emoji: m.emoji, color: m.color, status, seenMin: Math.floor(age / 60_000) };
       return m.sharing && status !== 'offline' ? { ...base, nodeId: m.nodeId, x: m.x, y: m.y, energy: m.energy } : base;
     });
-    return { code: g.code, name: g.name, version: g.version, members, pact: g.pact ?? null };
+    // doar lanternele care te privesc (tu cauți / ești căutat / tocmai s-a oprit una a ta), cele recente
+    const beacons = Object.values(g.beacons ?? {}).filter((b) => now - b.at < BEACON_TTL_MS && (b.from === _viewer || b.to === _viewer || b.to === null));
+    return { code: g.code, name: g.name, version: g.version, members, pact: g.pact ?? null, beacons };
   }
 
   private cleanMember(raw: unknown, now: number) {

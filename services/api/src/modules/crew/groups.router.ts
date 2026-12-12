@@ -53,6 +53,11 @@ export function mountCrewGroupRoutes(router: Router, ctx: ModuleContext, groups:
     if (ok) emit(String(req.params.code).toUpperCase(), -1, 'left');
     res.status(ok ? 204 : 404).end();
   });
+  router.put('/api/crew/groups/:code/beacon', (req: Request, res: Response) => {
+    const r = groups.setBeacon(String(req.params.code), String(req.body?.me ?? ''), req.body);
+    if (r.ok) emit(r.group.code, r.group.version, 'beacon');
+    send(res, r);
+  });
   router.put('/api/crew/groups/:code/pact', (req: Request, res: Response) => {
     const r = groups.setPact(String(req.params.code), String(req.body?.me ?? ''), req.body);
     if (r.ok) emit(r.group.code, r.group.version, 'pact');
