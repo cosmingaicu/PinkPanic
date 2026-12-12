@@ -27,13 +27,13 @@ describe('😇 îngeri', () => {
     expect(list.body.angels).toMatchObject([{ email: 'ion@mail.ro', teamId: 'med-1', hasAccount: false }]);
 
     const login = accounts.login({ email: 'ion@mail.ro', password: 'parola1', profile: { name: 'Ion' } });
-    const token = login.ok && 'account' in login ? login.account.token : '';
+    const token = (login.ok && 'account' in login && login.account?.token) || '';
     const me = await request(a).get('/api/angels/me').set('x-account-token', token).expect(200);
     expect(me.body).toMatchObject({ email: 'ion@mail.ro', teamId: 'med-1', crewToken: 'crew-secret', name: 'Ion' });
 
     await request(a).get('/api/angels/me').expect(401);
     const other = accounts.login({ email: 'ana@mail.ro', password: 'parola1' });
-    await request(a).get('/api/angels/me').set('x-account-token', other.ok && 'account' in other ? other.account.token : '').expect(403);
+    await request(a).get('/api/angels/me').set('x-account-token', (other.ok && 'account' in other && other.account?.token) || '').expect(403);
 
     await request(a).delete('/api/angels/ion@mail.ro').set('authorization', 'Bearer op').expect(204);
     await request(a).get('/api/angels/me').set('x-account-token', token).expect(403);
