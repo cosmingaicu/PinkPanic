@@ -59,3 +59,26 @@ export function diffClosed(published, draft) {
     toOpen: [...p].filter((id) => !d.has(id)),
   };
 }
+
+/** Capetele implicite pentru previzualizare: intrarea -> scena principală (citite din zone, nu id-uri fixe). */
+export function defaultEnds(map) {
+  const locs = map.nodes.filter((n) => n.kind === 'location');
+  const zoneNode = (type) => map.zones.filter((z) => z.type === type).map((z) => map.nodes.find((n) => n.id === z.nodeId)).filter(Boolean);
+  const from = zoneNode('entrance')[0] ?? locs[0];
+  const stages = zoneNode('stage');
+  const to = stages.find((n) => /principal|main/i.test(n.label + n.id)) ?? stages.sort((a, b) => (b.crowd ?? 0) - (a.crowd ?? 0))[0] ?? locs[locs.length - 1];
+  return { from: from?.id, to: to?.id };
+}
+
+/** Blocaje rapide pentru demo, calculate pe drumul intrare -> scenă (merg pe orice graf). */
+export function demoPresets(map) {
+  const { from, to } = defaultEnds(map);
+  const p = from && to ? previewPath(map, from, to) : { found: false, edges: [] };
+  if (!p.found || !p.edges.length) return { central: [], stage: [], entrance: [] };
+  const e = p.edges;
+  return {
+    central: e.length >= 3 ? e.slice(1, -1) : [e[Math.floor(e.length / 2)]],
+    stage: [e[e.length - 1]],
+    entrance: [e[0]],
+  };
+}

@@ -2,7 +2,7 @@
 // Operatorul închide/redeschide alei (ciornă), vede traseul înainte/după, apoi publică
 // prin POST /api/routes/publish -> route.published. Sliderele de aglomerație folosesc
 // POST /api/routes/crowd. Totul e schematic și demonstrativ (date sintetice).
-import { previewPath, zonesForEdges, diffClosed } from './graph-preview.js';
+import { previewPath, zonesForEdges, diffClosed, defaultEnds, demoPresets } from './graph-preview.js';
 import { createRespondersLayer, TEAM_STYLE, fmtEta } from '../responders-layer.js';
 
 const BASE = window.FESTIVAL_API ?? '';
@@ -572,7 +572,8 @@ async function poll() {
 
 function fillSelects() {
   const locs = state.map.nodes.filter((n) => n.kind === 'location');
-  for (const [id, def] of [['from', 'gate'], ['to', 'stage-main']]) {
+  const ends = defaultEnds(state.map);
+  for (const [id, def] of [['from', ends.from], ['to', ends.to]]) {
     const s = $(id);
     s.replaceChildren(...locs.map((n) => new Option(n.label, n.id)));
     s.value = def;
@@ -589,7 +590,7 @@ async function main() {
   $('btn-sim-sos').addEventListener('click', simulateSos);
   for (const b of document.querySelectorAll('[data-preset]')) {
     b.addEventListener('click', () => {
-      const ids = b.dataset.preset ? b.dataset.preset.split(',') : [];
+      const ids = b.dataset.preset ? demoPresets(state.map)[b.dataset.preset] ?? [] : [];
       state.draft = new Set(ids);
       if (ids.length && !$('reason').value) $('reason').value = b.textContent + ' (simulare)';
       if (!ids.length) $('reason').value = 'Toate aleile redeschise';
@@ -602,7 +603,8 @@ async function main() {
     fillSelects();
     const simWhere = $('sim-where');
     simWhere.replaceChildren(...state.map.nodes.filter((n) => n.kind === 'location').map((n) => new Option(n.label, n.id)));
-    simWhere.value = 'bar';
+    const locIds = state.map.nodes.filter((n) => n.kind === 'location').map((n) => n.id);
+    simWhere.value = locIds.includes('bar') ? 'bar' : locIds[Math.min(3, locIds.length - 1)];
     renderAll();
     await loadResponders();
   } catch (err) {

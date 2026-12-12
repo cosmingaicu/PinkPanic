@@ -2,14 +2,16 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import request from 'supertest';
 import { createDevApp } from './dev-server';
 import { RoutingStore } from './store';
-import fixture from '../../../../../packages/contracts/fixtures/festival-graph.json';
+import fixture from './__fixtures__/graph-v1.json';
+import type { FestivalGraph } from '../../../../../packages/contracts/src/graph';
+const G = fixture as FestivalGraph;
 
 let app: ReturnType<typeof createDevApp>['app'];
 let events: ReturnType<typeof createDevApp>['events'];
 let store: RoutingStore;
 
 beforeEach(() => {
-  store = new RoutingStore();
+  store = new RoutingStore(G);
   ({ app, events } = createDevApp(store));
 });
 
@@ -59,7 +61,7 @@ describe('Panou operator · slider aglomerație (POST /api/routes/crowd)', () =>
   it('reset readuce valorile din fixture, fără să modifice fixture-ul', async () => {
     await request(app).post('/api/routes/crowd').send({ edgeId: 'e8', crowdPenalty: 3 }).expect(201);
     await request(app).post('/api/routes/crowd').send({ nodeId: 'wc', crowd: 120 }).expect(201);
-    const fixtureE8 = (fixture as any).edges.find((e: any) => e.id === 'e8').crowdPenalty;
+    const fixtureE8 = (G as any).edges.find((e: any) => e.id === 'e8').crowdPenalty;
     expect(fixtureE8).toBe(1.5); // fixture-ul rămâne neatins
     const res = await request(app).post('/api/routes/crowd/reset').expect(201);
     expect(res.body.payload.routeVersion).toBe(4);

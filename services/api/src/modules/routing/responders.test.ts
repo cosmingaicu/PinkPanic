@@ -3,13 +3,16 @@ import request from 'supertest';
 import { RoutingStore } from './store';
 import { ResponderStore, positionAt } from './responders';
 import { createDevApp } from './dev-server';
+import fixture from './__fixtures__/graph-v1.json';
+import type { FestivalGraph } from '../../../../../packages/contracts/src/graph';
+const G = fixture as FestivalGraph;
 
 let t = 0;
 let routing: RoutingStore;
 let r: ResponderStore;
 beforeEach(() => {
   t = 1_000_000;
-  routing = new RoutingStore();
+  routing = new RoutingStore(G);
   r = new ResponderStore(routing, { now: () => t, speed: 5 });
 });
 const advance = (sec: number) => (t += sec * 1000);
@@ -84,7 +87,7 @@ describe('Echipaje SOS · motor', () => {
 
 describe('Echipaje SOS · API', () => {
   it('dispatch -> snapshot -> target -> finish, cu evenimente', async () => {
-    const { app, events } = createDevApp(new RoutingStore());
+    const { app, events } = createDevApp(new RoutingStore(G));
     const d = await request(app).post('/api/responders/dispatch').send({ sosId: 'sos-1', category: 'medical', nodeId: 'bar' }).expect(201);
     expect(d.body.team.label).toMatch(/medical/);
     expect(events.at(-1)?.type).toBe('responder.dispatched');
@@ -101,11 +104,26 @@ describe('Echipaje SOS · API', () => {
   });
 
   it('erori: 400 fără sosId / loc, 404 nod sau misiune necunoscută', async () => {
-    const { app } = createDevApp(new RoutingStore());
+    const { app } = createDevApp(new RoutingStore(G));
     await request(app).post('/api/responders/dispatch').send({ nodeId: 'bar' }).expect(400);
     await request(app).post('/api/responders/dispatch').send({ sosId: 'x' }).expect(400);
     await request(app).post('/api/responders/dispatch').send({ sosId: 'x', nodeId: 'nope' }).expect(404);
     await request(app).post('/api/responders/nope/target').send({ nodeId: 'bar' }).expect(404);
     await request(app).post('/api/responders/nope/finish').expect(404);
+  });
+});
+
+describe('Echipaje SOS · graf diferit', () => {
+  it('bazele lipsă sunt mutate pe zone existente, fără dubluri', async () => {
+    const { resolveTeams, DEFAULT_TEAMS } = await import('./responders');
+    const g = structuredClone(G) as any;
+    g.nodes = g.nodes.map((n: any) => (n.id === 'medical' ? { ...n, id: 'med-tent' } : n));
+    g.edges = g.edges.map((e: any) => ({ ...e, from: e.from === 'medical' ? 'med-tent' : e.from, to: e.to === 'medical' ? 'med-tent' : e.to }));
+    g.zones = g.zones.map((z: any) => (z.nodeId === 'medical' ? { ...z, nodeId: 'med-tent' } : z));
+    const teams = resolveTeams(g, DEFAULT_TEAMS);
+    expect(teams.find((t) => t.id === 'med-1')!.baseNodeId).toBe('med-tent');
+    expect(new Set(teams.map((t) => t.baseNodeId)).size).toBe(teams.length);
+    const store = new ResponderStore(new RoutingStore(g));
+    expect(store.dispatch({ sosId: 'x', category: 'medical', nodeId: 'bar' }).created).toBe(true);
   });
 });

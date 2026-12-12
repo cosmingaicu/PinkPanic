@@ -4,6 +4,7 @@ import type {
   MissionView, MissionWaypoint, ResponderKind, ResponderTeam, RespondersSnapshot,
 } from '../../../../../packages/contracts/src/responders';
 import type { RoutingStore } from './store';
+import type { FestivalGraph } from '../../../../../packages/contracts/src/graph';
 import { buildAdjacency } from './graph';
 import { dijkstraAll, shortestPath } from './dijkstra';
 
@@ -21,6 +22,30 @@ export const DEFAULT_TEAMS: ResponderTeam[] = [
   { id: 'sec-2', label: 'Securitate 2', kind: 'security', baseNodeId: 'food' },
   { id: 'stw-1', label: 'Steward Info', kind: 'steward', baseNodeId: 'info' },
 ];
+
+/** Zonele preferate ca bază, dacă nodul implicit nu există în graf (graful poate crește/schimba id-uri). */
+const BASE_ZONE: Record<ResponderKind, string[]> = {
+  medical: ['medical', 'chill', 'info'],
+  security: ['entrance', 'food', 'stage'],
+  steward: ['info', 'entrance'],
+};
+
+/** Leagă echipajele de noduri care chiar există în graful curent. */
+export function resolveTeams(graph: FestivalGraph, teams: ResponderTeam[]): ResponderTeam[] {
+  const ids = new Set(graph.nodes.map((n) => n.id));
+  const used = new Set<string>();
+  const locations = graph.nodes.filter((n) => n.kind === 'location').map((n) => n.id);
+  return teams.map((t) => {
+    let base = ids.has(t.baseNodeId) && !used.has(t.baseNodeId) ? t.baseNodeId : undefined;
+    for (const type of BASE_ZONE[t.kind]) {
+      if (base) break;
+      base = graph.zones.find((z) => z.type === type && !used.has(z.nodeId) && ids.has(z.nodeId))?.nodeId;
+    }
+    base ??= locations.find((id) => !used.has(id)) ?? locations[0] ?? graph.nodes[0].id;
+    used.add(base);
+    return { ...t, baseNodeId: base };
+  });
+}
 
 const KIND_FOR: Record<string, ResponderKind> = { medical: 'medical', security: 'security', lost: 'steward', other: 'steward' };
 
@@ -62,7 +87,7 @@ export class ResponderStore {
   constructor(private routing: RoutingStore, opts: { now?: () => number; speed?: number; teams?: ResponderTeam[] } = {}) {
     this.now = opts.now ?? Date.now;
     this.speed = opts.speed ?? 5;
-    this.teams = opts.teams ?? DEFAULT_TEAMS;
+    this.teams = resolveTeams(routing.graph, opts.teams ?? DEFAULT_TEAMS);
   }
 
   private node(id: string) {
