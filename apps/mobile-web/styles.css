@@ -633,11 +633,11 @@ body.card-open .gps-chip:not(.cal) { display: none; }
 .avatar-stage-card { position: relative; width: min(760px, 94%); height: min(560px, 62dvh); min-height: 260px; margin: 20px auto 14px; overflow: hidden; display: grid; place-items: center; border: 1px solid #ff4fa355; border-radius: 24px; background: radial-gradient(ellipse at 50% 40%, #421454 0, #1d102c 40%, #0c0815 80%); box-shadow: inset 0 0 60px #ff4fa31c, 0 18px 48px #0007; }
 .avatar-stage-card::before, .avatar-stage-card::after { content: ''; position: absolute; width: 140%; height: 1px; background: linear-gradient(90deg, transparent, #ff4fa399, transparent); transform: rotate(-20deg); }
 .avatar-stage-card::after { transform: rotate(20deg); background: linear-gradient(90deg, transparent, #a04dff99, transparent); }
-.avatar-stage-card-head { position: absolute; z-index: 2; inset: 18px 20px auto; display: flex; justify-content: space-between; color: #c8b7e5; font-size: 11px; font-weight: 900; letter-spacing: 2px; }
+.avatar-stage-card-head { position: absolute; z-index: 4; inset: 18px 20px auto; display: flex; justify-content: space-between; color: #c8b7e5; font-size: 11px; font-weight: 900; letter-spacing: 2px; }
 .avatar-stage-live { color: #ff79ba; }
 #avatar-stage-frame { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; min-height: 0; border: 0; background: #0c0815; }
 #avatar-stage-frame[hidden] { display: none; }
-.avatar-stage-placeholder { position: relative; z-index: 1; display: flex; width: min(340px, 82%); flex-direction: column; align-items: center; gap: 12px; text-align: center; color: #e8def5; }
+.avatar-stage-placeholder { position: absolute; z-index: 3; inset: 0; display: flex; width: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; color: #e8def5; background: radial-gradient(ellipse at 50% 40%, #421454 0, #1d102c 40%, #0c0815 80%); }
 .avatar-stage-placeholder[hidden] { display: none; }
 .avatar-stage-silhouette { width: clamp(86px, 16vw, 142px); height: auto; max-height: 42%; overflow: visible; fill: #ff4fa3; filter: drop-shadow(0 0 24px #ff4fa388); opacity: .9; }
 .avatar-stage-placeholder > span { color: #ffb6da; font-size: 11px; font-weight: 900; letter-spacing: 2px; }

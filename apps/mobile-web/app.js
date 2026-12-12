@@ -2028,10 +2028,21 @@ const stagePlaceholder = $('avatar-stage-placeholder');
 const stageNote = $('avatar-stage-note');
 let stageLoadStarted = false;
 let stageReady = false;
+let stageAvatarShown = false;
 function showPreviewAvatar() {
   const spec = mySpec();
-  if (!stageReady || !spec) return;
+  if (!stageReady) return;
+  if (!spec) {
+    stageNote.textContent = 'Nu am găsit un avatar salvat în acest browser. Salvează avatarul în prima pagină, apoi revino aici.';
+    return;
+  }
+  stageAvatarShown = false;
+  stagePlaceholder.hidden = false;
+  stageNote.textContent = 'Se aplică avatarul salvat în preview…';
   stageFrame.contentWindow.postMessage({ target: 'raveavatar', cmd: 'showAvatar', data: spec }, location.origin);
+  setTimeout(() => {
+    if (stageReady && !stageAvatarShown) stageNote.textContent = 'Unity nu a confirmat afișarea avatarului. Verifică dacă avatarul este salvat în prima pagină.';
+  }, 8000);
 }
 function stopPreviewMic() {
   if (stageReady) stageFrame.contentWindow.postMessage({ target: 'raveavatar', cmd: 'stopMic' }, location.origin);
@@ -2045,7 +2056,7 @@ document.querySelectorAll('[data-avatar-page]').forEach((button) => button.addEv
   if (page === 'stage' && !stageLoadStarted) {
     stageLoadStarted = true;
     stageNote.textContent = 'Se încarcă preview-ul Unity…';
-    stageFrame.src = '/raveavatar/index.html?bg=%230c0815';
+    stageFrame.src = '/raveavatar/index.html?style=neon&bg=%230c0815';
     stageFrame.hidden = false;
     setTimeout(() => {
       if (!stageReady) stageNote.textContent = 'Preview-ul Unity nu s-a încărcat. Verifică suportul WebGL și reîncarcă pagina.';
@@ -2073,9 +2084,14 @@ window.addEventListener('message', (event) => {
   if (event.source === stageFrame.contentWindow && event.data?.source === 'raveavatar') {
     if (event.data.type === 'ready') {
       stageReady = true;
-      stagePlaceholder.hidden = true;
       stageFrame.contentWindow.postMessage({ target: 'raveavatar', cmd: 'setQueueEnabled', data: false }, location.origin);
       showPreviewAvatar();
+    } else if (event.data.type === 'avatarShown') {
+      stageAvatarShown = true;
+      stagePlaceholder.hidden = true;
+    } else if (event.data.type === 'avatarRejected') {
+      stagePlaceholder.hidden = false;
+      stageNote.textContent = 'Unity nu a recunoscut avatarul. Deschide prima pagină și salvează-l din nou.';
     }
     return;
   }
