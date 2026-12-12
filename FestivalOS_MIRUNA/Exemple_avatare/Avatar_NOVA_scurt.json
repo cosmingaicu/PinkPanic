@@ -1,0 +1,29 @@
+{
+  "version": "contract-v1",
+  "identity": {
+    "nickname": "NOVA",
+    "universe": "raver"
+  },
+  "face": {
+    "skinTone": "#7a4a32",
+    "freckles": true
+  },
+  "eyes": {
+    "color": "#a070ff"
+  },
+  "hair": {
+    "style": "ponytail",
+    "color": "#1a1412"
+  },
+  "outfit": {
+    "id": "oversized_hoodie",
+    "color": "#ff2d95"
+  },
+  "gear": {
+    "glasses": "round_glasses",
+    "hat": "bucket_hat"
+  },
+  "aura": {
+    "color": "#b04cff"
+  }
+}

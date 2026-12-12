@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test integrare Rave Avatar</title>
+  <style>
+    body { margin: 0; font: 14px system-ui, sans-serif; background: #140c22; color: #eee; display: grid; grid-template-columns: 300px 1fr; height: 100vh; }
+    aside { padding: 16px; border-right: 1px solid #2a1c40; overflow: auto; }
+    button { display: block; width: 100%; margin: 6px 0; padding: 10px; border-radius: 8px; border: 1px solid #3a2a55; background: #22163a; color: #fff; cursor: pointer; }
+    button.main { background: linear-gradient(90deg, #ff2d95, #b04cff); border: 0; font-weight: 700; }
+    #robot { height: 100vh; }
+    #log { font: 12px monospace; white-space: pre-wrap; color: #9f8fc0; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <aside>
+    <h3>Test integrare</h3>
+    <p>Simulează aplicația colegei. Pune acest fișier și <code>raveavatar-sdk.js</code> lângă folderul build-ului (<code>raveavatar/</code>).</p>
+    <button class="main" id="create">„Creează avatarul” (apare imediat)</button>
+    <label>Imaginea avatarului (PNG exportat) <input type="file" id="png" accept="image/png,image/jpeg"></label>
+    <button id="queue5">Adaugă 5 persoane în coadă</button>
+    <button id="mic">🎤 Pornește microfonul</button>
+    <button id="demo">▶ Piesa demo (fără microfon)</button>
+    <button id="style">Neon → Hologramă → Statuie</button>
+    <button id="next">Persoana următoare</button>
+    <label>Fundal <input type="color" id="bg" value="#140c22"></label>
+    <div id="log"></div>
+  </aside>
+  <main id="robot"></main>
+
+  <script src="raveavatar-sdk.js"></script>
+  <script>
+    var screen = RaveAvatarScreen.mount(document.getElementById("robot"), {
+      src: "raveavatar/index.html", background: "#140c22", interval: 10
+    });
+    var log = function (t) { document.getElementById("log").textContent = t + "\n" + document.getElementById("log").textContent; };
+    screen.on("*", function (type, data) { log(type + " " + JSON.stringify(data)); });
+
+    var hair = ["buzzcut", "short", "curly", "long_straight", "ponytail", "mohawk", "afro", "spiky", "bun", "bald"];
+    var beards = ["none", "none", "stubble", "mustache", "goatee", "full_beard"];
+    var hats = ["none", "none", "none", "cap", "beanie", "bucket_hat", "bandana"];
+    var glasses = ["none", "round_glasses", "square_glasses", "led_visor", "sunglasses"];
+    var colors = ["#ff2d95", "#1e90ff", "#22dd66", "#ffbb00", "#7b2cff", "#ff4500", "#111111", "#eeeeee"];
+    var universes = ["raver", "cyber", "robo", "punk", "dark angel", "samurai", "alien", "street"];
+    var names = ["NOVA", "LUCA", "MAYA", "REX", "IRIS", "DAN", "ZOE", "KAI", "ANA", "VLAD"];
+    function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+    function randomAvatar() {
+      return {
+        id: "test_" + Math.random().toString(36).slice(2, 8),
+        identity: { nickname: pick(names), universe: pick(universes) },
+        face: { skinTone: pick(["#f3d2bd", "#e8c3a6", "#c68e6a", "#7a4a32", "#4a2e20"]), freckles: Math.random() < 0.3, beard: pick(beards) },
+        eyes: { color: pick(["#3fa7ff", "#2ecc71", "#6b4a2b", "#9b5cff", "#ff3b30", "#00e5ff"]) },
+        hair: { style: pick(hair), color: pick(["#1a1412", "#5a3a22", "#e8e8f0", "#ff2d55", "#ffd27a", "#9b5cff"]) },
+        outfit: { id: "oversized_hoodie", color: pick(colors) },
+        gear: { glasses: pick(glasses), hat: pick(hats), hatColor: pick(colors),
+                headphones: Math.random() < 0.3, chain: Math.random() < 0.3, earrings: Math.random() < 0.3 },
+        aura: { color: pick(colors) }
+      };
+    }
+    document.getElementById("create").onclick = function () { screen.showAvatar(randomAvatar()); };
+    document.getElementById("queue5").onclick = function () { for (var i = 0; i < 5; i++) screen.enqueue(randomAvatar()); };
+    document.getElementById("mic").onclick = function () { screen.startMic(); };
+    document.getElementById("demo").onclick = function () { screen.setAudioMode("demo"); };
+    var styles = ["neon", "hologram", "marble"], si = 0;
+    document.getElementById("style").onclick = function () { si = (si + 1) % 3; screen.setSkinStyle(styles[si]); };
+    // test cu desenul real: alegi PNG-ul exportat din aplicație → robotul primește fața, părul și hanoracul din el
+    document.getElementById("png").onchange = function (e) {
+      var f = e.target.files[0]; if (!f) return;
+      var r = new FileReader();
+      r.onload = function () { screen.showAvatar({ id: f.name, nickname: f.name.replace(/\.[^.]+$/, "") }, r.result); };
+      r.readAsDataURL(f);
+    };
+    document.getElementById("next").onclick = function () { screen.next(); };
+    document.getElementById("bg").oninput = function (e) { document.body.style.background = e.target.value; screen.setBackground(e.target.value); };
+  </script>
+</body>
+</html>

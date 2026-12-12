@@ -1,0 +1,30 @@
+{
+  "identity": {
+    "nickname": "LUCA",
+    "universe": "cyber"
+  },
+  "face": {
+    "skinTone": "#e8c3a6",
+    "freckles": false,
+    "beard": "stubble"
+  },
+  "hair": {
+    "style": "curly",
+    "color": "#3b2a20"
+  },
+  "outfit": {
+    "id": "oversized_hoodie",
+    "color": "#1e90ff"
+  },
+  "gear": {
+    "glasses": "none",
+    "headphones": true,
+    "chain": true
+  },
+  "aura": {
+    "color": "#00e5ff"
+  },
+  "eyes": {
+    "color": "#3fa7ff"
+  }
+}

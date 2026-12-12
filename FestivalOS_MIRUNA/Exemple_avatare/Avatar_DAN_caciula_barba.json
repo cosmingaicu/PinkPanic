@@ -1,0 +1,29 @@
+{
+  "identity": {
+    "nickname": "DAN",
+    "universe": "street"
+  },
+  "face": {
+    "skinTone": "#c68e6a",
+    "beard": "full_beard"
+  },
+  "eyes": {
+    "color": "#6b4a2b"
+  },
+  "hair": {
+    "style": "short",
+    "color": "#3b2a20"
+  },
+  "outfit": {
+    "id": "hoodie",
+    "color": "#ff8c00"
+  },
+  "gear": {
+    "hat": "beanie",
+    "hatColor": "#222222",
+    "headphones": true
+  },
+  "aura": {
+    "color": "#ffaa00"
+  }
+}
