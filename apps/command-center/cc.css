@@ -269,3 +269,5 @@ body.simple .adv-only { display: none !important; }
 .inbox .sx-wait { display: block; width: 100%; color: var(--muted); font-size: 11px; margin-top: 2px; }
 .inbox .sx-snap { display: block; width: 100%; max-height: 160px; object-fit: cover; border-radius: 10px; margin: 6px 0 2px; border: 1px solid #3a1530; }
 body.simple .inbox { max-height: none; }
+
+.inbox li.sx.sensor { border-left-color: #4cc9f0; }

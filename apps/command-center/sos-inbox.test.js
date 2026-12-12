@@ -6,6 +6,8 @@ describe('inbox SOS operator', () => {
     expect(sosSource({ reporterId: 'cam-C1' }).kind).toBe('camera');
     expect(sosSource({ message: '📷 Camera C1: persoană căzută' }).kind).toBe('camera');
     expect(sosSource({ reporterId: 'dev-abc', message: 'Am nevoie de ajutor' }).kind).toBe('app');
+    expect(sosSource({ message: '📳 Cădere detectată automat' }).kind).toBe('sensor');
+    expect(sosSource({ reporterId: 'fall-abc' }).kind).toBe('sensor');
   });
   it('combină listele pe echipaje fără dubluri, NOU primele', () => {
     const a = [{ id: 's1', status: 'assigned', createdAt: '2026-12-12T10:00:00Z' }, { id: 's2', status: 'new', createdAt: '2026-12-12T10:01:00Z' }];

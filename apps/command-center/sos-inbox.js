@@ -20,6 +20,7 @@ export function sosSource(item) {
   const rid = String(item?.reporterId ?? '');
   const msg = String(item?.message ?? '');
   if (rid.startsWith('cam-') || msg.startsWith('📷')) return { kind: 'camera', icon: '📷', label: 'Cameră' };
+  if (rid.startsWith('fall-') || msg.startsWith('📳')) return { kind: 'sensor', icon: '📳', label: 'Senzor cădere' };
   return { kind: 'app', icon: '📱', label: 'Aplicație' };
 }
 
@@ -98,7 +99,7 @@ export function initSosInbox(ctx) {
       return;
     }
     if (!items.length) {
-      box.innerHTML = '<li class="muted">Niciun SOS deschis. Vin aici din aplicație 📱 și din camere 📷.</li>';
+      box.innerHTML = '<li class="muted">Niciun SOS deschis. Vin aici din aplicație 📱, camere 📷 și senzori de cădere 📳.</li>';
       return;
     }
     for (const s of items) {
