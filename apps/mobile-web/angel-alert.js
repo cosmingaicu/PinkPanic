@@ -44,6 +44,14 @@ function overlay(sos) {
   el.querySelector('#aa-title').textContent = CAT[sos.category] ?? 'Cineva cere ajutor';
   el.querySelector('#aa-where').textContent = `📍 ${sos.location?.label ?? sos.location?.nodeId ?? 'locație pe hartă'}`;
   el.querySelector('#aa-msg').textContent = sos.message ? `„${sos.message}”` : '';
+  // 🎥 alertă din cameră: îngerul vede clipul de 3 s înainte să plece
+  fetch(`${BASE}/api/cameras/links`).then((r) => (r.ok ? r.json() : {})).then((links) => {
+    const inc = links?.[sos.id];
+    if (!inc || !document.getElementById('angel-alert')) return;
+    const slot = document.createElement('div');
+    el.querySelector('#aa-msg').after(slot);
+    import('./cam-clip.js').then(({ mountCamClip }) => mountCamClip(slot, inc, { height: 190 }));
+  }).catch(() => {});
   el.querySelector('#aa-go').addEventListener('click', () => {
     localStorage.setItem(CREW_KEY, JSON.stringify({ token: me.crewToken, teamId: me.teamId }));
     location.href = `./echipaj.html#sos=${encodeURIComponent(sos.id)}`;

@@ -639,6 +639,16 @@ async function main() {
       onChange: loadResponders,
     });
     initAngels({ req, toast });
+    // 🧭 Simplu (implicit) / Avansat: în modul simplu vezi doar harta, SOS-urile și anunțurile
+    const SIMPLE_KEY = 'festivalos.cc.simple';
+    const setSimple = (on) => {
+      document.body.classList.toggle('simple', on);
+      $('btn-simple').textContent = on ? '⚙️ Avansat' : '✨ Simplu';
+      $('btn-simple').classList.toggle('on', !on);
+      localStorage.setItem(SIMPLE_KEY, on ? '1' : '0');
+    };
+    setSimple(localStorage.getItem(SIMPLE_KEY) !== '0');
+    $('btn-simple').addEventListener('click', () => setSimple(!document.body.classList.contains('simple')));
   } catch (err) {
     setLive(false);
     msg('Nu găsesc API-ul. Pornește `npm run dev:eve` și deschide http://localhost:4100/command-center/', 'error');

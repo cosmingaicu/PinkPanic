@@ -130,3 +130,16 @@ content-type: application/json
 - Limita serverului (1 SOS deschis pe `reporterId`) face de la sine de-duplicare: o cameră nu trimite 50 de alerte pentru același incident. Răspunsul 429 înseamnă „deja raportat”.
 - Fără Cosmin: butonul **📷 Simulează alertă cameră** din panou trimite exact corpul de mai sus.
 - Funcție gata de folosit: `cameraSosRequest()` din `apps/command-center/sos-inbox.js`.
+
+## 6. Pod automat cu `gaicu/demo_app.py` (gata, fără modificări la Cosmin)
+
+```bash
+# terminal 1 (Cosmin)
+cd gaicu && python demo_app.py --source http://IP_TELEFON:8080/video     # sau --mock
+# terminal 2 (noi)
+CAMERA_URL=http://127.0.0.1:8081 CAMERA_NODE=stage-main CAMERA_NAME=C1 npm run dev:full
+# PowerShell:  $env:CAMERA_URL="http://127.0.0.1:8081"; $env:CAMERA_NODE="stage-main"; npm run dev:full
+```
+- Serverul citește la 2 s `GET /api/incidents`. Fiecare incident nou (`fight`, `mosh`) devine un SOS de siguranță în panou, cu poza din cameră (`/api/cameras/snapshot/:id`).
+- Din panou: **✖ Fals** trimite `false_alarm` înapoi camerei. **Trimite / A ajuns / Rezolvat** trimite `confirmed`.
+- Starea podului: `GET /api/cameras/status`.
