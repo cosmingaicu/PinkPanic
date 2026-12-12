@@ -38,7 +38,15 @@ Pe unde vine:
 
 ID-uri fără piesă 3D încă: `halo`, `antenna`, `horns` (ignorate), `mask` (devine bandană). `variant: LYRA` folosește același corp ca ATLAS.
 
-### Look-ul Neon (implicit) și skin-ul din imaginea avatarului
+### Look-ul „personaj de joc” (implicit)
+
+Shader `GameToon`: robotul are culorile reale ale persoanei (piele, haine, pantaloni, pantofi), lumină moale în două tonuri și un contur subțire închis, ca personajele din jocuri. Neonul rămâne ca accent: un contur de lumină în culoarea aurei, care pulsează pe beat.
+- **Fața** e desenată direct pe cap (fără plăcuță separată): ochi cu iris în culoarea aleasă, sprâncene în culoarea părului, nas, gură după expresie (zâmbet, „cool”, serios), obraji, pistrui, tuș/gene.
+- **Haina** se vede pe material: hanorac mat (cu glugă), piele lucioasă, armură metalică cu panouri, techwear cu curele în culoarea de accent, raver cu dungi neon.
+- **Părul** e făcut din șuvițe mai groase și netede (`HairStrandBuilder.Thickness`, `Density`).
+- Tasta **L**: Game → Neon → Hologramă → Statuie.
+
+### Look-ul Neon și skin-ul din imaginea avatarului
 
 **Neon** (shader `NeonTwin`): suprafețe **opace**, luminate, cu **contur neon** și scanlines, ca în referințele holografice. Nimic nu se mai suprapune (păr peste față peste corp). Tasta **L**: Neon → Hologramă → Statuie.
 

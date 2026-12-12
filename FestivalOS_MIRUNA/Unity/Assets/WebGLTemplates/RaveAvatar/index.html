@@ -48,7 +48,7 @@
       setQueueInterval: function (sec) { send("SetQueueInterval", sec); },
       setQueueEnabled: function (on) { send("SetQueueEnabled", on ? "1" : "0"); },
       setBackground: function (hex) { document.documentElement.style.setProperty("--rave-bg", hex); send("SetBackground", hex); },
-      setSkinStyle: function (s) { send("SetSkinStyle", s); },                   // "neon" | "hologram" | "marble"
+      setSkinStyle: function (s) { send("SetSkinStyle", s); },                   // "game" (implicit) | "neon" | "hologram" | "marble"
       startMic: function () { send("StartMicrophone"); },
       stopMic: function () { send("StopMicrophone"); },
       setAudioMode: function (m) { send("SetAudioMode", m); },                   // "mic" | "demo" | "manual"

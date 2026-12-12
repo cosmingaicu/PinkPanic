@@ -30,8 +30,9 @@ namespace RaveAvatar
 
         [Header("Ce se vede")]
         public SceneMode sceneMode = SceneMode.RobotOnly;
-        [Tooltip("Neon = hologramă opacă cu contur (lizibilă). Hologram = transparent aditiv. CyberMarble = statuie de marmură. Tasta L comută.")]
-        public CharacterBuilder.SkinStyle skinStyle = CharacterBuilder.SkinStyle.Neon;
+        [Tooltip("Game = personaj de joc (culori reale, față desenată, contur). Neon = sticlă neon. Hologram = transparent. CyberMarble = statuie. Tasta L comută.")]
+        public CharacterBuilder.SkinStyle skinStyle = CharacterBuilder.SkinStyle.Game;
+        [SerializeField, HideInInspector] bool gameLookDefaultApplied;
         [Tooltip("Shader-ul Neon (completat de setup; altfel îl caută după nume).")]
         public Shader neonShader;
         [Tooltip("Fundalul, ca să se potrivească cu interfața aplicației. Se poate schimba și din pagină (SetBackground).")]
@@ -413,8 +414,19 @@ namespace RaveAvatar
         }
 
         /// <summary>Neon → Hologramă → Statuie → Neon.</summary>
-        public void ToggleSkinStyle() => SetSkinStyle(skinStyle == CharacterBuilder.SkinStyle.Neon ? CharacterBuilder.SkinStyle.Hologram
-            : skinStyle == CharacterBuilder.SkinStyle.Hologram ? CharacterBuilder.SkinStyle.CyberMarble : CharacterBuilder.SkinStyle.Neon);
+        public void ToggleSkinStyle() => SetSkinStyle(
+              skinStyle == CharacterBuilder.SkinStyle.Game ? CharacterBuilder.SkinStyle.Neon
+            : skinStyle == CharacterBuilder.SkinStyle.Neon ? CharacterBuilder.SkinStyle.Hologram
+            : skinStyle == CharacterBuilder.SkinStyle.Hologram ? CharacterBuilder.SkinStyle.CyberMarble
+            : CharacterBuilder.SkinStyle.Game);
+
+        // scenele vechi aveau Neon salvat: trecem o singură dată pe noul look implicit (Game)
+        void OnValidate()
+        {
+            if (gameLookDefaultApplied) return;
+            gameLookDefaultApplied = true;
+            skinStyle = CharacterBuilder.SkinStyle.Game;
+        }
 
         public void SetHudVisible(bool v) { if (hud) hud.SetVisible(v); }
 

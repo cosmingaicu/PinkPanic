@@ -134,6 +134,28 @@ namespace RaveAvatar
                 Note("haine", outfit);
             }
 
+            // tipul hainei se vede pe material (GameToon)
+            switch (outfit)
+            {
+                case "outfit-leather": p.outfitStyle = OutfitStyle.Leather; break;
+                case "outfit-armor": p.outfitStyle = OutfitStyle.Armor; break;
+                case "outfit-techwear": p.outfitStyle = OutfitStyle.Techwear; break;
+                case "outfit-raver": p.outfitStyle = OutfitStyle.Raver; break;
+                default: p.outfitStyle = OutfitStyle.Hoodie; break;
+            }
+            switch (Str(d, "expressionId"))
+            {
+                case "expr-cool": p.expression = Expression.Cool; break;
+                case "expr-serious": p.expression = Expression.Serious; break;
+                default: p.expression = Expression.Smile; break;
+            }
+            switch (Str(d, "eyeShapeId"))
+            {
+                case "eye-sharp": p.eyeShape = EyeShape.Sharp; break;
+                case "eye-closed": p.eyeShape = EyeShape.Calm; break;
+                default: p.eyeShape = EyeShape.Friendly; break;
+            }
+
             // accesorii (max 3 în aplicație)
             if (d.TryGetValue("accessoryIds", out var acc) && acc is List<object> accList)
                 foreach (var a in accList)
@@ -157,6 +179,8 @@ namespace RaveAvatar
             if (details != null)
             {
                 if (Str(details, "freckles") == "on") { p.freckles = true; Note("pistrui", "details.freckles"); }
+                p.lashes = Str(details, "lashes") == "on" || Str(details, "liner") == "on";
+                p.blush = Str(details, "blush") != "off" || Str(details, "cheeks") == "full";
                 string beard = Str(details, "beard");
                 if (beard == "full") p.facialHair = FacialHair.Beard;
                 else if (beard == "goatee") p.facialHair = FacialHair.Goatee;
