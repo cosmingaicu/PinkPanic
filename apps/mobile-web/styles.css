@@ -741,3 +741,54 @@ body.fabs-open .fab-extra { display: flex; flex-direction: column; gap: 10px; an
 /* Crew Radar vechi repeta rândul „Gașca ta”: rămâne doar alegerea destinației */
 .sheet-more .crew-head, .sheet-more > .hint, .sheet-more #crew, .sheet-more #btn-all-crew, .sheet-more #legend, .sheet-more #crowd-legend { display: none !important; }
 .sheet-more { margin-top: 10px; }
+
+/* =====================================================================
+   WOW (Impeccable · animate/delight). Un singur moment regizat: „se aprind luminile”.
+   Material: lumină de scenă (fascicul roz), deschidere circulară din centrul festivalului,
+   interfața intră din margini. Restul: lumină care urmărește cursorul pe carduri.
+   ===================================================================== */
+.intro { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; align-content: center; gap: 14px; background: radial-gradient(120% 80% at 50% 60%, #1a0f2b 0%, #07060b 70%); overflow: hidden; cursor: pointer;
+  clip-path: circle(150% at 50% 55%); transition: clip-path .85s cubic-bezier(.7, 0, .2, 1), opacity .85s ease;
+  animation: intro-failsafe 0s linear 6s forwards; }
+.intro.open { clip-path: circle(0% at 50% 55%); opacity: .6; pointer-events: none; }
+@keyframes intro-failsafe { to { visibility: hidden; pointer-events: none; } }
+.intro-word { position: relative; display: flex; gap: .28em; font-weight: 800; font-size: clamp(44px, 9vw, 112px); letter-spacing: .04em; line-height: 1; color: #fff;
+  -webkit-mask-image: linear-gradient(100deg, #000 40%, #0000 60%); mask-image: linear-gradient(100deg, #000 40%, #0000 60%); -webkit-mask-size: 300% 100%; mask-size: 300% 100%; -webkit-mask-position: 100% 0; mask-position: 100% 0;
+  animation: iw-reveal 1.1s cubic-bezier(.16, 1, .3, 1) .15s forwards; }
+.intro-word .iw-b { color: #ff4fa3; }
+@keyframes iw-reveal { to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+.intro-sub { font-size: clamp(13px, 1.6vw, 17px); font-weight: 500; letter-spacing: .32em; text-transform: uppercase; color: #cbbfe6; opacity: 0; transform: translateY(8px); animation: is-in .6s cubic-bezier(.16, 1, .3, 1) .85s forwards; }
+@keyframes is-in { to { opacity: 1; transform: none; } }
+/* fasciculul: un con de lumină care mătură scena de la stânga la dreapta */
+.intro-beam { position: absolute; left: 50%; bottom: -10%; width: 46vmax; height: 130vmax; transform-origin: 50% 100%; transform: translateX(-50%) rotate(-38deg);
+  background: linear-gradient(to top, #ff4fa3aa, #ff4fa333 45%, #ff4fa300 80%); clip-path: polygon(46% 100%, 54% 100%, 100% 0, 0 0); filter: blur(18px); mix-blend-mode: screen; opacity: 0;
+  animation: beam-sweep 1.6s cubic-bezier(.45, 0, .2, 1) .05s forwards; }
+@keyframes beam-sweep { 15% { opacity: 1; } 80% { opacity: .9; } to { transform: translateX(-50%) rotate(38deg); opacity: 0; } }
+body.intro-on .float-top, body.intro-on .mode-toggle, body.intro-on .hot-chips, body.intro-on .fab-col, body.intro-on .bottom-sheet, body.intro-on .sos-fab, body.intro-on .lu-fab { opacity: 0; }
+/* interfața intră din margini, cu întârzieri mici (total < 0,5 s) */
+@keyframes from-top { from { opacity: 0; transform: translateY(-14px); } }
+@keyframes from-right { from { opacity: 0; transform: translateX(16px); } }
+@keyframes from-bottom { from { opacity: 0; transform: translateY(24px); } }
+@keyframes from-left { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes pop-in { from { opacity: 0; transform: scale(.6); } }
+body.ui-enter .float-top { animation: from-top .6s cubic-bezier(.16, 1, .3, 1) .15s both; }
+body.ui-enter .mode-toggle { animation: from-top .6s cubic-bezier(.16, 1, .3, 1) .22s both; }
+body.ui-enter .hot-chips { animation: from-top .6s cubic-bezier(.16, 1, .3, 1) .29s both; }
+body.ui-enter .fab-col { animation: from-right .6s cubic-bezier(.16, 1, .3, 1) .25s both; }
+body.ui-enter .bottom-sheet { animation: from-bottom .7s cubic-bezier(.16, 1, .3, 1) .2s both; }
+body.ui-enter .sos-fab { animation: pop-in .5s cubic-bezier(.16, 1, .3, 1) .45s both; }
+@media (min-width: 900px) { body.ui-enter .bottom-sheet { animation-name: from-left; } }
+
+/* lumină care urmărește cursorul pe carduri și butoane (doar mouse) */
+@media (hover: hover) and (pointer: fine) {
+  .qa, .wrap-card, .pact-card, .mypin, .live-panel, .gc-row, .friend-card, .group-card { background-image: radial-gradient(180px circle at var(--mx, -200px) var(--my, -200px), #ffffff16, transparent 60%); }
+  .qa.qa-main { background-image: radial-gradient(160px circle at var(--mx, -200px) var(--my, -200px), #ffffff38, transparent 60%), linear-gradient(135deg, #ff4fa3, #b14bff); }
+  .wrap-card { background-image: radial-gradient(180px circle at var(--mx, -200px) var(--my, -200px), #ffffff30, transparent 60%), linear-gradient(120deg, #ff4fa3, #b14bff 55%, #36a0ff); }
+  .pact-card { background-image: radial-gradient(180px circle at var(--mx, -200px) var(--my, -200px), #7cf7c522, transparent 60%), linear-gradient(120deg, #0f3b30, #14263f); }
+}
+/* acțiunea principală: o sclipire de lumină o singură dată, după intro */
+.qa.qa-main { position: relative; overflow: hidden; }
+.qa.qa-main::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, #ffffff55 50%, transparent 65%); transform: translateX(-120%); pointer-events: none; }
+body.ui-enter .qa.qa-main::after { animation: sheen 1s cubic-bezier(.4, 0, .2, 1) .9s; }
+@keyframes sheen { to { transform: translateX(120%); } }
+@media (min-width: 900px) { .moment-chip { left: 412px; right: auto; max-width: 440px; top: calc(150px + env(safe-area-inset-top)); } body.sheet-hidden .moment-chip { left: 16px; } }
