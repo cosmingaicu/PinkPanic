@@ -597,3 +597,8 @@ body.sheet-hidden .gps-chip { bottom: calc(76px + env(safe-area-inset-bottom)); 
 .acct-row #acct-pin { flex: 0 0 72px; text-align: center; letter-spacing: 3px; }
 .acct small { opacity: .7; font-size: 11px; line-height: 1.35; }
 .acct.in { flex-direction: row; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700; }
+.acct-forgot { align-self: flex-start; background: none; border: 0; color: #ff8cc6; font: inherit; font-size: 12px; font-weight: 700; padding: 0; cursor: pointer; text-decoration: underline; }
+.welcome .wl-logo { display: flex; align-items: center; gap: 10px; font-weight: 900; letter-spacing: 2px; }
+.welcome .wl-logo img { width: 44px; height: 44px; border-radius: 12px; }
+.welcome .wl-logo span { color: #ff4fa3; }
+.welcome h3 { margin: 12px 0 4px; }

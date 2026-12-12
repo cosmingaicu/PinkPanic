@@ -576,7 +576,7 @@ function drawMyPins() {
         const go = Object.assign(document.createElement('button'), { className: 'btn small primary', textContent: 'Du-mă' });
         go.addEventListener('click', async () => { await routeToNode(at.id, `${t.ico} Spre ${t.name.toLowerCase()} (${at.label})`); map3d?.focusNode(at.id); });
         const del = Object.assign(document.createElement('button'), { className: 'btn small ghost', textContent: '✕', title: 'Șterge' });
-        del.addEventListener('click', () => { const p = myPins(); delete p[t.id]; localStorage.setItem(PIN_KEY, JSON.stringify(p)); drawMyPins(); drawMap(); });
+        del.addEventListener('click', () => { const p = myPins(); delete p[t.id]; localStorage.setItem(PIN_KEY, JSON.stringify(p)); drawMyPins(); drawMap(); syncAccount({ places: p }); });
         row.append(go, del);
       } else {
         row.innerHTML = `<span class="ico">${t.ico}</span><span class="txt">+ Salvează ${t.name.toLowerCase()} <small>atinge apoi locul pe hartă (ex. ${t.hint})</small></span>`;
@@ -596,6 +596,7 @@ function savePin(type, nodeId) {
   const p = myPins();
   p[type] = nodeId;
   localStorage.setItem(PIN_KEY, JSON.stringify(p));
+  syncAccount({ places: p }); // în cont (baza de date): cortul te așteaptă și pe alt telefon
   pinMode = null;
   document.body.classList.remove('pin-mode');
   const t = PIN_TYPES.find((x) => x.id === type);
@@ -1177,6 +1178,7 @@ async function joinCrew(code) {
 const ACCT_KEY = 'festivalos.account.v1';
 let account = null;
 try { account = JSON.parse(localStorage.getItem(ACCT_KEY) ?? 'null'); } catch {}
+const acctErr = (t) => { $('crew-err').textContent = t; if ($('welcome')?.open) $('wl-err').textContent = t; };
 async function acctReq(method, path, body) {
   const res = await fetch(path, { method, headers: { 'content-type': 'application/json', ...(account?.token ? { 'x-account-token': account.token } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
   const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
@@ -1195,11 +1197,11 @@ async function syncAccount(patch) {
 }
 async function loginAccount() {
   const email = $('acct-email').value.trim(), pin = $('acct-pin').value.trim();
-  $('crew-err').textContent = '';
-  if (!email.includes('@')) { $('crew-err').textContent = 'Scrie emailul tău.'; return; }
-  if (!/^\d{4,6}$/.test(pin)) { $('crew-err').textContent = 'PIN-ul are 4-6 cifre.'; return; }
+  acctErr('');
+  if (!email.includes('@')) { acctErr('Scrie emailul tău.'); return; }
+  if (!/^\d{4,6}$/.test(pin)) { acctErr('PIN-ul are 4-6 cifre.'); return; }
   const m = me();
-  const nm = $('crew-me')?.value.trim();
+  const nm = ($('welcome')?.open ? $('wl-name').value : $('crew-me')?.value)?.trim();
   if (nm && nm !== m.name) { m.avatar.nickname = nm; saveAvatars(demoCrew); }
   try {
     const a = await acctReq('POST', '/api/crew/account/login', {
@@ -1218,21 +1220,62 @@ async function loginAccount() {
     }
     await applyAccount(a);
   } catch (e) {
-    $('crew-err').textContent = e.message === 'Failed to fetch' ? 'Fără net: încearcă când ai semnal.' : e.message;
+    acctErr(e.message === 'Failed to fetch' ? 'Fără net: încearcă când ai semnal.' : e.message);
   }
 }
-let pendingVerify = null;
+let pendingVerify = null, resetMode = false;
+async function forgotPin() {
+  const email = $('acct-email').value.trim();
+  acctErr('');
+  if (!email.includes('@')) { acctErr('Scrie întâi emailul contului.'); return; }
+  try {
+    const r = await acctReq('POST', '/api/crew/account/forgot', { email });
+    resetMode = true;
+    pendingVerify = r.email;
+    $('acct-verify').classList.remove('hidden');
+    $('acct-pin').value = '';
+    $('acct-pin').placeholder = 'PIN nou';
+    $('acct-confirm').textContent = 'Schimbă PIN-ul';
+    $('acct-help').textContent = r.sentBy === 'terminal'
+      ? '🔑 Codul a apărut în terminalul serverului (mod demo). Scrie PIN-ul NOU sus și codul aici:'
+      : `🔑 Dacă ${r.email} are cont, ți-am trimis un cod (verifică și Spam). Scrie PIN-ul NOU sus și codul aici:`;
+    $('acct-code').focus();
+  } catch (e) { acctErr(e.message === 'Failed to fetch' ? 'Fără net: încearcă când ai semnal.' : e.message); }
+}
 async function confirmAccount() {
   const code = $('acct-code').value.replace(/\s/g, '');
-  $('crew-err').textContent = '';
-  if (!/^\d{6}$/.test(code)) { $('crew-err').textContent = 'Codul are 6 cifre.'; return; }
+  acctErr('');
+  if (!/^\d{6}$/.test(code)) { acctErr('Codul are 6 cifre.'); return; }
+  const email = pendingVerify ?? $('acct-email').value.trim();
   try {
-    const a = await acctReq('POST', '/api/crew/account/verify', { email: pendingVerify ?? $('acct-email').value.trim(), code });
-    pendingVerify = null;
+    let a;
+    if (resetMode) {
+      const pin = $('acct-pin').value.trim();
+      if (!/^\d{4,6}$/.test(pin)) { acctErr('Scrie sus PIN-ul nou (4-6 cifre).'); return; }
+      a = await acctReq('POST', '/api/crew/account/reset', { email, code, pin });
+    } else a = await acctReq('POST', '/api/crew/account/verify', { email, code });
+    pendingVerify = null; resetMode = false;
     $('acct-verify').classList.add('hidden');
     $('acct-code').value = '';
+    $('acct-pin').placeholder = 'PIN';
+    $('acct-confirm').textContent = 'Confirmă';
     await applyAccount(a);
-  } catch (e) { $('crew-err').textContent = e.message === 'Failed to fetch' ? 'Fără net: încearcă când ai semnal.' : e.message; }
+  } catch (e) { acctErr(e.message === 'Failed to fetch' ? 'Fără net: încearcă când ai semnal.' : e.message); }
+}
+// 👋 la prima deschidere: ecranul de bun venit folosește aceeași cutie de cont (o mutăm temporar în el)
+const WELCOME_KEY = 'festivalos.welcome.v1';
+function openWelcome() {
+  const box = $('acct-out');
+  $('wl-slot').append(box);
+  $('wl-name').value = me().name === 'Eu' ? '' : me().name;
+  $('wl-err').textContent = '';
+  $('welcome').showModal();
+}
+function closeWelcome() {
+  localStorage.setItem(WELCOME_KEY, '1');
+  const box = $('acct-out');
+  $('crew-dlg').insertBefore(box, $('acct-in'));
+  if ($('welcome').open) $('welcome').close();
 }
 async function applyAccount(a) {
   const m = me();
@@ -1246,11 +1289,15 @@ async function applyAccount(a) {
   if (a.profile?.color) m.avatar.accentColor = a.profile.color;
   saveAvatars(demoCrew);
   $('acct-pin').value = '';
+  // 📌 locurile mele: ce e în cont câștigă; dacă contul nu are încă, urcăm ce e pe telefon
+  const local = myPins();
+  if (a.places && Object.keys(a.places).length) { localStorage.setItem(PIN_KEY, JSON.stringify({ ...local, ...a.places })); drawMyPins(); drawMap(); }
+  else if (Object.keys(local).length) syncAccount({ places: local });
   if (a.crewCode && (switched || realCrew?.code !== a.crewCode)) {
     try { await joinCrew(a.crewCode); } catch { /* gașca a expirat: rămâi fără */ }
   } else if (!a.crewCode && realCrew) syncAccount({ crewCode: realCrew.code });
   drawAccount();
-  openCrewDlg();
+  if ($('welcome').open) closeWelcome(); else openCrewDlg();
   refresh();
   showBanner(a.created ? `🔐 Cont confirmat: ${a.email}. Pe alt telefon intri cu același PIN.` : `👋 Bine ai revenit, ${me().name}!${a.crewCode ? ' Gașca ta e înapoi.' : ''}`);
 }
@@ -2083,6 +2130,10 @@ async function main() {
   $('acct-pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') loginAccount(); });
   $('acct-logout').addEventListener('click', logoutAccount);
   $('acct-confirm').addEventListener('click', confirmAccount);
+  $('acct-forgot').addEventListener('click', forgotPin);
+  $('wl-later').addEventListener('click', closeWelcome);
+  $('welcome').addEventListener('cancel', () => closeWelcome());
+  $('wl-name').addEventListener('change', () => { const v = $('wl-name').value.trim(); if (v) { me().avatar.nickname = v; saveAvatars(demoCrew); refresh(); } });
   $('acct-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') confirmAccount(); });
   drawAccount();
   $('crew-close').addEventListener('click', () => $('crew-dlg').close());
@@ -2093,6 +2144,8 @@ async function main() {
     try { if (navigator.share) await navigator.share({ title: 'Gașca mea', text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); $('crew-err').textContent = '📋 Link copiat!'; } } catch {}
   });
   const cq = new URLSearchParams(location.search).get('crew');
+  const qs = new URLSearchParams(location.search);
+  if (!account && !cq && !localStorage.getItem(WELCOME_KEY) && !['operator', 'wrapped', 'demo', 'pact'].some((k) => qs.has(k))) setTimeout(openWelcome, 900);
   if (cq && cq.toUpperCase() !== realCrew?.code) {
     // link de invitație: dacă nu ți-ai pus încă numele, ți-l cerem întâi (ca prietenii să te recunoască)
     if (me().name === 'Eu') { openCrewDlg(); $('crew-codein').value = cq.toUpperCase(); setTimeout(() => $('crew-me').focus(), 100); }

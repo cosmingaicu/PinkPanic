@@ -22,6 +22,18 @@ export function mountAccountRoutes(router: Router, accounts: Accounts, sendCode:
     if (!r.ok) return res.status(r.status).json({ error: r.error });
     res.status(201).json({ ...r.account, created: true });
   });
+  // „Am uitat PIN-ul”: cod pe email, apoi PIN nou
+  router.post('/api/crew/account/forgot', async (req: Request, res: Response) => {
+    const r = accounts.forgot(req.body);
+    if (!r.ok) return res.status(r.status).json({ error: r.error });
+    const sentBy = r.code ? await sendCode(r.email, r.code) : 'maybe';
+    res.status(202).json({ email: r.email, sentBy });
+  });
+  router.post('/api/crew/account/reset', (req: Request, res: Response) => {
+    const r = accounts.reset(req.body);
+    if (!r.ok) return res.status(r.status).json({ error: r.error });
+    res.json({ ...r.account, created: false });
+  });
   router.put('/api/crew/account', (req: Request, res: Response) => {
     const r = accounts.update(tok(req), req.body);
     if (!r.ok) return res.status(r.status).json({ error: r.error });

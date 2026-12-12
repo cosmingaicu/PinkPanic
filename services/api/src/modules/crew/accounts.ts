@@ -13,11 +13,12 @@ export interface Account {
   crewId: string;
   profile: { name?: string; emoji?: string; color?: string };
   crewCode: string | null;
+  places?: Record<string, string>; // 📌 Locurile mele: cort / mașină / locker -> id-ul locului de pe hartă
   tokens: string[];
   createdAt: number;
   fails?: { n: number; at: number };
   verified?: boolean; // conturile vechi (fără câmp) contează ca verificate
-  verify?: { hash: string; exp: number; tries: number; sentAt: number };
+  verify?: { hash: string; exp: number; tries: number; sentAt: number; purpose?: 'signup' | 'reset' };
 }
 
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;
@@ -33,7 +34,13 @@ const cleanProfile = (p: unknown) => {
 };
 export const VERIFY_TTL_MS = 15 * 60_000;
 const newCode = () => String(100000 + (randomBytes(4).readUInt32BE(0) % 900000));
-const view = (a: Account, token: string) => ({ email: a.email, crewId: a.crewId, profile: a.profile, crewCode: a.crewCode, token });
+const PLACE_KEYS = new Set(['tent', 'car', 'locker']);
+const cleanPlaces = (p: unknown) => {
+  const out: Record<string, string> = {};
+  if (p && typeof p === 'object') for (const [k, v] of Object.entries(p)) if (PLACE_KEYS.has(k) && typeof v === 'string' && /^[a-z0-9-]{1,40}$/i.test(v)) out[k] = v;
+  return out;
+};
+const view = (a: Account, token: string) => ({ email: a.email, crewId: a.crewId, profile: a.profile, crewCode: a.crewCode, places: a.places ?? {}, token });
 
 export class Accounts {
   private mem = new Map<string, Account>();
@@ -78,11 +85,56 @@ export class Accounts {
     return { ok: true as const, created: false, account: view(this.save(a), token) };
   }
 
-  private startVerify(a: Account, now: number) {
+  private startVerify(a: Account, now: number, purpose: 'signup' | 'reset' = 'signup') {
     const code = newCode();
     const salt = a.salt;
-    a.verify = { hash: hash(code, salt + ':v'), exp: now + VERIFY_TTL_MS, tries: 0, sentAt: now };
+    a.verify = { hash: hash(code, salt + ':v'), exp: now + VERIFY_TTL_MS, tries: 0, sentAt: now, purpose };
     return code;
+  }
+
+  /** „Am uitat PIN-ul”: trimitem un cod pe email (răspunsul nu spune dacă emailul există). */
+  forgot(body: unknown, now = Date.now()) {
+    const b = (body ?? {}) as Record<string, unknown>;
+    const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
+    if (!EMAIL_RE.test(email)) return { ok: false as const, status: 400, error: 'Email invalid' };
+    const a = this.load(email);
+    if (!a || (a.verify && now - a.verify.sentAt < 30_000)) return { ok: true as const, email, code: null };
+    const code = this.startVerify(a, now, 'reset');
+    this.save(a);
+    return { ok: true as const, email, code };
+  }
+
+  /** PIN nou cu codul primit pe email (confirmă și emailul, dacă nu era). */
+  reset(body: unknown, now = Date.now()) {
+    const b = (body ?? {}) as Record<string, unknown>;
+    const pin = typeof b.pin === 'string' ? b.pin.trim() : '';
+    if (!PIN_RE.test(pin)) return { ok: false as const, status: 400, error: 'PIN-ul nou are 4-6 cifre' };
+    const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
+    const a = this.load(email);
+    if (!a) return { ok: false as const, status: 401, error: 'Cod greșit' };
+    const chk = this.checkCode(a, b.code, now);
+    if (!chk.ok) return chk;
+    const token = randomBytes(18).toString('hex');
+    a.salt = randomBytes(12).toString('hex');
+    a.pinHash = hash(pin, a.salt);
+    a.verified = true;
+    a.verify = undefined;
+    a.fails = undefined;
+    a.tokens = [token]; // celelalte telefoane trebuie să intre din nou cu PIN-ul nou
+    return { ok: true as const, account: view(this.save(a), token) };
+  }
+
+  private checkCode(a: Account, raw: unknown, now: number) {
+    const code = typeof raw === 'string' ? raw.replace(/\s/g, '') : '';
+    const v = a.verify;
+    if (!v || now > v.exp) return { ok: false as const, status: 410, error: 'Codul a expirat: cere altul' };
+    if (v.tries >= 5) return { ok: false as const, status: 429, error: 'Prea multe coduri greșite: cere un cod nou' };
+    if (!/^\d{6}$/.test(code) || !timingSafeEqual(Buffer.from(hash(code, a.salt + ':v'), 'hex'), Buffer.from(v.hash, 'hex'))) {
+      v.tries++;
+      this.save(a);
+      return { ok: false as const, status: 401, error: 'Cod greșit' };
+    }
+    return { ok: true as const };
   }
 
   /** Confirmă emailul cu codul de 6 cifre primit pe mail (sau afișat în terminal în modul demo). */
@@ -115,6 +167,7 @@ export class Accounts {
     if (!a || !a.tokens.includes(token)) return { ok: false as const, status: 401, error: 'Sesiune expirată: intră din nou' };
     const b = (body ?? {}) as Record<string, unknown>;
     if (b.crewCode === null || (typeof b.crewCode === 'string' && /^PINK-[A-Z0-9]{4}$/.test(b.crewCode))) a.crewCode = b.crewCode as string | null;
+    if (b.places && typeof b.places === 'object') a.places = cleanPlaces(b.places);
     if (b.profile) a.profile = { ...a.profile, ...Object.fromEntries(Object.entries(cleanProfile(b.profile)).filter(([, v]) => v !== undefined)) };
     return { ok: true as const, account: view(this.save(a), token) };
   }

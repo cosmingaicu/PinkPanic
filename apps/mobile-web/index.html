@@ -178,6 +178,7 @@
         <input id="acct-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" placeholder="PIN" />
         <button class="btn small primary" id="acct-login" type="button">Intră</button>
       </div>
+      <button class="acct-forgot" id="acct-forgot" type="button">Am uitat PIN-ul</button>
       <small id="acct-help">Prima dată îți alegi un PIN de 4 cifre și primești un cod pe email. Pe alt telefon sau în incognito intri cu același email și PIN.</small>
       <div class="acct-row hidden" id="acct-verify">
         <input id="acct-code" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="Codul de 6 cifre" />
@@ -206,6 +207,17 @@
       </div>
     </div>
     <p class="crew-err" id="crew-err"></p>
+  </dialog>
+
+  <!-- 👋 prima deschidere: intri în cont (sau „Mai târziu”) -->
+  <dialog id="welcome" class="sheet pick welcome">
+    <div class="wl-logo"><img src="/icons/icon-192.png" alt="" /><div>PINK <span>PANIC</span></div></div>
+    <h3>Bine ai venit la festival! 💖</h3>
+    <p class="pf-note">Intră cu emailul tău ca gașca, numele, avatarul și locurile tale (cort, mașină) să te urmeze pe orice telefon.</p>
+    <label class="pact-row">Numele tău <input id="wl-name" maxlength="20" placeholder="ex. Eve" autocomplete="nickname" /></label>
+    <div id="wl-slot"></div>
+    <div class="row"><button class="btn ghost" id="wl-later" type="button">Mai târziu</button></div>
+    <p class="crew-err" id="wl-err"></p>
   </dialog>
 
   <dialog id="pact-dlg" class="sheet pick">
