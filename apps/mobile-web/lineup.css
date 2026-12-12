@@ -71,3 +71,6 @@
 
 /* banner offline (offline.js), folosit pe toate paginile */
 .fos-offline { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 80; background: #3a2a00; color: #ffb547; border: 1px solid #ffb547; border-radius: 999px; padding: 6px 14px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.lu-card .crowd { position: absolute; left: 14px; bottom: 12px; font-size: 11px; font-weight: 700; color: #3ddc97; }
+.lu-card .crowd.medium { color: #ffb547; } .lu-card .crowd.high { color: #ff6b3b; }
+.lu-card .nx { margin-bottom: 14px; }

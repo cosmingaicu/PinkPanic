@@ -4,6 +4,7 @@ import { mountRoutingRoutes } from './routing.router';
 import { mountCrowdRoutes } from './crowd.router';
 import { mountResponderRoutes } from './responders.router';
 import { mountLineupRoutes } from './lineup.router';
+import { mountAdvisoryRoutes } from './advisories.router';
 import { ResponderStore } from './responders';
 import { PresenceStore } from './presence';
 import { CrowdSimulator } from './crowd-sim';
@@ -35,6 +36,7 @@ export function registerModule(ctx: ModuleContext, store: RoutingStore = default
   mountCrowdRoutes(ctx.router, ctx, store); // slidere aglomerație (panou operator)
   mountResponderRoutes(ctx.router, ctx, store, respondersFor(store)); // echipaje SOS live (simulare)
   mountLineupRoutes(ctx.router, store); // EVE-08 lineup
+  mountAdvisoryRoutes(ctx.router, ctx, store); // anunțuri operator -> public
   // aglomerație live din telefoane (anonim) + simulator de participanți pentru demo
   const { presence, sim } = presenceFor(store);
   mountPresenceRoutes(ctx.router, ctx, store, presence, sim);

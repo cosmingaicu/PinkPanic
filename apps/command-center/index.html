@@ -10,13 +10,22 @@
 <body>
   <header class="top">
     <div class="brand">FestivalOS <span>Command Center</span></div>
-    <div class="title">Route Publisher</div>
+    <div class="title">Festival Ops</div>
     <div class="top-right">
       <span class="sim-badge" title="Date sintetice, demonstrative">SIMULARE</span>
       <span class="live" id="live"><i></i><b id="live-text">conectare…</b></span>
       <span class="ver" id="ver" title="routeVersion publicată">v–</span>
+      <button class="wall-btn" id="btn-wall" title="Mod Wall pentru proiector (tasta W)">⛶ Wall</button>
     </div>
   </header>
+
+  <section class="kpis" aria-label="Indicatori live">
+    <div class="kpi" id="k-people"><span class="kl">Oameni pe teren</span><b class="kv">–</b><span class="ks"></span></div>
+    <div class="kpi" id="k-hot"><span class="kl">Cea mai aglomerată zonă</span><b class="kv">–</b><span class="ks"></span></div>
+    <div class="kpi" id="k-risk"><span class="kl">Risc în 15 min</span><b class="kv">–</b><span class="ks"></span></div>
+    <div class="kpi" id="k-sos"><span class="kl">SOS active</span><b class="kv">–</b><span class="ks"></span></div>
+    <div class="kpi" id="k-eta"><span class="kl">Timp de răspuns</span><b class="kv">–</b><span class="ks"></span></div>
+  </section>
 
   <main class="layout">
     <section class="map-wrap">
@@ -25,6 +34,7 @@
           <button class="seg active" id="mode-close" aria-pressed="true">⛔ Blocaje</button>
           <button class="seg" id="mode-crowd" aria-pressed="false">👥 Aglomerație</button>
         </div>
+        <button class="chip-btn active" id="btn-heat" aria-pressed="true">🔥 Mulțime live</button>
         <p class="map-hint" id="map-hint">Click pe o alee ca s-o închizi sau s-o redeschizi (ciornă). Apoi „Publică”.</p>
       </div>
       <svg id="map" viewBox="-6 -6 112 112" preserveAspectRatio="xMidYMid meet" aria-label="Graful festivalului"></svg>
@@ -38,7 +48,11 @@
     </section>
 
     <aside class="side">
-      <div class="card dispatch" id="dispatch-card">
+      <div class="card wall-keep forecast">
+        <h2>🔮 Prognoză 15 min <small>mulțime live + lineup</small></h2>
+        <ol class="fc-list" id="fc-list"><li class="muted">Se încarcă…</li></ol>
+      </div>
+      <div class="card dispatch wall-keep" id="dispatch-card">
         <h2>🚨 Dispecerat SOS <small>echipaje simulate</small></h2>
         <ul class="missions" id="missions"><li class="muted">Niciun SOS activ. Echipajele așteaptă la bază.</li></ul>
         <div class="sim-sos">
@@ -51,6 +65,25 @@
           <button class="btn sos-sim" id="btn-sim-sos">Simulează SOS</button>
         </div>
       </div>
+      <div class="card" id="adv-card">
+        <h2>📣 Anunț către public</h2>
+        <textarea id="adv-msg" class="input adv-msg" maxlength="140" rows="2" placeholder="ex. Scena 2 e plină. Încearcă Scena acustică, e liniște."></textarea>
+        <div class="row adv-row">
+          <select id="adv-node" class="input" aria-label="Zona"></select>
+          <select id="adv-level" class="input" aria-label="Nivel"><option value="info">ℹ️ Info</option><option value="warning">⚠️ Atenție</option></select>
+          <button class="btn primary small-btn" id="adv-send">Trimite</button>
+        </div>
+        <div class="adv-count" id="adv-count">0/140</div>
+        <ul class="adv-list" id="adv-list"></ul>
+      </div>
+
+      <div class="card sim-card">
+        <h2>🎛 Simulare mulțime <small>pentru demo</small></h2>
+        <div class="slider-row"><input type="range" id="sim-count" min="100" max="5000" step="100" value="1600" aria-label="Număr de oameni simulați" /><b id="sim-count-v">1.600</b></div>
+        <button class="btn" id="sim-toggle">▶ Pornește mulțimea</button>
+        <p class="muted" id="sim-head"></p>
+      </div>
+
       <div class="card">
         <h2>Publică rută alternativă</h2>
         <div class="draft" id="draft"></div>
@@ -89,9 +122,9 @@
         <button class="btn ghost small" id="btn-crowd-reset">Resetează aglomerația</button>
       </div>
 
-      <div class="card">
-        <h2>Evenimente route.published</h2>
-        <ol class="log" id="log"><li class="muted">Niciun eveniment încă.</li></ol>
+      <div class="card wall-keep">
+        <h2>⚡ Flux live <small>eventBus</small></h2>
+        <ol class="feed" id="feed"><li class="muted">Niciun eveniment încă.</li></ol>
       </div>
     </aside>
   </main>

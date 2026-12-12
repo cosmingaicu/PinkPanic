@@ -94,7 +94,7 @@ export class ResponderStore {
     return this.routing.graph.nodes.find((n) => n.id === id)!;
   }
   private adj() {
-    return buildAdjacency(this.routing.graph, this.routing.closedEdges);
+    return buildAdjacency(this.routing.routingGraph(), this.routing.closedEdges);
   }
 
   /** Waypoints pentru un drum pe graf, pornind de la `startAt` metri. */

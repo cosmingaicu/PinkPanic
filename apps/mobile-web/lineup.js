@@ -12,6 +12,7 @@ let lineup = null;
 let tz = 'Europe/Bucharest';
 let filterFav = false;
 let walk = new Map(); // stageNodeId -> meters
+let crowd = new Map(); // nodeId -> { count, level, trend } din telefoane (anonim)
 let offset = 0; // serverTime - Date.now()
 const now = () => Date.now() + offset;
 const notified = new Set(JSON.parse(localStorage.getItem(NOTIFIED) ?? '[]'));
@@ -58,6 +59,19 @@ async function loadWalking() {
   } catch { /* offline: fără timpi de mers */ }
 }
 
+const CROWD_RO = { low: 'liber', medium: 'mediu', high: 'aglomerat' };
+async function loadCrowd() {
+  try {
+    const heat = await getJSON('/api/presence/heat');
+    crowd = new Map(heat.nodes.map((n) => [n.id, n]));
+  } catch { /* fără date live */ }
+}
+const crowdText = (nodeId) => {
+  const c = crowd.get(nodeId);
+  if (!c || !c.count) return '';
+  const arrow = c.trend > 5 ? ' ▲' : c.trend < -5 ? ' ▼' : '';
+  return `👥 ${c.count} · ${CROWD_RO[c.level]}${arrow}`;
+};
 const walkText = (nodeId) => (walk.has(nodeId) ? `🚶 ${walkMinutes(walk.get(nodeId))} min pe jos` : '');
 
 function renderNow() {
@@ -67,7 +81,7 @@ function renderNow() {
     const c = document.createElement('div');
     c.className = 'lu-card' + (live ? '' : ' idle');
     const s = live ?? next;
-    c.innerHTML = `<div class="st"></div><div class="ar"></div><div class="ge"></div><div class="lu-prog"><b></b></div><div class="nx"></div><div class="walk"></div>`;
+    c.innerHTML = `<div class="st"></div><div class="ar"></div><div class="ge"></div><div class="lu-prog"><b></b></div><div class="nx"></div><div class="walk"></div><div class="crowd"></div>`;
     c.querySelector('.st').textContent = stage.label;
     c.querySelector('.ar').textContent = live ? live.artist : next ? `Urmează: ${next.artist}` : 'Gata pe azi';
     if (live) c.querySelector('.ar').insertAdjacentHTML('beforeend', '<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>');
@@ -76,6 +90,9 @@ function renderNow() {
     if (!live) c.querySelector('.lu-prog').style.visibility = 'hidden';
     c.querySelector('.nx').textContent = live && next ? `Apoi ${next.artist} la ${fmtTime(next.startsAt, tz)}` : '';
     c.querySelector('.walk').textContent = walkText(stage.nodeId);
+    const cr = crowd.get(stage.nodeId);
+    c.querySelector('.crowd').textContent = crowdText(stage.nodeId);
+    c.querySelector('.crowd').className = `crowd ${cr?.level ?? ''}`;
     if (s) c.addEventListener('click', () => openSheet(s));
     box.appendChild(c);
   }
@@ -226,6 +243,8 @@ async function main() {
   renderTimeline();
   renderFavs();
   loadWalking().then(() => { renderNow(); renderFavs(); });
+  loadCrowd().then(renderNow);
+  setInterval(() => loadCrowd().then(renderNow), 5000);
   setInterval(tick, 15_000);
 }
 

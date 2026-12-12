@@ -175,3 +175,17 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - 🔦 Lanterna se pornește din butonul strălucitor de pe hartă, din panou sau din cardul prietenului (alegi pe cine cauți).
 - 📍 Aproape: cea mai bună toaletă / apă / mâncare / bar / medical / încărcare, după rută ȘI coadă (sare peste cea plină chiar dacă e mai aproape).
 - 📌 Locurile mele: salvezi ⛺ cortul, 🚗 mașina, 🎒 locker-ul (tap pe hartă), apar ca steaguri în 2D/3D, „Du-mă” oricând. Tap pe un loc de pe hartă = cardul locului.
+
+## Command Center v3 · Festival Ops (pas 6)
+- **Bandă KPI live**: oameni pe teren, cea mai aglomerată zonă (cu ▲/▼), zone cu risc în 15 min (roșu când >0), SOS active, ETA mediu echipaje.
+- **🔥 Mulțime live** pe hartă: străluciri de căldură per zonă + punctele gri anonime care se mișcă pe alei (din `/api/presence/heat`, telefoane reale + simulare).
+- **🔮 Prognoză 15 min** (`apps/command-center/forecast.js`, testat): trendul ultimelor ~2 min + lineup-ul (headliner care urcă pe scenă ×1.8, set nou ×1.35, final de set ×0.65) față de capacitatea zonei. Pentru zonele cu risc: **recomandări cu un click** (operatorul decide):
+  - 🛣️ deviază fluxul (pune în ciornă cea mai aglomerată alee spre zonă, doar dacă zona rămâne accesibilă, cu motivul precompletat → „Publică”);
+  - 🧑‍🚒 trimite preventiv un echipaj;
+  - 📣 anunță publicul despre o scenă liniștită.
+- **📣 Anunț către public**: `POST /api/advisories {message ≤140, level info|warning, nodeId?, ttlMin 1-60}`, `GET`, `DELETE /:id`, eveniment `crowd.advisory`. Pe telefon îl afișează `apps/mobile-web/advisories.js` (inclus în lineup și SOS; harta principală îl poate include cu un singur tag).
+- **🎛 Simulare mulțime** 100–5000 oameni, Start/Stop (folosește `/api/presence/sim`).
+- **⛶ Wall** (tasta W): ecran complet pentru proiector, cu harta mare, KPI mari, prognoză, dispecerat și flux live.
+- **⚡ Flux live** cu toate evenimentele de pe eventBus (rute, mulțime, anunțuri, echipaje).
+- Echipajele SOS folosesc acum costurile cu mulțimea live, deci ocolesc și aglomerația.
+- Lineup: pe fiecare scenă apare „👥 496 · aglomerat ▲”.

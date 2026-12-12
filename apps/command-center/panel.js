@@ -4,6 +4,8 @@
 // POST /api/routes/crowd. Totul e schematic și demonstrativ (date sintetice).
 import { previewPath, zonesForEdges, diffClosed, defaultEnds, demoPresets } from './graph-preview.js';
 import { createRespondersLayer, TEAM_STYLE, fmtEta } from '../responders-layer.js';
+import { initOps } from './ops.js';
+let ops = null;
 
 const BASE = window.FESTIVAL_API ?? '';
 const SVG = 'http://www.w3.org/2000/svg';
@@ -424,6 +426,7 @@ function renderPlaces() {
 
 function renderLog() {
   const box = $('log');
+  if (!box) return; // înlocuit de fluxul live din ops.js
   box.replaceChildren();
   if (!state.events.length) {
     const li = document.createElement('li');
@@ -451,6 +454,7 @@ function renderLog() {
 
 function renderAll() {
   renderMap();
+  ops?.afterMapRender();
   renderResponders();
   renderDraft();
   renderCompare();
@@ -607,6 +611,22 @@ async function main() {
     simWhere.value = locIds.includes('bar') ? 'bar' : locIds[Math.min(3, locIds.length - 1)];
     renderAll();
     await loadResponders();
+    ops = initOps({
+      getMap: () => state.map,
+      getResponders: () => state.responders,
+      applyDivert(edgeId, reason) {
+        state.draft.add(edgeId);
+        $('reason').value = reason;
+        setMode('close');
+        msg('Ciornă pregătită din recomandare. Verifică traseul „după” și apasă Publică.', 'ok');
+        $('btn-publish').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      },
+      async dispatch(nodeId, category, prefix) {
+        await req('POST', '/api/responders/dispatch', { sosId: `${prefix}-${Date.now()}`, category, nodeId });
+        await loadResponders();
+      },
+      toast,
+    });
   } catch (err) {
     setLive(false);
     msg('Nu găsesc API-ul. Pornește `npm run dev:eve` și deschide http://localhost:4100/command-center/', 'error');
