@@ -8,6 +8,8 @@ const $ = (id) => document.getElementById(id);
 const ZONE_COLORS = {
   entrance: '#6ec6ff', stage: '#ff4fa3', food: '#ffb547', medical: '#3ddc97', info: '#b388ff',
   wc: '#8d99ae', merch: '#f72585', bar: '#ff9e00', chill: '#4cc9f0',
+  tent: '#7a5cff', camping: '#7f9a6a', parking: '#8a8d96', transport: '#c9a64a', ticket: '#d8b4a0',
+  art: '#d0c8e8', ride: '#ff9ec9', vip: '#c9a64a', water: '#4f86b8', charging: '#3ddc97', lockers: '#6c6878',
 };
 const CROWD_COLORS = { low: '#3ddc97', medium: '#ffb547', high: '#ff6b3b' };
 const CROWD_LABEL = { low: 'liber', medium: 'mediu', high: 'aglomerat' };
@@ -169,12 +171,12 @@ function drawMap() {
       svg.append(el('circle', { cx: n.x, cy: n.y, r: 1.2, class: 'node-junction' }));
     } else {
       const z = zoneOf(n.id);
-      svg.append(el('circle', { cx: n.x, cy: n.y, r: 3, class: 'node-location', fill: ZONE_COLORS[z?.type] ?? '#ccc' }));
+      svg.append(el('circle', { cx: n.x, cy: n.y, r: 2, class: 'node-location', fill: ZONE_COLORS[z?.type] ?? '#ccc' }));
       const below = n.y < 15;
-      svg.append(el('text', { x: n.x, y: below ? n.y + 6.5 : n.y - 4.2, 'text-anchor': 'middle', class: 'node-label' }, n.label));
+      svg.append(el('text', { x: n.x, y: below ? n.y + 4.6 : n.y - 3, 'text-anchor': 'middle', class: 'node-label' }, n.label));
     }
     // zonă mare de atingere (pentru mutarea membrilor)
-    const tap = el('circle', { cx: n.x, cy: n.y, r: 5, class: 'tap' });
+    const tap = el('circle', { cx: n.x, cy: n.y, r: 3.5, class: 'tap' });
     tap.addEventListener('click', () => onNodeTap(n.id));
     svg.append(tap);
   }
@@ -183,7 +185,7 @@ function drawMap() {
   const mp = state.result?.meetingPoint;
   if (mp) {
     const n = node(mp.nodeId);
-    svg.append(el('circle', { cx: n.x, cy: n.y, r: 4.6, class: 'meet', 'pointer-events': 'none' }));
+    svg.append(el('circle', { cx: n.x, cy: n.y, r: 3.2, class: 'meet', 'pointer-events': 'none' }));
     svg.append(el('text', { x: n.x, y: n.y + 1.3, 'text-anchor': 'middle', class: 'member-label', fill: '#ff4fa3', style: 'fill:#ff4fa3' }, '★'));
   }
 

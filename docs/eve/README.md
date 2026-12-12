@@ -130,3 +130,8 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - 3D: omuleți low-poly (păr, ținută, culori din avatar) care merg/dansează, cu insignă emoji deasupra. 2D: emoji în cerc.
 - „✏️ Profilul meu” + „Editează” pe prietenul selectat: nume, emoji, culoare, păr, ținută; salvat în localStorage.
 - Dronele scriu PINK PANIC.
+
+## Festival mare + look sobru (pas 2g)
+- Graful v2: 35 noduri, 48 alei, 26 de locuri (camping, parcare, shuttle, casierie, Techno Tent, scenă acustică, instalație de artă, roată panoramică, VIP, food street, cocktail bar, apă, încărcare, vestiare, al doilea punct medical, toalete camping). Nodurile vechi au rămas (aceleași id-uri), doar coordonatele s-au mutat în centru.
+- 3D la scară ×1.8, clădiri noi pentru fiecare tip, etichete discrete pentru zonele mici.
+- Culori mai sobre: bloom slab (prag mare), tone mapping ACES, beculețe calde, lasere doar pe scena principală, fără halouri colorate sub oameni.

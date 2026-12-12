@@ -42,13 +42,13 @@ h2 { font-size: 16px; margin: 12px 2px 4px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* SVG */
-.edge { stroke: var(--line); stroke-width: 2.2; stroke-linecap: round; }
+.edge { stroke: var(--line); stroke-width: 1.3; stroke-linecap: round; }
 .edge.closed { stroke: var(--closed); stroke-dasharray: 2 1.5; }
 .edge-label { font-size: 2.4px; fill: var(--muted); }
 .node-junction { fill: var(--line); }
 .node-location { stroke: var(--bg); stroke-width: .6; cursor: pointer; }
-.node-label { font-size: 3.1px; fill: var(--ink); font-weight: 600; pointer-events: none; }
-.route { fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .95; }
+.node-label { font-size: 2.2px; fill: var(--ink); font-weight: 600; pointer-events: none; }
+.route { fill: none; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; opacity: .95; }
 .member { stroke: #fff; stroke-width: .5; }
 .member.stale { opacity: .45; stroke-dasharray: .8 .6; }
 .member-label { font-size: 2.6px; fill: #fff; font-weight: 700; pointer-events: none; }
@@ -122,3 +122,4 @@ h2 { font-size: 16px; margin: 12px 2px 4px; }
 .choice { min-height: 36px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); padding: 0 14px; cursor: pointer; }
 .choice.on { background: var(--pink); border-color: var(--pink); }
 .pf-note { font-size: 11px; color: var(--muted); margin: 12px 0; }
+.label3d.minor { font-size: 9px; font-weight: 600; opacity: .7; padding: 1px 5px; }

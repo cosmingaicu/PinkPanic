@@ -24,7 +24,7 @@ describe('EVE-02 graf', () => {
     expect(validateGraph(graph)).toEqual([]);
     const types = graph.zones.map((z) => z.type);
     expect(types).toEqual(expect.arrayContaining(['entrance', 'stage', 'food', 'medical']));
-    expect(types.filter((t) => t === 'stage')).toHaveLength(2);
+    expect(types.filter((t) => t === 'stage').length).toBeGreaterThanOrEqual(2);
   });
 
   it('detectează muchii către noduri inexistente', () => {
@@ -38,7 +38,8 @@ describe('EVE-02 graf', () => {
   });
 
   it('nearestNode găsește nodul cel mai apropiat', () => {
-    expect(nearestNode(graph, 49, 92).id).toBe('gate');
+    const gate = graph.nodes.find((n) => n.id === 'gate')!;
+    expect(nearestNode(graph, gate.x - 0.5, gate.y + 0.5).id).toBe('gate');
   });
 });
 

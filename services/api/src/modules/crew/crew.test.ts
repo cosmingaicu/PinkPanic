@@ -4,6 +4,7 @@ import type { FestivalGraph } from '../../../../../packages/contracts/src/graph'
 import { computeMeetpoint, NO_ROUTE_MESSAGE, type CrewMember } from './meetpoint';
 
 const graph = fixture as FestivalGraph;
+const at = (id: string) => graph.nodes.find((n) => n.id === id)!;
 
 const crew: CrewMember[] = [
   { id: 'ana', name: 'Ana', status: 'sharing_on', nodeId: 'stage-main' },
@@ -50,7 +51,7 @@ describe('EVE-04 Crew Sync — meeting point', () => {
 
   it('T3: graf deconectat -> mesaj explicit, fără rute inventate', () => {
     // intrarea e izolată complet
-    const r = computeMeetpoint(graph, crew, ['e1', 'e14', 'e18']);
+    const r = computeMeetpoint(graph, crew, ['e1', 'e14', 'e18', 'e21']);
     expect(r.status).toBe('no_route');
     expect(r.message).toBe(NO_ROUTE_MESSAGE);
     expect(r.routes).toEqual([]);
@@ -58,8 +59,8 @@ describe('EVE-04 Crew Sync — meeting point', () => {
 
   it('acceptă poziții x/y (nodul cel mai apropiat)', () => {
     const r = computeMeetpoint(graph, [
-      { id: 'a', status: 'sharing_on', x: 50, y: 10 },
-      { id: 'b', status: 'sharing_on', x: 51, y: 93 },
+      { id: 'a', status: 'sharing_on', x: at('stage-main').x, y: at('stage-main').y - 1 },
+      { id: 'b', status: 'sharing_on', x: at('gate').x + 1, y: at('gate').y + 1 },
     ]);
     expect(r.status).toBe('ok');
     expect(r.routes[0].nodes[0]).toBe('stage-main');
