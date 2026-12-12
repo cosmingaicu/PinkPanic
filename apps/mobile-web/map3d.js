@@ -7,7 +7,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { badgeCanvas } from './avatar.js';
+import { badgeCanvas, pinCanvas } from './avatar.js';
 
 const CROWD = { low: 0x3ddc97, medium: 0xffb547, high: 0xff6b3b };
 const S = 1.8; // festivalul mare: 0-100 pe hartă -> ±90 în lume
@@ -17,7 +17,7 @@ const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const additive = (color, opacity) =>
   new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
 
-export function createMap3D(container, { zoneColors, onNodeTap }) {
+export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = () => {} }) {
   // ---------- renderer, scenă, cameră ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -31,8 +31,8 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
   container.append(labels.domElement);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x0b0a12, 260, 480);
-  const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 400);
+  scene.fog = new THREE.Fog(0x0b0a12, 170, 560); // pământul se pierde lin în noapte, fără margine vizibilă
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 1400);
   camera.position.set(0, 1, 1); // poziția reală se calculează în fitCamera()
 
   // glow (bloom) la rezoluție redusă; se oprește singur dacă telefonul nu face față
@@ -41,14 +41,15 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.35, 0.35, 0.72); // discret: doar luminile puternice
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
-  let useBloom = true;
+  // glow-ul (bloom) e oprit: făcea o ceață gri și artefacte pe ecrane înalte; luminile emisive rămân
+  let useBloom = location.search.includes('bloom');
   let touched = false; // utilizatorul a mișcat camera -> nu o mai reîncadrăm automat
 
   const clock = new THREE.Clock();
   const now = () => clock.getElapsedTime();
 
   const controls = new OrbitControls(camera, renderer.domElement);
-  controls.target.set(0, 0, 2);
+  controls.target.set(0, 0, 22); // centrul vizual deasupra panoului de jos
   controls.enableDamping = true;
   controls.maxPolarAngle = Math.PI * 0.42; // nu intrăm sub sol
   controls.minDistance = 30;
@@ -64,12 +65,12 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
 
   // sol + grilă discretă
   const ground = new THREE.Mesh(
-    new THREE.CircleGeometry(135, 64),
+    new THREE.CircleGeometry(900, 96),
     new THREE.MeshStandardMaterial({ color: 0x15201a, roughness: 1 }), // iarbă noaptea
   );
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
-  const grid = new THREE.GridHelper(240, 40, 0x1c2a22, 0x18241d);
+  const grid = new THREE.GridHelper(720, 120, 0x1c2a22, 0x18241d);
   grid.position.y = 0.02;
   scene.add(grid);
 
@@ -259,6 +260,7 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
   scene.add(staticGroup, dynGroup);
 
   const pickables = [];
+  const friendPicks = []; // pin-urile cu prieteni (au prioritate la atingere)
   const animated = []; // funcții (t) => void
 
   // ---------- clădiri (low-poly, generate din cod, fără modele externe) ----------
@@ -612,6 +614,22 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
     return g;
   }
 
+  let heatTex = null;
+  function heatTexture() {
+    if (heatTex) return heatTex;
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d');
+    const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grd.addColorStop(0, 'rgba(255,255,255,1)');
+    grd.addColorStop(0.4, 'rgba(255,255,255,.45)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 128, 128);
+    heatTex = new THREE.CanvasTexture(c);
+    return heatTex;
+  }
+
   const badgeCache = new Map();
   function badgeTexture(av, highlight) {
     const key = [av.emoji, av.accentColor, av.portraitUrl, highlight].join('|');
@@ -637,6 +655,7 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
         o.geometry?.dispose();
         if (o.material) [].concat(o.material).forEach((m) => m.dispose());
         if (o.isCSS2DObject) o.element.remove();
+        if (o.isSprite && o.userData.memberIds) o.material.map?.dispose(); // pin-urile își au textura lor
       });
     }
   }
@@ -702,6 +721,21 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
         staticGroup.add(barrier);
         animated.push((t) => (barrier.material.emissiveIntensity = 0.4 + Math.abs(Math.sin(t * 5)) * 0.8));
       }
+    }
+
+    // pete discrete de căldură (aglomerație) pe sol, mereu vizibile
+    for (const n of map.nodes) {
+      if (n.kind !== 'location' || !n.crowdLevel || n.crowdLevel === 'low') continue;
+      const big = n.crowdLevel === 'high';
+      const heat = new THREE.Mesh(
+        new THREE.PlaneGeometry(1, 1),
+        new THREE.MeshBasicMaterial({ map: heatTexture(), color: big ? 0xff6a3d : 0xffa040, transparent: true, opacity: big ? 0.55 : 0.3, depthWrite: false, blending: THREE.AdditiveBlending }),
+      );
+      heat.rotation.x = -Math.PI / 2;
+      heat.scale.setScalar(big ? 30 : 20);
+      heat.position.copy(P(n)).setY(0.09);
+      staticGroup.add(heat);
+      animated.push((t) => (heat.material.opacity = (big ? 0.45 : 0.25) + Math.sin(t * 1.5 + n.x) * 0.08));
     }
 
     for (const n of map.nodes) {
@@ -852,10 +886,49 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
         const swing = walking ? Math.sin(t * 12 + phase) * 0.7 : Math.sin(t * 4.4 + phase) * 0.25;
         person.userData.limbs.forEach((l, i) => (l.rotation.x = i % 2 ? swing : -swing));
         badge.position.copy(tmp).setY(7.2 + hop + Math.sin(t * 2 + phase) * 0.25);
+        badge.visible = walking; // static: îi arată pin-urile grupate
         tag.position.copy(tmp).setY(9.6 + hop);
         // cu 20 de oameni arătăm numele doar pentru „Eu” și pentru cel selectat
-        tag.visible = big && (!curve || t - walkStart < WALK_SECONDS + 3);
+        tag.visible = big && walking;
       });
+    }
+
+    // ---------- pin-uri stil Snap Map: bule grupate pe loc ----------
+    friendPicks.length = 0;
+    const vis = state.members.filter((x) => x.status === 'sharing_on' || x.status === 'stale');
+    const addPin = (nodeId, ms, visibleFn) => {
+      if (!ms.length) return;
+      ms.sort((a, b) => (a.id === 'me' ? -1 : b.id === 'me' ? 1 : 0));
+      const lead = ms.find((x) => x.id === state.selected) ?? ms[0];
+      const hl = ms.some((x) => x.id === state.selected || x.id === 'me');
+      const name = (lead.id === 'me' ? 'Eu' : lead.name) + (ms.length > 1 ? ` +${ms.length - 1}` : '');
+      const tex = new THREE.CanvasTexture(pinCanvas(lead.avatar, name, ms.length, ms.some((x) => x.id === state.selected)));
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const pin = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, opacity: lead.status === 'stale' ? 0.55 : 1 }));
+      pin.center.set(0.5, 0.08);
+      const sc = hl ? 11 : 9;
+      pin.scale.set(sc, sc * (210 / 256), 1);
+      pin.renderOrder = 12;
+      pin.position.copy(P(byId[nodeId])).setY(3);
+      pin.userData.memberIds = ms.map((x) => x.id);
+      dynGroup.add(pin);
+      friendPicks.push(pin);
+      const ph = Math.random() * 6;
+      animated.push((t) => {
+        pin.visible = visibleFn(t);
+        pin.position.y = 3 + Math.sin(t * 1.8 + ph) * 0.3;
+        tex.needsUpdate = false;
+      });
+    };
+    const groupBy = (list, key) => list.reduce((acc, x) => ((acc[key(x)] ??= []).push(x), acc), {});
+    if (!mp) {
+      for (const [nid, ms] of Object.entries(groupBy(vis, (x) => x.nodeId))) addPin(nid, ms, () => true);
+    } else {
+      const moving = vis.filter((x) => curves[x.id]);
+      const staying = vis.filter((x) => !curves[x.id]);
+      for (const [nid, ms] of Object.entries(groupBy(vis, (x) => x.nodeId))) addPin(nid, ms, (t) => t < walkStart);
+      for (const [nid, ms] of Object.entries(groupBy(staying, (x) => x.nodeId))) addPin(nid, ms, (t) => t >= walkStart);
+      addPin(mp.nodeId, moving, (t) => t >= walkStart + WALK_SECONDS);
     }
 
     // ---------- confetti când ajung toți ----------
@@ -901,7 +974,9 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
   }
   let meetKey = { key: '', start: -99 };
   let prevClosed = null;
+  let lastMap = null;
   function update(state) {
+    lastMap = state.map;
     const meetNode = state.result?.meetingPoint?.nodeId;
     // o întâlnire nouă -> pornim animația de mers + zbor cu camera
     const mp = state.result?.meetingPoint;
@@ -969,6 +1044,8 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; // a fost rotire, nu tap
     const r = renderer.domElement.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+    const pinHit = ray.intersectObjects(friendPicks.filter((p) => p.visible))[0];
+    if (pinHit) return onFriendTap(pinHit.object.userData.memberIds);
     const hit = ray.intersectObjects(pickables)[0];
     if (hit) onNodeTap(hit.object.userData.nodeId);
   });
@@ -979,8 +1056,8 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
   function resize() {
     const w = container.clientWidth, h = container.clientHeight;
     renderer.setSize(w, h, false);
+    composer.setPixelRatio(Math.min(renderer.getPixelRatio(), 1.5));
     composer.setSize(w, h);
-    bloom.resolution.set(w / 2, h / 2);
     labels.setSize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -1015,6 +1092,20 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
   return {
     update,
     addLayer,
+    focusNode(nodeId) {
+      const n = lastMap?.nodes.find((x) => x.id === nodeId);
+      if (n) flyTo(P(n), 75);
+    },
+    recenter() {
+      const saved = camera.position.clone(), savedT = controls.target.clone();
+      controls.target.set(0, 0, 22);
+      fitCamera();
+      const goal = camera.position.clone();
+      camera.position.copy(saved);
+      controls.target.copy(savedT);
+      fly = { t0: now(), dur: 1.4, fromPos: saved, toPos: goal, fromTarget: savedT, toTarget: new THREE.Vector3(0, 0, 22) };
+      touched = false;
+    },
     start() {
       if (running) return;
       running = true;

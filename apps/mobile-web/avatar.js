@@ -80,3 +80,38 @@ export function badgeCanvas(avatar, size = 128, highlight = false) {
   g.fillText(avatar.emoji || avatar.nickname[0], r, r + size * 0.04);
   return c;
 }
+
+/** „Pin” stil Snap Map: bulă cu avatar, „+N” dacă sunt mai mulți, nume dedesubt. */
+export function pinCanvas(avatar, name, count = 1, highlight = false) {
+  const W = 256, H = 210, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  // umbră
+  g.fillStyle = 'rgba(0,0,0,.35)';
+  g.beginPath(); g.ellipse(W / 2, 150, 46, 10, 0, 0, Math.PI * 2); g.fill();
+  // bula
+  g.beginPath(); g.arc(W / 2, 72, 62, 0, Math.PI * 2);
+  g.fillStyle = avatar.accentColor; g.fill();
+  g.lineWidth = 9; g.strokeStyle = highlight ? '#ff4fa3' : '#ffffff'; g.stroke();
+  g.font = '72px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(avatar.emoji || name[0], W / 2, 78);
+  if (count > 1) {
+    g.beginPath(); g.arc(W / 2 + 56, 116, 28, 0, Math.PI * 2);
+    g.fillStyle = '#15112a'; g.fill();
+    g.lineWidth = 5; g.strokeStyle = '#fff'; g.stroke();
+    g.fillStyle = '#fff'; g.font = '800 26px system-ui, sans-serif';
+    g.fillText('+' + (count - 1), W / 2 + 56, 118);
+  }
+  // eticheta cu numele
+  g.font = '800 28px system-ui, sans-serif';
+  const tw = Math.min(W - 10, g.measureText(name).width + 28);
+  const x = (W - tw) / 2, y = 158, h = 42, r = 21;
+  g.beginPath();
+  g.moveTo(x + r, y); g.arcTo(x + tw, y, x + tw, y + h, r); g.arcTo(x + tw, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + tw, y, r); g.closePath();
+  g.fillStyle = highlight ? '#ff4fa3' : '#ffffff'; g.fill();
+  g.fillStyle = highlight ? '#ffffff' : '#15112a';
+  g.fillText(name, W / 2, y + h / 2 + 1, tw - 16);
+  return c;
+}

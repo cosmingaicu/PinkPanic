@@ -10,53 +10,67 @@
     { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }
   </script>
 </head>
-<body>
-  <header class="top">
-    <div class="brand">FestivalOS <span>Connect</span></div>
-    <div class="version" id="version" title="Versiunea rutelor">v–</div>
-  </header>
+<body class="snap">
+  <!-- hartă pe tot ecranul (stil Snap Map), controale plutitoare -->
+  <div class="stage" id="stage">
+    <div id="map3d" class="map3d hidden"></div>
+    <svg id="map" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-label="Harta festivalului"></svg>
 
-  <div class="banner hidden" id="banner" role="status"></div>
+    <header class="float-top">
+      <div class="brand-pill">PINK <span>PANIC</span></div>
+      <div class="top-right">
+        <div class="version" id="version" title="Versiunea rutelor">v–</div>
+        <button class="me-btn" id="btn-profile" aria-label="Profilul meu"></button>
+      </div>
+    </header>
+    <div class="banner hidden" id="banner" role="status"></div>
 
-  <main>
-    <section class="map-card">
- <div class="view-toggle" role="group" aria-label="Mod hartă">
-        <button id="btn-2d" class="seg active" aria-pressed="true">2D</button>
+    <div class="fab-col">
+      <div class="view-toggle" role="group" aria-label="Mod hartă">
         <button id="btn-3d" class="seg" aria-pressed="false">3D</button>
+        <button id="btn-2d" class="seg active" aria-pressed="true">2D</button>
       </div>
-      <div id="map3d" class="map3d hidden"></div>
-      <svg id="map" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-label="Harta festivalului"></svg>
-      <ul class="legend" id="legend"></ul>
-      <button class="chip-toggle" id="btn-crowd" aria-pressed="false">Arată aglomerația</button>
-      <ul class="legend hidden" id="crowd-legend">
-        <li><i style="background:#3ddc97"></i>Liber</li>
-        <li><i style="background:#ffb547"></i>Mediu</li>
-        <li><i style="background:#ff6b3b"></i>Aglomerat</li>
-        <li class="note">Date sintetice, orientative</li>
-      </ul>
-    </section>
+      <button class="fab" id="btn-crowd" aria-pressed="false" title="Aglomerație">🔥</button>
+      <button class="fab" id="btn-recenter" title="Toată harta">🎯</button>
+    </div>
 
-    <section class="panel">
-      <div class="row">
-        <button class="btn primary" id="btn-meet">Reunește gașca</button>
-        <button class="btn" id="btn-share" aria-pressed="true">Nu mai partaja</button>
+    <div class="friend-card hidden" id="friend-card" role="dialog" aria-label="Prieten">
+      <div class="fc-avatar" id="fc-avatar"></div>
+      <div class="fc-body">
+        <div class="fc-name" id="fc-name"></div>
+        <div class="fc-meta" id="fc-meta"></div>
+        <div class="fc-here" id="fc-here"></div>
       </div>
+      <div class="fc-actions">
+        <button class="btn small primary" id="fc-go">Du-mă</button>
+        <button class="btn small" id="fc-edit">✏️</button>
+        <button class="btn small ghost" id="fc-close" aria-label="Închide">✕</button>
+      </div>
+    </div>
+  </div>
 
+  <!-- panou care glisează de jos -->
+  <section class="bottom-sheet" id="sheet">
+    <button class="sheet-handle" id="sheet-handle" aria-label="Extinde panoul"><span></span></button>
+    <div class="row">
+      <button class="btn primary" id="btn-meet">✨ Reunește gașca</button>
+      <button class="btn" id="btn-share" aria-pressed="true">Nu mai partaja</button>
+    </div>
+    <p class="msg" id="msg"></p>
+    <div class="options hidden" id="options">
+      <div class="options-title">Alte puncte de întâlnire</div>
+      <div class="options-list" id="options-list"></div>
+    </div>
+    <div class="friends-row" id="friends-row" aria-label="Prietenii tăi"></div>
+
+    <div class="sheet-more">
       <div class="row">
         <label class="sr" for="dest">Destinație</label>
         <select id="dest" class="select"></select>
         <button class="btn" id="btn-go">Du-mă acolo</button>
       </div>
-
-      <p class="msg" id="msg"></p>
-      <div class="options hidden" id="options">
-        <div class="options-title">Alte puncte de întâlnire</div>
-        <div class="options-list" id="options-list"></div>
-      </div>
-
       <div class="crew-head">
         <h2>Crew Radar <span class="crew-count" id="crew-count"></span></h2>
-        <button class="btn small" id="btn-profile">✏️ Profilul meu</button>
       </div>
       <div class="sel-bar hidden" id="sel-bar">
         <span id="sel-name"></span>
@@ -64,11 +78,18 @@
         <button class="btn small" id="sel-edit">Editează</button>
         <button class="btn small ghost" id="sel-clear" aria-label="Deselectează">✕</button>
       </div>
-      <p class="hint">Atinge un membru, apoi un punct pe hartă ca să-l muți (poziții sintetice pentru demo).</p>
+      <p class="hint">Butonul rotund schimbă starea (demo). Atinge un membru, apoi un loc pe hartă, ca să-l muți.</p>
       <ul class="crew" id="crew"></ul>
       <button class="btn more" id="btn-all-crew"></button>
-    </section>
-  </main>
+      <ul class="legend" id="legend"></ul>
+      <ul class="legend hidden" id="crowd-legend">
+        <li><i style="background:#3ddc97"></i>Liber</li>
+        <li><i style="background:#ffb547"></i>Mediu</li>
+        <li><i style="background:#ff6b3b"></i>Aglomerat</li>
+        <li class="note">Date sintetice, orientative</li>
+      </ul>
+    </div>
+  </section>
 
   <a class="sos-fab" href="./sos.html" aria-label="Cere ajutor (SOS)">SOS</a>
   <a class="lu-fab" href="./lineup.html" aria-label="Lineup și favorite">🎵 Lineup</a>

@@ -148,3 +148,10 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - „Du-mă acolo” → `./?go=<nodul scenei>` (harta pornește ruta).
 - Demo: `lineup.html?at=21:15` sare la altă oră din seară.
 - **Offline**: `sw.js` (service worker, întâi rețeaua, apoi ultima versiune salvată) + `offline.js` (banner „Offline · folosesc datele salvate”). Testat: oprești serverul, reîncarci și harta + lineup-ul se deschid. Service worker-ul merge doar pe `localhost`/https, deci pe laptop. Pe telefon prin IP apare doar bannerul, iar lineup-ul folosește ultima copie din localStorage.
+
+## Pas 2i — hartă stil Snap Map / Bump
+- Harta pe tot ecranul, butoane plutitoare (3D/2D, 🔥 aglomerație, 🎯 recentrare), avatarul meu sus-dreapta.
+- Panou jos glisabil (trage de bara mică): butoanele, rândul cu prieteni („acum”, „3 min”), punctele de întâlnire.
+- Tap pe un prieten (în rând sau pe pin în 3D) → card: unde e, de când, baterie, cine mai e acolo, „Du-mă”.
+- Pin-uri grupate în 3D („Ioana +2”) când mai mulți prieteni sunt în același loc.
+- Lineup: `./?go=<nodeId>` pornește ruta direct; butonul 🎵 deschide `lineup.html?from=<locul meu>`.

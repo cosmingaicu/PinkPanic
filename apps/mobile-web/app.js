@@ -39,6 +39,9 @@ function makeCrew() {
       // câteva stări diferite ca să se vadă consimțământul (T4) în demo
       status: name === 'Teo' ? 'sharing_off' : name === 'Paul' ? 'stale' : name === 'Dragoș' ? 'offline' : 'sharing_on',
       nodeId: spots[i],
+      // date sintetice pentru card (ca la Snap Map)
+      seenMin: name === 'Paul' ? 18 : name === 'Dragoș' ? 42 : i === 0 ? 0 : (i * 3) % 7,
+      battery: i === 0 ? 81 : 15 + ((i * 37) % 84),
     };
   });
 }
@@ -112,7 +115,7 @@ async function setView(view) {
       const mod = await import('./map3d.js');
       if (!mod.webglAvailable()) throw new Error('WebGL indisponibil');
       if (!map3d) {
-        map3d = mod.createMap3D($('map3d'), { zoneColors: ZONE_COLORS, onNodeTap });
+        map3d = mod.createMap3D($('map3d'), { zoneColors: ZONE_COLORS, onNodeTap, onFriendTap: (ids) => openFriend(ids[0], ids) });
         layers.forEach((l) => map3d.addLayer(l));
       }
     } catch (err) {
@@ -195,16 +198,24 @@ function drawMap() {
   }
 
   // membri: doar sharing_on (și stale, marcat ca vechi). sharing_off/offline NU apar (T4).
+  // prietenii: bule cu avatar, grupate pe loc („+N”), ca pe Snap Map
   const visible = state.members.filter((m) => m.status === 'sharing_on' || m.status === 'stale');
-  const perNode = {};
-  for (const m of visible) {
-    const n = node(m.nodeId);
-    const k = (perNode[m.nodeId] = (perNode[m.nodeId] ?? -1) + 1);
-    const a = 0.6 + k * 0.9, rad = 4.2 + Math.floor(k / 7) * 2.6; // inel în jurul locului
-    const cx = n.x + Math.cos(a) * rad, cy = n.y + Math.sin(a) * rad;
-    if (m.id === state.selected || m.id === 'me') svg.append(el('circle', { cx, cy, r: 3.1, fill: 'none', stroke: '#fff', 'stroke-width': 0.5 }));
-    svg.append(el('circle', { cx, cy, r: 1.9, fill: m.color, class: 'member' + (m.status === 'stale' ? ' stale' : ''), 'pointer-events': 'none' }));
-    svg.append(el('text', { x: cx, y: cy + 0.95, 'text-anchor': 'middle', class: 'member-emoji' }, m.avatar.emoji || m.name[0]));
+  const groups = {};
+  for (const m of visible) (groups[m.nodeId] ??= []).push(m);
+  for (const [nodeId, ms] of Object.entries(groups)) {
+    const n = node(nodeId);
+    ms.sort((a, b) => (a.id === 'me' ? -1 : b.id === 'me' ? 1 : 0));
+    const lead = ms.find((m) => m.id === state.selected) ?? ms[0];
+    const cx = n.x + 3.2, cy = n.y - 3.2;
+    const g = el('g', { class: 'bubble2d' + (lead.status === 'stale' ? ' stale' : ''), transform: `translate(${cx} ${cy})` });
+    g.append(el('circle', { r: 2.6, fill: lead.color, stroke: lead.id === 'me' ? '#ff4fa3' : '#fff', 'stroke-width': 0.55 }));
+    g.append(el('text', { y: 0.95, 'text-anchor': 'middle', class: 'member-emoji big' }, lead.avatar.emoji || lead.name[0]));
+    if (ms.length > 1) {
+      g.append(el('circle', { cx: 2.2, cy: 1.9, r: 1.25, fill: '#15112a', stroke: '#fff', 'stroke-width': 0.25 }));
+      g.append(el('text', { x: 2.2, y: 2.45, 'text-anchor': 'middle', class: 'bubble-count' }, '+' + (ms.length - 1)));
+    }
+    g.addEventListener('click', (ev) => { ev.stopPropagation(); openFriend(lead.id, ms.map((m) => m.id)); });
+    svg.append(g);
   }
   for (const l of layers) {
     try { l.draw2d?.(svg, { state, node, el }); } catch (err) { console.warn('layer', l.id, err); }
@@ -266,6 +277,106 @@ function drawCrew() {
   const mine = me();
   $('btn-share').textContent = mine.status === 'sharing_on' ? 'Nu mai partaja' : 'Partajează locația';
   $('btn-share').setAttribute('aria-pressed', String(mine.status === 'sharing_on'));
+}
+
+// ---------- rândul de prieteni + cardul (stil Snap Map) ----------
+const ago = (m) => (m.status === 'offline' ? 'offline' : m.status === 'sharing_off' ? 'ascuns' : m.seenMin === 0 ? 'acum' : `${m.seenMin} min`);
+const STATUS_DOT = { sharing_on: '#3ddc97', stale: '#ffb547', offline: '#ff3b3b', sharing_off: '#8d86a8' };
+
+function drawFriendsRow() {
+  const order = [...state.members].sort((a, b) => (a.id === 'me' ? -1 : b.id === 'me' ? 1 : (a.status === 'sharing_on' ? 0 : 1) - (b.status === 'sharing_on' ? 0 : 1)));
+  $('friends-row').replaceChildren(
+    ...order.map((m) => {
+      const b = document.createElement('button');
+      const hidden = m.status === 'sharing_off' || m.status === 'offline';
+      b.className = 'fr' + (m.id === 'me' ? ' me' : '') + (hidden ? ' off' : '');
+      b.innerHTML = `<span class="bub" style="background:${m.color}">${m.avatar.emoji}<i style="background:${STATUS_DOT[m.status]}"></i></span>
+        <span class="nm">${m.id === 'me' ? 'Eu' : m.name}</span><span class="ago">${ago(m)}</span>`;
+      b.addEventListener('click', () => openFriend(m.id));
+      return b;
+    }),
+  );
+  const mine = me();
+  $('btn-profile').textContent = mine.avatar.emoji;
+  $('btn-profile').style.background = mine.color;
+}
+
+let cardFor = null;
+function openFriendSilently() {
+  // după editare/refresh păstrăm cardul actualizat
+  const id = cardFor;
+  const m = state.members.find((x) => x.id === id);
+  if (!m) return;
+  $('fc-avatar').textContent = m.avatar.emoji;
+  $('fc-avatar').style.background = m.color;
+  $('fc-name').textContent = m.id === 'me' ? `${m.name} (tu)` : m.name;
+}
+function openFriend(id, here = null) {
+  const m = state.members.find((x) => x.id === id);
+  if (!m) return;
+  cardFor = id;
+  state.selected = id;
+  const hidden = m.status === 'sharing_off' || m.status === 'offline';
+  $('fc-avatar').textContent = m.avatar.emoji;
+  $('fc-avatar').style.background = m.color;
+  $('fc-name').textContent = m.id === 'me' ? `${m.name} (tu)` : m.name;
+  $('fc-meta').textContent = hidden
+    ? (m.status === 'offline' ? 'Offline · nicio actualizare nouă' : 'Locație ascunsă · a oprit partajarea')
+    : `📍 ${node(m.nodeId).label} · ${ago(m)}${m.status === 'stale' ? ' (poziție veche)' : ''} · 🔋 ${m.battery}%`;
+  const others = (here ?? []).filter((x) => x !== id).map((x) => state.members.find((y) => y.id === x));
+  $('fc-here').replaceChildren(
+    ...others.map((o) => {
+      const b = document.createElement('button');
+      b.textContent = o.avatar.emoji;
+      b.style.background = o.color;
+      b.title = o.name;
+      b.addEventListener('click', () => openFriend(o.id, here));
+      return b;
+    }),
+  );
+  $('fc-go').classList.toggle('hidden', hidden || m.id === 'me');
+  $('friend-card').classList.remove('hidden');
+  document.body.classList.add('card-open');
+  if (!hidden) map3d?.focusNode(m.nodeId);
+  drawCrew();
+  drawMap();
+}
+function closeFriend() {
+  cardFor = null;
+  state.selected = null;
+  $('friend-card').classList.add('hidden');
+  document.body.classList.remove('card-open');
+  drawCrew();
+  drawMap();
+}
+
+// panoul de jos: atingi mânerul = extinde/strânge; tragi = înălțime liberă
+function setupSheet() {
+  const sheet = $('sheet'), root = document.body;
+  const LOW = 236, HIGH = () => Math.round(window.innerHeight * 0.78);
+  const set = (h) => {
+    root.style.setProperty('--sheet-h', h + 'px');
+    sheet.classList.toggle('open', h > LOW); // scroll doar când panoul e ridicat (altfel unele browsere desenau o bandă neagră peste hartă)
+  };
+  let h = LOW, startY = 0, startH = 0, moved = false;
+  const handle = $('sheet-handle');
+  handle.addEventListener('pointerdown', (e) => {
+    startY = e.clientY; startH = h; moved = false;
+    sheet.classList.add('dragging');
+    handle.setPointerCapture(e.pointerId);
+  });
+  handle.addEventListener('pointermove', (e) => {
+    if (!handle.hasPointerCapture(e.pointerId)) return;
+    const dy = startY - e.clientY;
+    if (Math.abs(dy) > 4) moved = true;
+    h = Math.max(LOW, Math.min(HIGH(), startH + dy));
+    set(h);
+  });
+  handle.addEventListener('pointerup', () => {
+    sheet.classList.remove('dragging');
+    h = moved ? (h > (LOW + HIGH()) / 2 ? HIGH() : LOW) : h > LOW ? LOW : HIGH();
+    set(h);
+  });
 }
 
 // ---------- profil / avatar ----------
@@ -427,10 +538,15 @@ async function recompute() {
 function updateSosLink() {
   const fab = document.querySelector('.sos-fab');
   if (fab) fab.href = `./sos.html?node=${encodeURIComponent(me().nodeId)}`;
+  // lineup (thread-ul lineup): timpii de mers pornesc de la mine
+  const lu = document.querySelector('.lu-fab');
+  if (lu) lu.href = `./lineup.html?from=${encodeURIComponent(me().nodeId)}`;
 }
 
 async function refresh() {
   updateSosLink();
+  drawFriendsRow();
+  if (cardFor) openFriendSilently();
   drawCrew();
   await recompute();
   drawMap();
@@ -457,6 +573,22 @@ async function main() {
   drawMap();
 
   $('btn-profile').addEventListener('click', () => openProfile('me'));
+  $('fc-close').addEventListener('click', closeFriend);
+  $('fc-edit').addEventListener('click', () => cardFor && openProfile(cardFor));
+  $('fc-go').addEventListener('click', () => {
+    const m = state.members.find((x) => x.id === cardFor);
+    if (!m) return;
+    if (![...$('dest').options].some((o) => o.value === m.nodeId)) {
+      $('dest').append(Object.assign(document.createElement('option'), { value: m.nodeId, textContent: node(m.nodeId).label }));
+    }
+    $('dest').value = m.nodeId;
+    state.mode = 'route';
+    closeFriend();
+    refresh();
+  });
+  $('btn-recenter').addEventListener('click', () => map3d?.recenter());
+  setupSheet();
+  drawFriendsRow();
   $('sel-edit').addEventListener('click', () => state.selected && openProfile(state.selected));
   $('sel-clear').addEventListener('click', () => { state.selected = null; drawCrew(); drawMap(); });
   $('btn-all-crew').addEventListener('click', () => { state.showAllCrew = !state.showAllCrew; drawCrew(); });
@@ -466,7 +598,6 @@ async function main() {
   $('btn-crowd').addEventListener('click', () => {
     state.showCrowd = !state.showCrowd;
     $('btn-crowd').setAttribute('aria-pressed', String(state.showCrowd));
-    $('btn-crowd').textContent = state.showCrowd ? 'Ascunde aglomerația' : 'Arată aglomerația';
     $('crowd-legend').classList.toggle('hidden', !state.showCrowd);
     drawMap();
   });
@@ -479,6 +610,18 @@ async function main() {
 
   // 3D implicit pentru „wow”; dacă dispozitivul nu poate, setView rămâne pe 2D
   if (!new URLSearchParams(location.search).has('2d')) setView('3d');
+
+  // ./?go=NODEID (ex. din lineup: „Du-mă acolo” la o scenă) -> selectăm și pornim ruta
+  const go = new URLSearchParams(location.search).get('go');
+  if (go && state.map.nodes.some((n) => n.id === go)) {
+    if (![...$('dest').options].some((o) => o.value === go)) {
+      $('dest').append(Object.assign(document.createElement('option'), { value: go, textContent: node(go).label }));
+    }
+    $('dest').value = go;
+    state.mode = 'route';
+    await refresh();
+    map3d?.focusNode?.(go);
+  }
 
   subscribeRoutes(async (info) => {
     if (info.initial && info.routeVersion === state.map.routeVersion) return;
