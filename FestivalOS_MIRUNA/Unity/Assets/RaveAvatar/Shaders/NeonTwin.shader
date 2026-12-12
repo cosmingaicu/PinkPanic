@@ -2,7 +2,7 @@
 //  • Nimic nu se mai vede „prin” altceva (fără suprapuneri de păr/față/corp).
 //  • Duotone: textura (sau culorile pe regiuni) e redată monocrom în culoarea glow-ului, păstrând detaliile (_Duotone).
 //  • Rim light puternic + contur neon (pas separat, „inverted hull”) → siluetă clară, ca la neon.
-//  • Scanlines, circuite discrete, puls pe beat, glitch, materializare la schimbarea avatarului.
+//  • Inele fine de scanare, bandă de scan care urcă, puls pe beat, glitch, materializare. Culoarea e plafonată (fără alb orbitor).
 // Pe robot: culori pe regiuni + desenul avatarului proiectat (fața, hanoracul) și părul reconstruit din imagine.
 Shader "RaveAvatar/NeonTwin"
 {
@@ -17,12 +17,12 @@ Shader "RaveAvatar/NeonTwin"
 
         [HDR] _GlowColor ("Culoare neon", Color) = (0.2,0.9,1,1)
         _GlowIntensity ("Intensitate neon", Range(0,10)) = 2.5
-        _Duotone ("Duotone (0 = culori reale, 1 = monocrom neon)", Range(0,1)) = 0.55
+        _Duotone ("Duotone (0 = culori reale, 1 = monocrom neon)", Range(0,1)) = 0.6
         _Brightness ("Luminozitate suprafață", Range(0,2)) = 0.9
         _RimPower ("Rim power", Range(0.5,8)) = 2.2
         _RimIntensity ("Rim intensity", Range(0,5)) = 1.6
-        _OutlineWidth ("Contur neon (grosime)", Range(0,3)) = 1
-        _OutlineIntensity ("Contur neon (intensitate)", Range(0,8)) = 2.5
+        _OutlineWidth ("Contur neon (grosime)", Range(0,3)) = 0.55
+        _OutlineIntensity ("Contur neon (intensitate)", Range(0,8)) = 1.3
 
         _ScanDensity ("Densitate scanlines", Float) = 260
         _ScanSpeed ("Viteză scanlines", Float) = 1.2
@@ -169,7 +169,9 @@ Shader "RaveAvatar/NeonTwin"
                 DissolveClip(i.positionOS);
                 if (_OutlineWidth <= 0.001) discard;
                 float pulse = _Pulse * _PulseStrength;
-                return half4(_GlowColor.rgb * _OutlineIntensity * (1.0 + pulse * 0.6), 1.0);
+                half3 g = _GlowColor.rgb;
+                half3 hue = g / max(max(g.r, g.g), max(g.b, 1e-3));
+                return half4(hue * min(_OutlineIntensity, 1.6) * (0.75 + pulse * 0.35), 1.0);
             }
             ENDHLSL
         }
@@ -189,6 +191,9 @@ Shader "RaveAvatar/NeonTwin"
 
             half4 Frag(Varyings i, FRONT_FACE_TYPE isFront : FRONT_FACE_SEMANTIC) : SV_Target
             {
+                // Look „sticlă neon” (testat întâi pe Y Bot într-un randor separat):
+                // corp întunecat cu volum, contur neon subțire și curat, inele fine de scanare pe înălțime,
+                // o bandă de scan care urcă, nimic alb orbitor (culoarea e plafonată în nuanța aurei).
                 float edge = DissolveClip(i.positionOS);
                 half4 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
                 half3 region = _SkinColor.rgb * i.color.r + _TopColor.rgb * i.color.g + _BottomColor.rgb * i.color.b;
@@ -200,38 +205,49 @@ Shader "RaveAvatar/NeonTwin"
                     projW = saturate(_ProjStrength * proj.a * lerp(1.0, i.color.a, _ProjVertexWeight));
                     albedo = lerp(albedo, proj.rgb, projW);
                 }
-                float lum = dot(albedo, half3(0.299, 0.587, 0.114));
 
                 float3 N = normalize(i.normalWS) * IS_FRONT_VFACE(isFront, 1.0, -1.0);
                 float3 V = normalize(GetCameraPositionWS() - i.positionWS);
                 float3 L = normalize(_KeyDir.xyz);
-                float wrap = saturate((dot(N, L) + 0.4) / 1.4);
-                float spec = pow(saturate(dot(N, normalize(L + V))), 32.0);
-                float fres = pow(1.0 - saturate(dot(N, V)), _RimPower);
+                float ndv = saturate(abs(dot(N, V)));
+                float key = saturate(dot(N, L));
+                float back = pow(saturate(dot(N, normalize(float3(-0.6, 0.2, -0.5)))), 2.0);
+                float spec = pow(saturate(dot(reflect(-V, N), L)), 60.0);
+                float fres = pow(1.0 - ndv, max(_RimPower, 1.5) + 0.6);
 
-                half3 glowCol = _GlowColor.rgb;
-                half3 duo = glowCol * (0.15 + lum * 1.35);                  // monocrom în culoarea neonului, cu detaliile texturii
-                half3 baseCol = lerp(albedo, duo, _Duotone * (1.0 - 0.6 * projW));   // desenul își păstrează culorile ca să fie recunoscut
-                half3 col = baseCol * _Brightness * (0.22 + 0.78 * wrap) + spec * 0.25 * lerp(half3(1,1,1), glowCol, 0.5);
-
+                // nuanța neonului (fără intensitatea HDR) + nivelul general
+                half3 g = _GlowColor.rgb;
+                half3 hue = g / max(max(g.r, g.g), max(g.b, 1e-3));
+                float level = saturate(_GlowIntensity / 2.8) * 0.6 + 0.4;
                 float pulse = _Pulse * _PulseStrength;
-                half3 glow = glowCol * _GlowIntensity;
-                col += glow * fres * _RimIntensity * 0.5 * (1.0 + pulse);
 
-                float3 p = i.positionOS * _UnitScale * _CircuitDensity;
-                float3 an = abs(i.normalOS);
-                float2 cuv = (an.x > an.y && an.x > an.z) ? p.zy : ((an.y > an.z) ? p.xz : p.xy);
-                float flow = pow(frac(i.positionOS.y * _UnitScale * 1.2 - _Time.y * 0.6), 10.0);
-                col += glow * CircuitLayer(cuv) * _CircuitIntensity * 0.25 * (0.2 + flow * 1.5 + pulse) * (1.0 - 0.75 * projW);
-                col += glow * pow(frac(i.uv.y * 1.5 - _Time.y * 0.8), 8.0) * _UVFlow * (0.4 + pulse);
+                // inele fine (anti-aliasate) pe înălțimea corpului
+                float y = i.positionOS.y * _UnitScale;
+                float ry = y * 55.0;
+                float rf = abs(frac(ry) - 0.5), rw = fwidth(ry);
+                float rings = smoothstep(0.5 - 0.035 - rw, 0.5 - 0.035 + rw * 0.5, rf);
+                // banda de scan care urcă (mai tare pe beat)
+                float sweep = 1.0 - smoothstep(0.0, 0.035, abs(frac(y * 0.9 - _Time.y * 0.22) - 0.5));
+
+                // corp: sticlă întunecată, colorată discret cu culorile persoanei
+                half3 body = albedo * (0.05 + 0.16 * key) * (1.0 - _Duotone * 0.6) + hue * (0.035 + 0.09 * key) * _Duotone;
+                half3 col = half3(0.012, 0.015, 0.022) + body * _Brightness;
+                col += hue * fres * _RimIntensity * 1.05 * level * (1.0 + pulse * 0.5);
+                col += hue * back * 0.25 * level;
+                col += hue * rings * (0.10 + 0.45 * fres) * level * (1.0 - 0.7 * projW);
+                col += lerp(hue, half3(1, 1, 1), 0.5) * spec * 0.45;
+                col += hue * sweep * (0.45 + 0.6 * pulse) * level * (1.0 - 0.7 * projW);
+                col += hue * pow(frac(i.uv.y * 1.5 - _Time.y * 0.8), 8.0) * _UVFlow * 0.5 * (0.4 + pulse);
+
+                // desenul avatarului (fața, hanoracul) rămâne lizibil, luminat ca o suprafață reală
+                col = lerp(col, albedo * (0.35 + 0.75 * key) + hue * fres * 0.8, projW * 0.85);
 
                 float2 sUV = i.screenPos.xy / max(i.screenPos.w, 1e-4);
                 float scanDark = step(0.5, frac(sUV.y * _ScanDensity + _Time.y * _ScanSpeed));
-                float scanBar = pow(frac(sUV.y * 0.6 - _Time.y * 0.3), 40.0);
-                col *= 1.0 - _ScanIntensity * scanDark;
-                col += glow * scanBar * 0.25;
+                col *= 1.0 - _ScanIntensity * 0.35 * scanDark;
                 col *= 1.0 - _Flicker * Hash11(floor(_Time.y * 30.0));
-                col += glow * edge * 3.0;
+                col = min(col, hue * (1.45 + 0.3 * pulse) + 0.1);   // fără alb orbitor
+                col += hue * edge * 2.0;
                 return half4(col, 1.0);
             }
             ENDHLSL

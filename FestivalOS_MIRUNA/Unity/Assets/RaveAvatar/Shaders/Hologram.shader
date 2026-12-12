@@ -188,9 +188,11 @@ Shader "RaveAvatar/Hologram"
                 float3 V = normalize(GetCameraPositionWS() - i.positionWS);
                 float fres = pow(1.0 - saturate(dot(N, V)), _RimPower);
 
-                float3 p = i.positionOS * _UnitScale * _CircuitDensity;
-                float circuit = Circuit(p, i.normalOS);
-                float flow = pow(frac(i.positionOS.y * _UnitScale * 1.2 - _Time.y * _FlowSpeed), 10.0);
+                // inele fine de scanare (în loc de circuitele groase) + banda care urcă
+                float ry = i.positionOS.y * _UnitScale * 45.0;
+                float rw = fwidth(ry);
+                float circuit = smoothstep(0.5 - 0.04 - rw, 0.5 - 0.04 + rw * 0.5, abs(frac(ry) - 0.5));
+                float flow = 1.0 - smoothstep(0.0, 0.04, abs(frac(i.positionOS.y * _UnitScale * 0.9 - _Time.y * _FlowSpeed * 0.37) - 0.5));
 
                 float2 sUV = i.screenPos.xy / max(i.screenPos.w, 1e-4);
                 float scan = step(0.5, frac(sUV.y * _ScanDensity + _Time.y * _ScanSpeed));
@@ -199,17 +201,23 @@ Shader "RaveAvatar/Hologram"
                 float pulse = _Pulse * _PulseStrength;
                 float flicker = 1.0 - _Flicker * Hash11(floor(_Time.y * 30.0));
 
-                half3 glow = _GlowColor.rgb * _GlowIntensity * (
-                      fres * _RimIntensity * (1.0 + pulse)
-                    + circuit * _CircuitIntensity * (0.3 + flow * 2.0 + pulse * 0.8)
-                    + bar * 0.4
-                    + pow(frac(i.uv.y * 1.5 - _Time.y * 0.8), 8.0) * _UVFlow * (0.6 + pulse));
+                half3 g = _GlowColor.rgb;
+                half3 hue = g / max(max(g.r, g.g), max(g.b, 1e-3));
+                float level = saturate(_GlowIntensity / 2.8) * 0.6 + 0.4;
+                half3 glow = hue * level * (
+                      0.025
+                    + fres * _RimIntensity * 0.7 * (1.0 + pulse * 0.5)
+                    + circuit * min(_CircuitIntensity, 1.0) * (0.18 + 0.5 * fres)
+                    + flow * (0.6 + 0.6 * pulse)
+                    + bar * 0.15
+                    + pow(frac(i.uv.y * 1.5 - _Time.y * 0.8), 8.0) * _UVFlow * 0.5 * (0.6 + pulse));
 
                 float opacity = max(_Opacity, _MinOpacity);
                 half3 rgb = baseCol * opacity                                  // partea „solidă”
                           + baseCol * (1.0 - opacity) * _BaseHoloMix * (0.6 + fres) // culoarea identitară, aditiv
                           + glow;
-                rgb *= (1.0 - _ScanIntensity * scan) * flicker;
+                rgb *= (1.0 - _ScanIntensity * 0.6 * scan) * flicker;
+                rgb = min(rgb, hue * (1.4 + 0.3 * pulse) + 0.08);   // fără alb orbitor
 
                 float a = opacity * texA * _Fade;
                 return half4(rgb * texA * _Fade, a);
