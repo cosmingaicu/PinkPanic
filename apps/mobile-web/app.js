@@ -1909,12 +1909,20 @@ async function reloadMap() {
 
 // ---------- pornire ----------
 async function main() {
-  try {
-    await reloadMap();
-  } catch {
-    setMsg('Nu pot încărca harta. Rulează npm run dev:eve.', 'error');
-    return;
+  // serverul nu răspunde (oprit / alt IP / alt Wi-Fi) și nu avem hartă salvată: mesaj clar pe hartă + reîncercăm singuri
+  for (let tries = 0; ; tries++) {
+    try { await reloadMap(); break; } catch {
+      let box = $('no-server');
+      if (!box) {
+        box = Object.assign(document.createElement('div'), { id: 'no-server', className: 'no-server' });
+        $('stage').append(box);
+      }
+      box.innerHTML = `<b>📡 Nu ajung la server</b><span>Adresa: ${location.host}</span>
+        <small>Pe laptop trebuie să ruleze <code>npm run dev:full</code>, iar telefonul să fie pe același Wi-Fi. Reîncerc singur… (${tries + 1})</small>`;
+      await new Promise((r) => setTimeout(r, 3000));
+    }
   }
+  $('no-server')?.remove();
   drawLegend();
   updateSosLink();
   fillDestinations();
