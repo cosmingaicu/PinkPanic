@@ -1,5 +1,5 @@
-import {OPTIONS,DEFAULT_SPEC} from '../packages/contracts/avatar-options.js';
-import {portable,choices,colors,AVATAR_FIELD_CATEGORIES as fields,stylistPatch} from '../packages/contracts/avatar-spec.js';
+import {OPTIONS,DEFAULT_SPEC} from '../../../packages/contracts/avatar-options.js';
+import {portable,choices,colors,AVATAR_FIELD_CATEGORIES as fields,stylistPatch} from '../../../packages/contracts/avatar-spec.js';
 import {portrait} from './portrait-v4.js';
 import {svgToPng} from './studio/png.js';
 import {tabs,title,palette} from './studio/catalog.js';
