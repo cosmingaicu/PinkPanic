@@ -22,7 +22,7 @@
  const port = Number(process.env.PORT ?? 4000);
 --- a/apps/mobile-web/app.js
 +++ b/apps/mobile-web/app.js
-@@ -1706,6 +1706,17 @@
+@@ -1802,6 +1802,17 @@
  function openProfile(memberId) {
    const m = state.members.find((x) => x.id === memberId);
    const draft = { ...m.avatar };

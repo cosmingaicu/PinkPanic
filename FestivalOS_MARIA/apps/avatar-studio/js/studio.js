@@ -176,8 +176,10 @@ function showLooks(root){
  search.oninput();
 }
 async function api(url,method='GET',body,mod=false){
- if(location.pathname.startsWith('/maria/'))throw new TypeError('Integrated editor is local-only until the central avatar API is mounted.');
- const r=await fetch('/api/'+url,{method,headers:{'Content-Type':'application/json','X-Demo-User':'demo-maria','X-Demo-Role':mod?'moderator':'participant'},body:JSON.stringify(body)});
+ const shared=location.pathname.startsWith('/maria/');
+ const auth=shared?await globalThis.PINKPANIC_AUTH?.():null;
+ if(shared&&!auth?.token)throw new TypeError('Conectarea la cont este necesară pentru salvarea pe server.');
+ const r=await fetch('/api/'+url,{method,headers:shared?{'Content-Type':'application/json',Authorization:'Bearer '+auth.token,...(auth.userId?{'X-User-Id':auth.userId}:{})}:{'Content-Type':'application/json','X-Demo-User':'demo-maria','X-Demo-Role':mod?'moderator':'participant'},body:JSON.stringify(body)});
  if(!r.ok)throw Error((await r.json()).error||'API unavailable');
  return url.endsWith('.zip')?r:r.json();
 }
