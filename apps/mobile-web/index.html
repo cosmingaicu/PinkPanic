@@ -108,7 +108,7 @@
       <span class="wc-txt"><b id="pact-title">Pactul gașcii</b><small id="pact-sub">Dacă ne pierdem fără semnal: ne vedem la… la ora…</small></span>
       <span class="wc-go">›</span>
     </button>
-    <div class="sec-title">Gașca ta <small id="crew-online"></small></div>
+    <div class="sec-title">Gașca ta <small id="crew-online"></small><button class="crew-real-btn" id="crew-real-btn" type="button">👥 Gașcă reală</button></div>
     <div class="friends-row" id="friends-row" aria-label="Prietenii tăi"></div>
 
     <div class="sec-title">📌 Locurile mele <small>cortul, mașina, locker-ul</small></div>
@@ -147,6 +147,31 @@
       </ul>
     </div>
   </section>
+
+  <dialog id="crew-dlg" class="sheet pick">
+    <h3>👥 Gașca ta reală</h3>
+    <div id="crew-in">
+      <p class="pf-note">Prietenii tăi adevărați, live pe hartă. Unul creează gașca, ceilalți intră cu codul. Poziția ta o văd doar ei (și poți intra oricând în 👻 mod fantomă).</p>
+      <label class="pact-row">Numele tău <input id="crew-me" maxlength="20" placeholder="ex. Eve" /></label>
+      <label class="pact-row">Nume gașcă <input id="crew-name" maxlength="24" /></label>
+      <button class="btn primary wide" id="crew-create" type="button">✨ Creează gașcă nouă</button>
+      <div class="crew-or">sau</div>
+      <label class="pact-row">Am un cod <input id="crew-codein" placeholder="PINK-XXXX" maxlength="9" autocapitalize="characters" /></label>
+      <button class="btn wide" id="crew-join" type="button">🔑 Intră în gașcă</button>
+      <div class="row"><button class="btn" id="crew-close" type="button">Închide</button></div>
+    </div>
+    <div id="crew-has" class="hidden">
+      <p class="pf-note" id="crew-gname"></p>
+      <div class="crew-code" id="crew-code"></div>
+      <p class="pf-note" id="crew-list"></p>
+      <div class="row">
+        <button class="btn" id="crew-leave" type="button">Ieși din gașcă</button>
+        <button class="btn" id="crew-close2" type="button">Închide</button>
+        <button class="btn primary" id="crew-invite" type="button">📤 Invită</button>
+      </div>
+    </div>
+    <p class="crew-err" id="crew-err"></p>
+  </dialog>
 
   <dialog id="pact-dlg" class="sheet pick">
     <h3>🤝 Pactul gașcii</h3>

@@ -1,0 +1,72 @@
+import { describe, it, expect } from 'vitest';
+import request from 'supertest';
+import { createDevApp } from '../routing/dev-server';
+import { RoutingStore } from '../routing/store';
+import { CrewGroups, STALE_MS, OFFLINE_MS, type CrewGroup } from './groups';
+
+const eve = { id: 'phone-eve-01', name: 'Eve', emoji: '🦄', color: '#ff4fa3', nodeId: 'gate' };
+const ana = { id: 'phone-ana-02', name: 'Ana', emoji: '🦊', color: '#36a0ff', nodeId: 'food' };
+const T0 = 1_800_000_000_000;
+
+describe('👥 gașcă reală (cod + poziții)', () => {
+  it('creezi gașca -> cod PINK-XXXX; prietenul intră cu codul (și scris mic) și vă vedeți', () => {
+    const g = new CrewGroups(new RoutingStore());
+    const c = g.create('Pink Panic', eve, T0);
+    expect(c.ok && c.group.code).toMatch(/^PINK-[A-Z2-9]{4}$/);
+    const code = c.ok ? c.group.code : '';
+    const j = g.join(code.toLowerCase().replace('pink-', ''), ana, T0);
+    expect(j.ok && j.group.members.map((m) => m.name).sort()).toEqual(['Ana', 'Eve']);
+    const v = g.get(code, eve.id, T0);
+    expect(v.ok && v.group.members.find((m) => m.id === ana.id)).toMatchObject({ nodeId: 'food', status: 'sharing_on' });
+  });
+
+  it('doar membrii văd pozițiile; codul greșit -> 404', () => {
+    const g = new CrewGroups(new RoutingStore());
+    const c = g.create('X', eve, T0);
+    const code = c.ok ? c.group.code : '';
+    expect(g.get(code, 'phone-strain-99', T0)).toMatchObject({ ok: false, status: 403 });
+    expect(g.join('PINK-ZZZZ', ana, T0)).toMatchObject({ ok: false, status: 404 });
+  });
+
+  it('mod fantomă ascunde poziția; fără semnal -> „veche” apoi offline', () => {
+    const g = new CrewGroups(new RoutingStore());
+    const c = g.create('X', eve, T0);
+    const code = c.ok ? c.group.code : '';
+    g.join(code, ana, T0);
+    g.update(code, ana.id, { sharing: false }, T0 + 1000);
+    let v = g.get(code, eve.id, T0 + 2000);
+    const a = v.ok ? v.group.members.find((m) => m.id === ana.id)! : null;
+    expect(a).toMatchObject({ status: 'sharing_off' });
+    expect(a && 'nodeId' in a).toBe(false);
+    v = g.get(code, ana.id, T0 + STALE_MS + 5000);
+    expect(v.ok && v.group.members.find((m) => m.id === eve.id)!.status).toBe('stale');
+    v = g.get(code, ana.id, T0 + OFFLINE_MS + 5000);
+    const e = v.ok ? v.group.members.find((m) => m.id === eve.id)! : null;
+    expect(e).toMatchObject({ status: 'offline' });
+    expect(e && 'nodeId' in e).toBe(false);
+  });
+
+  it('pactul se salvează pentru toată gașca; se folosește baza de date dacă există', () => {
+    const saved = new Map<string, CrewGroup>();
+    const g = new CrewGroups(new RoutingStore(), { get: (k) => saved.get(k), set: (k, v) => saved.set(k, structuredClone(v)) });
+    const c = g.create('X', eve, T0);
+    const code = c.ok ? c.group.code : '';
+    expect(g.setPact(code, eve.id, { nodeId: 'nu-exista', time: '22:00' }, T0)).toMatchObject({ ok: false, status: 400 });
+    expect(g.setPact(code, eve.id, { nodeId: 'bar', time: '22:30' }, T0)).toMatchObject({ ok: true });
+    expect(saved.get(code)!.pact).toMatchObject({ nodeId: 'bar', time: '22:30', by: eve.id });
+  });
+
+  it('API: create -> join -> PUT poziție -> GET; eveniment crew.updated fără coordonate', async () => {
+    const { app, events } = createDevApp(new RoutingStore());
+    const c = await request(app).post('/api/crew/groups').send({ name: 'Pink', member: eve }).expect(201);
+    const code = c.body.code;
+    await request(app).post(`/api/crew/groups/${code}/join`).send({ member: ana }).expect(200);
+    await request(app).put(`/api/crew/groups/${code}/members/${ana.id}`).send({ nodeId: 'bar', x: 60, y: 50 }).expect(200);
+    await request(app).put(`/api/crew/groups/${code}/members/${ana.id}`).send({ nodeId: 'bar' }).expect(429);
+    const g = await request(app).get(`/api/crew/groups/${code}?me=${eve.id}`).expect(200);
+    expect(g.body.members.find((m: { id: string }) => m.id === ana.id)).toMatchObject({ nodeId: 'bar', x: 60, y: 50 });
+    const evt = events.filter((e) => e.type === 'crew.updated').at(-1)!;
+    expect(JSON.stringify(evt.payload)).not.toMatch(/"x"|nodeId/);
+    await request(app).delete(`/api/crew/groups/${code}/members/${ana.id}`).expect(204);
+  });
+});

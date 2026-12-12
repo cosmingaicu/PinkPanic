@@ -885,6 +885,7 @@ function pactTime(p) {
 }
 function savePact(p) {
   pact = p;
+  if (realCrew && !syncingPact) crewReq('PUT', `/api/crew/groups/${realCrew.code}/pact`, { me: crewId(), ...(p ? { nodeId: p.nodeId, time: p.time } : { nodeId: null }) }).catch(() => {});
   if (p) localStorage.setItem(PACT_KEY, JSON.stringify(p));
   else localStorage.removeItem(PACT_KEY);
   pact && (pact.warned = false);
@@ -995,6 +996,113 @@ window.FestivalMap.registerLayer({
   },
 });
 setInterval(drawPact, 20_000);
+
+// ---------- 👥 GAȘCĂ REALĂ (cod PINK-XXXX, prin backend) ----------
+// Un id separat de cel anonim pentru aglomerație, ca serverul să nu poată lega cele două.
+const CREW_KEY = 'festivalos.crew.v1', CREW_ID_KEY = 'festivalos.crewid.v1';
+let realCrew = null;
+try { realCrew = JSON.parse(localStorage.getItem(CREW_KEY) ?? 'null'); } catch {}
+const crewId = () => {
+  let id = localStorage.getItem(CREW_ID_KEY);
+  if (!id) { id = 'crew-' + [...crypto.getRandomValues(new Uint8Array(9))].map((b) => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem(CREW_ID_KEY, id); }
+  return id;
+};
+async function crewReq(method, path, body) {
+  const res = await fetch(path, { method, headers: { authorization: `Bearer ${authToken()}`, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error ?? `HTTP ${res.status}`), { status: res.status });
+  return data;
+}
+function meForCrew() {
+  const m = me();
+  const live = gps.pos && Date.now() - gps.pos.at < 60_000 ? { x: +gps.pos.x.toFixed(2), y: +gps.pos.y.toFixed(2) } : {};
+  return { id: crewId(), name: m.name, emoji: m.avatar.emoji || '🙂', color: m.color, nodeId: m.nodeId, ...live, sharing: m.status !== 'sharing_off', ...(vibe?.running ? { energy: vibe.value } : {}) };
+}
+const demoCrew = state.members;
+function applyGroup(g) {
+  realCrew = { code: g.code, name: g.name, version: g.version };
+  localStorage.setItem(CREW_KEY, JSON.stringify(realCrew));
+  const prev = Object.fromEntries(state.members.map((m) => [m.id, m]));
+  const others = g.members
+    .filter((m) => m.id !== crewId())
+    .map((m, i) => {
+      const nodeId = m.nodeId ?? (m.x != null ? nearestLocation(state.map, m.x, m.y)?.id : null) ?? prev[m.id]?.nodeId ?? me().nodeId;
+      const avatar = { ...defaultAvatar(m.name, i + 1), nickname: m.name, accentColor: m.color, emoji: m.emoji };
+      return { id: m.id, real: true, avatar, get name() { return this.avatar.nickname; }, get color() { return this.avatar.accentColor; }, status: m.status, nodeId, seenMin: m.seenMin, battery: null, live: m.x != null ? { x: m.x, y: m.y } : null };
+    });
+  const before = JSON.stringify(state.members.map((m) => [m.id, m.nodeId, m.status]));
+  state.members = [me(), ...others];
+  // pactul gășcii: cel mai nou câștigă și se salvează și offline pe telefon
+  if (g.pact && (!pact || g.pact.setAt > (pact.setAt ?? 0))) { syncingPact = true; savePact({ nodeId: g.pact.nodeId, time: g.pact.time, setAt: g.pact.setAt }); syncingPact = false; }
+  drawCrewReal();
+  if (JSON.stringify(state.members.map((m) => [m.id, m.nodeId, m.status])) !== before) refresh();
+}
+let syncingPact = false, crewBusy = false, lastPushKey = '', lastPushAt = 0;
+async function pullCrew() {
+  if (!realCrew || crewBusy) return;
+  crewBusy = true;
+  try { applyGroup(await crewReq('GET', `/api/crew/groups/${realCrew.code}?me=${crewId()}`)); }
+  catch (e) { if (e.status === 403 || e.status === 404) { setMsg('Nu mai ești în gașca ' + realCrew.code + '.', 'warn'); leaveCrewLocal(); } }
+  finally { crewBusy = false; }
+}
+async function pushMe(force = false) {
+  if (!realCrew) return;
+  const body = meForCrew();
+  const key = JSON.stringify(body);
+  if (!force && key === lastPushKey && Date.now() - lastPushAt < 30_000) return; // nimic nou: un „sunt aici” la 30 s
+  lastPushKey = key; lastPushAt = Date.now();
+  try { applyGroup(await crewReq('PUT', `/api/crew/groups/${realCrew.code}/members/${crewId()}`, body)); } catch {}
+}
+async function createCrew(name) {
+  applyGroup(await crewReq('POST', '/api/crew/groups', { name, member: meForCrew() }));
+  setMsg(`👥 Gașca ta reală: ${realCrew.code}. Trimite codul prietenilor!`, 'ok');
+}
+async function joinCrew(code) {
+  applyGroup(await crewReq('POST', `/api/crew/groups/${encodeURIComponent(code.trim())}/join`, { member: meForCrew() }));
+  setMsg(`👥 Ai intrat în ${realCrew.name} (${realCrew.code}).`, 'ok');
+}
+function leaveCrewLocal() {
+  realCrew = null;
+  localStorage.removeItem(CREW_KEY);
+  state.members = demoCrew;
+  drawCrewReal();
+  refresh();
+}
+async function leaveCrew() {
+  if (realCrew) await crewReq('DELETE', `/api/crew/groups/${realCrew.code}/members/${crewId()}`).catch(() => {});
+  leaveCrewLocal();
+}
+function drawCrewReal() {
+  const b = $('crew-real-btn');
+  if (!b) return;
+  const n = state.members.filter((m) => m.real).length;
+  b.textContent = realCrew ? `👥 ${realCrew.code} · ${n + 1} reali` : '👥 Gașcă reală';
+  b.classList.toggle('on', !!realCrew);
+}
+function openCrewDlg() {
+  const d = $('crew-dlg');
+  $('crew-in').classList.toggle('hidden', !!realCrew);
+  $('crew-has').classList.toggle('hidden', !realCrew);
+  if (realCrew) {
+    $('crew-code').textContent = realCrew.code;
+    $('crew-gname').textContent = realCrew.name;
+    $('crew-list').textContent = [me().name + ' (tu)', ...state.members.filter((m) => m.real).map((m) => `${m.name}${m.status === 'sharing_on' ? '' : ' · ' + STATUS_LABEL[m.status]}`)].join(', ');
+  } else {
+    $('crew-me').value = me().name === 'Eu' ? '' : me().name;
+    $('crew-name').value = $('crew-name').value || (me().name === 'Eu' ? 'Pink Panic' : `Gașca lui ${me().name}`);
+  }
+  $('crew-err').textContent = '';
+  d.showModal();
+}
+async function crewDlgAction(fn) {
+  // numele tău real (prietenii te văd după el); se salvează în profil
+  const nm = $('crew-me').value.trim();
+  if (!realCrew && !nm) { $('crew-err').textContent = 'Scrie-ți numele, ca prietenii să te recunoască.'; return; }
+  if (nm && nm !== me().name) { me().avatar.nickname = nm; saveAvatars(demoCrew); }
+  try { await fn(); $('crew-dlg').close(); } catch (e) { $('crew-err').textContent = e.status === 404 ? 'Nu există gașcă cu acest cod.' : e.message === 'Failed to fetch' ? 'Fără net: încearcă din nou când ai semnal.' : e.message; }
+}
+setInterval(() => { if (realCrew && !document.hidden) { pushMe(); pullCrew(); } }, 5000);
+window.addEventListener('festival:event', (e) => { const ev = e.detail; if (ev?.type === 'crew.updated' && realCrew && ev.payload?.code === realCrew.code) pullCrew(); });
 
 // ---------- 🔊 VIBE RADAR ----------
 let vibe = null, vibeUi = 0, vibeSend = 0;
@@ -1569,6 +1677,7 @@ async function startWrapped() {
 
 async function refresh() {
   logNight();
+  if (realCrew) pushMe();
   updateSosLink();
   drawFriendsRow();
   if (cardFor) openFriendSilently();
@@ -1610,6 +1719,21 @@ async function main() {
   $('btn-recenter').addEventListener('click', () => map3d?.recenter());
   $('fab-gps').addEventListener('click', toggleGps);
   $('pact-card').addEventListener('click', openPact);
+  $('crew-real-btn').addEventListener('click', openCrewDlg);
+  $('crew-create').addEventListener('click', () => crewDlgAction(() => createCrew($('crew-name').value)));
+  $('crew-join').addEventListener('click', () => crewDlgAction(() => joinCrew($('crew-codein').value)));
+  $('crew-leave').addEventListener('click', () => crewDlgAction(leaveCrew));
+  $('crew-close').addEventListener('click', () => $('crew-dlg').close());
+  $('crew-close2').addEventListener('click', () => $('crew-dlg').close());
+  $('crew-invite').addEventListener('click', async () => {
+    const url = `${location.origin}${location.pathname}?crew=${realCrew.code}`;
+    const text = `👥 Intră în gașca mea pe PINK PANIC: cod ${realCrew.code}`;
+    try { if (navigator.share) await navigator.share({ title: 'Gașca mea', text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); $('crew-err').textContent = '📋 Link copiat!'; } } catch {}
+  });
+  const cq = new URLSearchParams(location.search).get('crew');
+  if (cq && cq.toUpperCase() !== realCrew?.code) joinCrew(cq).catch((e) => setMsg('Nu am putut intra în gașcă: ' + e.message, 'error'));
+  else if (realCrew) pullCrew().then(() => pushMe(true));
+  drawCrewReal();
   $('pact-chip').addEventListener('click', () => pact && routeToNode(pact.nodeId, `🤝 Spre pactul gașcii: ${node(pact.nodeId).label} la ${pact.time}`).then(() => map3d?.focusNode(pact.nodeId)));
   $('pact-save').addEventListener('click', () => { savePact({ nodeId: $('pact-place').value, time: $('pact-time').value, setAt: Date.now() }); $('pact-dlg').close(); setMsg('🤝 Pact salvat pe telefon. Trimite-l și gașcii!', 'ok'); });
   $('pact-share').addEventListener('click', sharePact);

@@ -514,3 +514,12 @@ body:not(.vibe-mode) .vibe2d { display: none; }
   .moment-chip:not(.hidden) ~ .pact-chip { top: calc(168px + env(safe-area-inset-top)); }
 }
 .pact-quick .chip { font: inherit; font-size: 12px; font-weight: 700; color: #fff; background: #ffffff14; border: 1px solid #ffffff2a; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+
+/* ---------- 👥 gașcă reală ---------- */
+.crew-real-btn { margin-left: auto; font: inherit; font-size: 11px; font-weight: 800; color: #fff; background: #ffffff14; border: 1px solid #ffffff2a; border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+.crew-real-btn.on { background: linear-gradient(120deg, #ff4fa3, #b14bff); border-color: transparent; box-shadow: 0 0 12px #ff4fa366; }
+.sec-title { display: flex; align-items: center; gap: 8px; }
+.crew-code { font-size: 34px; font-weight: 900; letter-spacing: 3px; text-align: center; margin: 6px 0 10px; padding: 12px; border-radius: 16px; background: #ffffff0d; border: 1px dashed #ff4fa388; color: #fff; }
+.crew-or { text-align: center; opacity: .6; margin: 10px 0 4px; font-size: 12px; }
+.btn.wide { width: 100%; margin-top: 6px; }
+.crew-err { color: #ffb4b4; font-size: 13px; min-height: 1em; margin: 8px 0 0; }

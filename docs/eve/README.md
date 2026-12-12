@@ -237,3 +237,10 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - Auth: telefonul trimite `Authorization: Bearer dev-participant-token` (sau `dev-operator-token` cu `?operator`); rutele de operator cer token de operator.
 - Teste: `npm test` (vitest, ale noastre) și `npm run test:ana` (node:test, ale Anei); `npm run test:all` = ambele. Necesită Node ≥ 22.13 (SQLite din Node).
 - `npm run dev:eve` (serverul nostru mic, fără SQLite) merge în continuare.
+
+## Pas 15 — 👥 Gașcă reală (cod PINK-XXXX)
+- Butonul **👥 Gașcă reală** (lângă „Gașca ta”): creezi gașca → cod `PINK-XXXX` + 📤 Invită (link `?crew=COD`); prietenii intră cu codul. În gașca reală, prietenii inventați dispar și vezi doar oameni adevărați, live (GPS / pași), cu punct de întâlnire calculat pentru ei.
+- API (`crew/groups.ts` + `groups.router.ts`): `POST /api/crew/groups`, `POST /:code/join`, `GET /:code?me=`, `PUT /:code/members/:id` (max 1/1,5 s), `DELETE /:code/members/:id`, `PUT /:code/pact`. Salvat în baza Anei (`db.collection('crews')`), eveniment WS `crew.updated` (doar cod + versiune, fără coordonate).
+- Confidențialitate: doar membrii văd pozițiile; 👻 mod fantomă = fără poziție; >2 min fără semnal = „veche”, >10 min = offline (poziția nu se mai arată). Id-ul din gașcă e separat de id-ul anonim al aglomerației.
+- Pactul gașcii se sincronizează la toată gașca (cel mai nou câștigă) și rămâne salvat offline pe fiecare telefon.
+- Test real fără oameni virtuali: PowerShell `$env:CROWD_SIM="off"; npm run dev:full` (sau Stop din panoul operatorului).
