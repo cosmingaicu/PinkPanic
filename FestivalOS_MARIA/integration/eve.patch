@@ -1,0 +1,42 @@
+--- a/services/api/src/modules/routing/dev-server.ts
++++ b/services/api/src/modules/routing/dev-server.ts
+@@ -29,6 +29,8 @@
+   app.use('/vendor/three', express.static(fileURLToPath(new URL('../../../../../node_modules/three', import.meta.url))));
+   // panoul operatorului (Command Center · Route Publisher, EVE-06)
+   app.use('/command-center', express.static(fileURLToPath(new URL('../../../../../apps/command-center', import.meta.url))));
++  // Maria-owned editor, served under its own namespace.
++  app.use('/maria', express.static(fileURLToPath(new URL('../../../../../FestivalOS_MARIA', import.meta.url))));
+   // aplicația de telefon (apps/mobile-web) servită pe același port
+   app.use(express.static(fileURLToPath(new URL('../../../../../apps/mobile-web', import.meta.url))));
+   return { app, events };
+--- a/services/api/src/modules/routing/full-server.ts
++++ b/services/api/src/modules/routing/full-server.ts
+@@ -44,6 +44,8 @@
+ // aplicațiile (fără build) servite de același server
+ app.use('/vendor/three', express.static(here('../../../../../node_modules/three')));
+ app.use('/command-center', express.static(here('../../../../../apps/command-center')));
++  // Maria-owned editor, served under its own namespace.
++  app.use('/maria', express.static(fileURLToPath(new URL('../../../../../FestivalOS_MARIA', import.meta.url))));
+ app.use(express.static(here('../../../../../apps/mobile-web')));
+ 
+ const port = Number(process.env.PORT ?? 4000);
+--- a/apps/mobile-web/app.js
++++ b/apps/mobile-web/app.js
+@@ -1706,6 +1706,17 @@
+ function openProfile(memberId) {
+   const m = state.members.find((x) => x.id === memberId);
+   const draft = { ...m.avatar };
++  let studioLink = document.getElementById('maria-studio-link');
++  if (!studioLink) {
++    studioLink = document.createElement('a');
++    studioLink.id = 'maria-studio-link';
++    studioLink.className = 'btn primary';
++    studioLink.textContent = 'Deschide Avatar Studio';
++    studioLink.href = '/maria/apps/avatar-studio/studio.html';
++    document.getElementById('pf-save').before(studioLink);
++  }
++  studioLink.hidden = memberId !== 'me';
++
+   const dlg = $('profile');
+   const render = () => {
+     $('pf-title').textContent = m.id === 'me' ? 'Profilul meu' : `Profil: ${m.name}`;

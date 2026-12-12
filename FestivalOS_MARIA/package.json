@@ -1,0 +1,17 @@
+{
+  "name": "festivalos-maria-avatar-module",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "description": "FestivalOS MARIA \u2014 Avatar Studio and offline WebGL Takeover",
+  "scripts": {
+    "start": "node services/api/dev-server.js",
+    "dev": "node services/api/dev-server.js",
+    "test": "node --test tests/*.test.js",
+    "check": "node --check apps/avatar-studio/js/studio.js && node --check apps/avatar-studio/js/portrait-v4.js && node --check services/api/src/modules/avatars/studio.js && node --check apps/avatar-studio/js/app.js && node --check apps/avatar-studio/js/avatar-svg.js && node --check apps/avatar-studio/js/premium.js && node --check apps/avatar-studio/js/takeover-show.js && node --check services/api/src/modules/avatars/routes.js && node --check services/api/src/modules/premium/providers.js && node --check services/api/src/modules/premium/service.js && node --check services/api/src/modules/premium/routes.js && node --check services/api/src/modules/premium/zip.js && node --check services/api/dev-server.js && node --check apps/avatar-studio/js/stage/arena.js && node --check apps/avatar-studio/js/stage/audio.js && node --check apps/avatar-studio/js/stage/engine.js && node --check apps/avatar-studio/js/stage/fallback.js && node --check apps/avatar-studio/js/stage/performer.js && node --check apps/avatar-studio/js/stage/player.js && node --check apps/avatar-studio/js/stage/score.js && node --check apps/avatar-studio/js/stage/portrait.js && node --check apps/avatar-studio/js/stage/crystal.js && node --check apps/avatar-studio/js/stage/identity.js && node --check apps/avatar-studio/js/stage/atlas-data.js && node --check apps/avatar-studio/js/stage/atlas-render.js",
+    "bundle:offline": "node scripts/build-standalone.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
