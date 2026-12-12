@@ -93,3 +93,9 @@ Butonul roșu **SOS** de pe hartă → `apps/mobile-web/sos.html` (sos.js, sos-c
 - 3D e implicit (adaugă `?2d` în URL pentru 2D). Cer înstelat, glow (bloom, se oprește singur dacă telefonul e lent), lasere pe scene, gard cu beculețe animate, copaci.
 - „Reunește gașca”: camera zboară la punctul de întâlnire, prietenii merg pe trasee (~4.5 s), apoi confetti.
 - Aleea nou blocată: camera zboară la ea.
+
+## 20 prieteni + show (pas 2e)
+- Crew de 20 (Teo = sharing_off, Paul = stale, Dragoș = offline ca demo T4). Listă compactă în 2 coloane, „Arată toți”.
+- 3D: numele doar pentru „Eu” și membrul selectat; rutele celorlalți mai subțiri.
+- Show: artificii, 160 de drone (inimă → stea → „FOS” → cerc), ring de dans, intro cinematic al camerei.
+- Straturi extra: `window.FestivalMap.registerLayer({ id, draw2d, init3d, update3d })` (vezi comentariul din app.js).

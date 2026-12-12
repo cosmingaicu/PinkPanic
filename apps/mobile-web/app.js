@@ -18,18 +18,28 @@ const STATUS_LABEL = {
 };
 const STATUS_ORDER = ['sharing_on', 'sharing_off', 'stale', 'offline'];
 
-// Crew sintetic pentru demo (fără date reale de locație).
+// Crew sintetic de 20 pentru demo (fără date reale de locație).
+function makeCrew() {
+  const names = ['Eu', 'Ioana', 'Radu', 'Mara', 'Tudor', 'Sara', 'Andrei', 'Bianca', 'Vlad', 'Irina',
+    'Matei', 'Delia', 'Luca', 'Ilinca', 'Sebi', 'Carla', 'Paul', 'Alexia', 'Dragoș', 'Teo'];
+  const spots = ['gate', 'stage-main', 'j-north', 'food', 'stage-second', 'bar', 'stage-main', 'merch', 'chill',
+    'info', 'stage-main', 'food', 'j-west', 'stage-second', 'bar', 'j-east', 'gate', 'chill', 'stage-main', 'food'];
+  return names.map((name, i) => ({
+    id: i === 0 ? 'me' : name.toLowerCase().normalize('NFD').replace(/[^a-z]/g, ''),
+    name,
+    // unghiul de aur -> 20 de culori bine separate; „Eu” rămâne roz
+    color: i === 0 ? '#ff4fa3' : `hsl(${Math.round((i * 137.5) % 360)}, 85%, 62%)`,
+    // câteva stări diferite ca să se vadă consimțământul (T4) în demo
+    status: name === 'Teo' ? 'sharing_off' : name === 'Paul' ? 'stale' : name === 'Dragoș' ? 'offline' : 'sharing_on',
+    nodeId: spots[i],
+  }));
+}
+
 const state = {
   map: null,
-  members: [
-    { id: 'me', name: 'Eu', color: '#ff4fa3', status: 'sharing_on', nodeId: 'gate' },
-    { id: 'ioana', name: 'Ioana', color: '#6ec6ff', status: 'sharing_on', nodeId: 'stage-main' },
-    { id: 'radu', name: 'Radu', color: '#ffd166', status: 'sharing_on', nodeId: 'j-north' },
-    { id: 'mara', name: 'Mara', color: '#3ddc97', status: 'sharing_on', nodeId: 'food' },
-    { id: 'tudor', name: 'Tudor', color: '#c77dff', status: 'sharing_on', nodeId: 'stage-second' },
-    { id: 'sara', name: 'Sara', color: '#ff8fab', status: 'sharing_on', nodeId: 'bar' },
-  ],
+  members: makeCrew(),
   showCrowd: false,
+  showAllCrew: false,
   meetAt: null, // varianta aleasă manual
   view: '2d', // '2d' | '3d'
   selected: null,
@@ -68,12 +78,35 @@ function zoneOf(nodeId) {
 
 let map3d = null;
 
+// ---------- straturi extra pe hartă (ex. echipe de salvare, din alt modul) ----------
+// window.FestivalMap.registerLayer({
+//   id: 'rescue',
+//   draw2d(svg, { state, node, el }) { ... },          // apelat după fiecare redesenare 2D
+//   init3d({ THREE, scene, P, animate }) { ... },      // o dată, când pornește 3D
+//   update3d(state) { ... },                           // după fiecare actualizare 3D
+// });
+const layers = [];
+window.FestivalMap = {
+  registerLayer(layer) {
+    if (layers.some((l) => l.id === layer.id)) return;
+    layers.push(layer);
+    map3d?.addLayer(layer);
+    if (state.map) drawMap();
+  },
+  get state() { return state; },
+  node: (id) => node(id),
+  refresh: () => refresh(),
+};
+
 async function setView(view) {
   if (view === '3d') {
     try {
       const mod = await import('./map3d.js');
       if (!mod.webglAvailable()) throw new Error('WebGL indisponibil');
-      map3d ??= mod.createMap3D($('map3d'), { zoneColors: ZONE_COLORS, onNodeTap });
+      if (!map3d) {
+        map3d = mod.createMap3D($('map3d'), { zoneColors: ZONE_COLORS, onNodeTap });
+        layers.forEach((l) => map3d.addLayer(l));
+      }
     } catch (err) {
       setMsg('3D nu merge pe acest dispozitiv, rămânem pe 2D.', 'error');
       console.warn(err);
@@ -120,7 +153,7 @@ function drawMap() {
       const color = state.members.find((m) => m.id === r.memberId)?.color ?? '#fff';
       const pts = r.nodes.map((id) => `${node(id).x},${node(id).y}`).join(' ');
       svg.append(el('polyline', { points: pts, class: 'route-casing' }));
-      svg.append(el('polyline', { points: pts, class: 'route', stroke: color }));
+      svg.append(el('polyline', { points: pts, class: 'route', stroke: color, 'stroke-width': r.memberId === 'me' ? 2.2 : 1.1 }));
     }
   }
 
@@ -154,9 +187,14 @@ function drawMap() {
   for (const m of visible) {
     const n = node(m.nodeId);
     const k = (perNode[m.nodeId] = (perNode[m.nodeId] ?? -1) + 1);
-    const cx = n.x + 3.2 + k * 3.4, cy = n.y + 2.8;
-    svg.append(el('circle', { cx, cy, r: 2.3, fill: m.color, class: 'member' + (m.status === 'stale' ? ' stale' : ''), 'pointer-events': 'none' }));
+    const a = 0.6 + k * 0.9, rad = 4.2 + Math.floor(k / 7) * 2.6; // inel în jurul locului
+    const cx = n.x + Math.cos(a) * rad, cy = n.y + Math.sin(a) * rad;
+    if (m.id === state.selected || m.id === 'me') svg.append(el('circle', { cx, cy, r: 3.1, fill: 'none', stroke: '#fff', 'stroke-width': 0.5 }));
+    svg.append(el('circle', { cx, cy, r: 1.9, fill: m.color, class: 'member' + (m.status === 'stale' ? ' stale' : ''), 'pointer-events': 'none' }));
     svg.append(el('text', { x: cx, y: cy + 0.9, 'text-anchor': 'middle', class: 'member-label' }, m.name[0]));
+  }
+  for (const l of layers) {
+    try { l.draw2d?.(svg, { state, node, el }); } catch (err) { console.warn('layer', l.id, err); }
   }
 }
 
@@ -176,24 +214,30 @@ function drawLegend() {
 
 function drawCrew() {
   const ul = $('crew');
+  const visible = state.members.filter((m) => m.status === 'sharing_on').length;
+  $('crew-count').textContent = `${visible}/${state.members.length} pe hartă`;
+  // „Eu” + selectatul mereu sus; restul la cerere
+  const list = state.showAllCrew ? state.members : state.members.slice(0, 6);
   ul.replaceChildren(
-    ...state.members.map((m) => {
+    ...list.map((m) => {
       const li = document.createElement('li');
       li.className = state.selected === m.id ? 'selected' : '';
       const hidden = m.status === 'sharing_off' || m.status === 'offline';
-      const where = hidden ? STATUS_LABEL[m.status] : node(m.nodeId)?.label + (m.status === 'stale' ? ' (poziție veche)' : '');
+      const where = hidden ? STATUS_LABEL[m.status] : node(m.nodeId)?.label + (m.status === 'stale' ? ' · veche' : '');
       li.innerHTML = `
-        <span class="dot" style="background:${m.color}"></span>
-        <span class="name">${m.name}<div class="where">${where}</div></span>`;
+        <span class="dot" style="background:${m.color}">${m.name[0]}</span>
+        <span class="name">${m.name}<span class="where">${where}</span></span>`;
       li.addEventListener('click', () => {
         state.selected = state.selected === m.id ? null : m.id;
         drawCrew();
+        drawMap();
       });
       if (m.id !== 'me') {
         // în demo putem simula stările prietenilor
         const btn = document.createElement('button');
         btn.className = 'status ' + m.status;
-        btn.textContent = STATUS_LABEL[m.status];
+        btn.title = STATUS_LABEL[m.status];
+        btn.setAttribute('aria-label', `${m.name}: ${STATUS_LABEL[m.status]}`);
         btn.addEventListener('click', (ev) => {
           ev.stopPropagation();
           m.status = STATUS_ORDER[(STATUS_ORDER.indexOf(m.status) + 1) % STATUS_ORDER.length];
@@ -204,6 +248,7 @@ function drawCrew() {
       return li;
     }),
   );
+  $('btn-all-crew').textContent = state.showAllCrew ? 'Arată mai puțini' : `Arată toți (${state.members.length})`;
   const mine = me();
   $('btn-share').textContent = mine.status === 'sharing_on' ? 'Nu mai partaja' : 'Partajează locația';
   $('btn-share').setAttribute('aria-pressed', String(mine.status === 'sharing_on'));
@@ -324,6 +369,7 @@ async function main() {
   drawCrew();
   drawMap();
 
+  $('btn-all-crew').addEventListener('click', () => { state.showAllCrew = !state.showAllCrew; drawCrew(); });
   $('btn-2d').addEventListener('click', () => setView('2d'));
   $('btn-3d').addEventListener('click', () => setView('3d'));
   $('btn-meet').addEventListener('click', () => { state.mode = 'meet'; state.meetAt = null; refresh(); });

@@ -122,6 +122,131 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
     scene.add(crown, trunk);
   }
 
+  // ---------- SHOW: artificii, drone, ring de dans ----------
+  const stageZ = -42; // scena principală (x=50,y=8 pe hartă)
+  {
+    // artificii: 4 explozii refolosite, una nouă la ~1.6 s
+    const BURSTS = 4, PER = 150;
+    const bursts = [];
+    for (let b = 0; b < BURSTS; b++) {
+      const pos = new Float32Array(PER * 3);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const pts = new THREE.Points(geo, new THREE.PointsMaterial({
+        size: 1.3, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+      }));
+      pts.visible = false;
+      scene.add(pts);
+      const dirs = Array.from({ length: PER }, () => new THREE.Vector3().randomDirection().multiplyScalar(0.7 + Math.random() * 0.3));
+      bursts.push({ pts, pos, geo, dirs, t0: -99, speed: 10 });
+    }
+    const fwColors = [0xff4fa3, 0xffd166, 0x6ec6ff, 0x3ddc97, 0xc77dff, 0xffffff];
+    let next = 0, nextT = 1.5;
+    ambient.push((t) => {
+      if (t > nextT) {
+        const b = bursts[next++ % BURSTS];
+        b.t0 = t;
+        b.speed = 9 + Math.random() * 6;
+        b.pts.position.set((Math.random() - 0.5) * 80, 24 + Math.random() * 14, stageZ - 14 - Math.random() * 14);
+        b.pts.material.color.setHex(fwColors[Math.floor(Math.random() * fwColors.length)]);
+        nextT = t + 1.1 + Math.random() * 1.2;
+      }
+      for (const b of bursts) {
+        const dt = t - b.t0;
+        b.pts.visible = dt >= 0 && dt < 2.2;
+        if (!b.pts.visible) continue;
+        const r = b.speed * (1 - Math.exp(-dt * 2.2));
+        for (let i = 0; i < PER; i++) {
+          const d = b.dirs[i];
+          b.pos[i * 3] = d.x * r;
+          b.pos[i * 3 + 1] = d.y * r - 2.5 * dt * dt;
+          b.pos[i * 3 + 2] = d.z * r;
+        }
+        b.geo.attributes.position.needsUpdate = true;
+        b.pts.material.opacity = Math.max(0, 1 - dt / 2.2);
+      }
+    });
+
+    // show de drone: 160 de lumini care se transformă în inimă -> stea -> „FOS” -> cerc
+    const N = 160;
+    const sample = (fn) => Array.from({ length: N }, (_, i) => fn(i / N));
+    const heart = sample((u) => {
+      const a = u * Math.PI * 2;
+      return [16 * Math.sin(a) ** 3 * 0.75, (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * 0.75];
+    });
+    const star = sample((u) => {
+      const k = u * 10, i = Math.floor(k), f = k - i;
+      const pt = (j) => { const a = (j / 10) * Math.PI * 2 + Math.PI / 2, r = j % 2 ? 6 : 14; return [Math.cos(a) * r, Math.sin(a) * r]; };
+      const [x1, y1] = pt(i), [x2, y2] = pt(i + 1);
+      return [x1 + (x2 - x1) * f, y1 + (y2 - y1) * f];
+    });
+    const ring = sample((u) => [Math.cos(u * Math.PI * 2) * 13, Math.sin(u * Math.PI * 2) * 13]);
+    const text = (() => {
+      // „desenăm” textul pe un canvas mic și luăm pixelii
+      const c = document.createElement('canvas');
+      c.width = 96; c.height = 32;
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff';
+      g.font = 'bold 28px system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('FOS', 48, 17);
+      const d = g.getImageData(0, 0, 96, 32).data, px = [];
+      for (let y = 0; y < 32; y += 2) for (let x = 0; x < 96; x += 2) if (d[(y * 96 + x) * 4 + 3] > 128) px.push([(x - 48) * 0.42, (16 - y) * 0.42]);
+      return Array.from({ length: N }, (_, i) => px[Math.floor((i / N) * px.length)] ?? [0, 0]);
+    })();
+    const shapes = [
+      { pts: heart, color: 0xff4fa3 },
+      { pts: star, color: 0xffd166 },
+      { pts: text, color: 0x6ec6ff },
+      { pts: ring, color: 0x3ddc97 },
+    ];
+    const drones = new THREE.InstancedMesh(new THREE.SphereGeometry(0.42, 6, 4), new THREE.MeshBasicMaterial({ fog: false }), N);
+    drones.position.set(0, 19, stageZ - 20);
+    drones.scale.setScalar(0.8);
+    drones.rotation.x = -0.35; // ușor înclinat spre public
+    scene.add(drones);
+    const dm = new THREE.Matrix4(), dc = new THREE.Color(), dc2 = new THREE.Color();
+    for (let i = 0; i < N; i++) drones.setColorAt(i, dc.setHex(0xffffff));
+    const HOLD = 4.5, MORPH = 1.8;
+    ambient.push((t) => {
+      const cycle = HOLD + MORPH, k = Math.floor(t / cycle), f = t - k * cycle;
+      const A = shapes[k % shapes.length], B = shapes[(k + 1) % shapes.length];
+      const p = f < HOLD ? 0 : ease((f - HOLD) / MORPH);
+      dc.setHex(A.color).lerp(dc2.setHex(B.color), p);
+      for (let i = 0; i < N; i++) {
+        const [ax, ay] = A.pts[i], [bx, by] = B.pts[i];
+        const tw = Math.sin(t * 3 + i) * 0.15; // plutire
+        dm.makeTranslation(ax + (bx - ax) * p, ay + (by - ay) * p + tw, Math.sin(p * Math.PI) * Math.sin(i) * 4);
+        drones.setMatrixAt(i, dm);
+        drones.setColorAt(i, dc);
+      }
+      drones.instanceMatrix.needsUpdate = true;
+      drones.instanceColor.needsUpdate = true;
+    });
+
+    // ring de dans luminat în fața scenei principale
+    const cols = 8, rows = 4, tiles = cols * rows;
+    const floor = new THREE.InstancedMesh(new THREE.BoxGeometry(2.1, 0.1, 2.1), new THREE.MeshBasicMaterial(), tiles);
+    const tc = new THREE.Color();
+    const tilePal = [0xff4fa3, 0x6ec6ff, 0xc77dff, 0xffd166];
+    for (let i = 0; i < tiles; i++) {
+      const cx = (i % cols) - (cols - 1) / 2, cz = Math.floor(i / cols);
+      dm.makeTranslation(cx * 2.3, 0.06, stageZ + 7 + cz * 2.3);
+      floor.setMatrixAt(i, dm);
+      floor.setColorAt(i, tc.setHex(tilePal[i % 4]));
+    }
+    scene.add(floor);
+    ambient.push((t) => {
+      const beat = Math.floor(t * 2.2);
+      for (let i = 0; i < tiles; i++) {
+        const on = (i + beat) % 3 === 0 || ((i * 7 + beat) % 5 === 0);
+        floor.setColorAt(i, tc.setHex(tilePal[(i + beat) % 4]).multiplyScalar(on ? 1 : 0.18));
+      }
+      floor.instanceColor.needsUpdate = true;
+    });
+  }
+
   // grupuri care se reconstruiesc
   const staticGroup = new THREE.Group(); // clădiri + alei
   const dynGroup = new THREE.Group(); // rute, membri, far
@@ -355,16 +480,18 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
     routes.forEach((r, ri) => {
       if (!r.found || r.nodes.length < 2) return;
       const color = new THREE.Color(state.members.find((m) => m.id === r.memberId)?.color ?? '#ffffff');
-      const off = (ri - (routes.length - 1) / 2) * 0.35; // rutele paralele nu se suprapun perfect
-      const pts = r.nodes.map((id) => P(byId[id]).add(new THREE.Vector3(off, 1.1 + ri * 0.12, off)));
+      const off = (ri - (routes.length - 1) / 2) * Math.min(0.35, 3 / routes.length); // rute paralele
+      const pts = r.nodes.map((id) => P(byId[id]).add(new THREE.Vector3(off, 1.1 + (ri % 5) * 0.1, off)));
       const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.05);
       const tube = new THREE.Mesh(
-        new THREE.TubeGeometry(curve, pts.length * 16, 0.35, 6),
-        new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.9 }),
+        new THREE.TubeGeometry(curve, pts.length * 10, r.memberId === 'me' ? 0.55 : 0.28, 5),
+        r.memberId === 'me'
+          ? new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.9 })
+          : new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.25, transparent: true, opacity: 0.75 }),
       );
       dynGroup.add(tube);
       // „puls” care curge pe traseu spre punctul de întâlnire
-      const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.75, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      const pulse = new THREE.Mesh(new THREE.SphereGeometry(r.memberId === 'me' ? 0.75 : 0.4, 8, 6), new THREE.MeshBasicMaterial({ color: r.memberId === 'me' ? 0xffffff : color }));
       dynGroup.add(pulse);
       animated.push((t) => pulse.position.copy(curve.getPointAt(((t * 0.25 + ri * 0.17) % 1))));
     });
@@ -405,13 +532,14 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
     const arrived = Object.keys(curves);
     for (const m of state.members.filter((x) => x.status === 'sharing_on' || x.status === 'stale')) {
       const k = (perNode[m.nodeId] = (perNode[m.nodeId] ?? -1) + 1);
-      const home = P(byId[m.nodeId]).add(new THREE.Vector3(4 + k * 2.6, 0, 4));
+      const ang = 0.6 + k * 0.9, rad = 4.5 + Math.floor(k / 7) * 2.6; // inel în jurul locului
+      const home = P(byId[m.nodeId]).add(new THREE.Vector3(Math.cos(ang) * rad, 0, Math.sin(ang) * rad));
       const curve = curves[m.id];
       const slot = arrived.indexOf(m.id);
       const avatar = new THREE.Mesh(
         new THREE.SphereGeometry(1.2, 16, 12),
         new THREE.MeshStandardMaterial({
-          color: m.color, emissive: m.color, emissiveIntensity: 0.7,
+          color: m.color, emissive: m.color, emissiveIntensity: 0.35,
           transparent: m.status === 'stale', opacity: m.status === 'stale' ? 0.4 : 1,
         }),
       );
@@ -430,7 +558,7 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
           const p = ease(Math.min(1, Math.max(0, (t - walkStart) / WALK_SECONDS)));
           curve.getPointAt(p, tmp);
           const a = (slot / arrived.length) * Math.PI * 2 + t * 0.4;
-          const spread = p * p * 3.2;
+          const spread = p * p * (2.5 + arrived.length * 0.18);
           tmp.x += Math.cos(a) * spread;
           tmp.z += Math.sin(a) * spread;
         } else tmp.copy(home);
@@ -441,7 +569,8 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
         glow.position.copy(tmp).setY(0.35);
         tag.position.copy(tmp).setY(y + 2.2);
         // după sosire ascundem numele (ar fi suprapuse); culorile rămân
-        tag.visible = !curve || t - walkStart < WALK_SECONDS;
+        // cu 20 de oameni arătăm numele doar pentru „Eu” și pentru cel selectat
+        tag.visible = (m.id === 'me' || m.id === state.selected) && (!curve || t - walkStart < WALK_SECONDS + 3);
       });
     }
 
@@ -481,6 +610,11 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
   }
 
   // scena e mică: o reconstruim complet la fiecare schimbare (simplu și sigur)
+  const layers3d = [];
+  function addLayer(layer) {
+    layers3d.push(layer);
+    try { layer.init3d?.({ THREE, scene, P, animate: (fn) => ambient.push(fn), label }); } catch (err) { console.warn('layer', layer.id, err); }
+  }
   let meetKey = { key: '', start: -99 };
   let prevClosed = null;
   function update(state) {
@@ -506,12 +640,16 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
 
     buildStatic(state.map, state.showCrowd);
     buildDynamic(state);
+    for (const l of layers3d) {
+      try { l.update3d?.(state); } catch (err) { console.warn('layer', l.id, err); }
+    }
     // eticheta „★ loc” o înlocuiește pe cea normală
     staticGroup.children.forEach((o) => o.isCSS2DObject && (o.visible = o.userData.nodeId !== meetNode));
   }
 
   // ---------- zbor lin al camerei ----------
   let fly = null;
+  let introDone = false;
   function flyTo(target, dist, dur = 1.6) {
     touched = true;
     controls.autoRotate = false;
@@ -525,7 +663,13 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
   function stepFly(t) {
     if (!fly) return;
     const p = ease(Math.min(1, (t - fly.t0) / fly.dur));
-    camera.position.lerpVectors(fly.fromPos, fly.toPos, p);
+    if (fly.arc) {
+      // arc în jurul centrului, nu linie dreaptă
+      const a0 = Math.atan2(fly.fromPos.x, fly.fromPos.z), a1 = Math.atan2(fly.toPos.x, fly.toPos.z);
+      const r0 = Math.hypot(fly.fromPos.x, fly.fromPos.z), r1 = Math.hypot(fly.toPos.x, fly.toPos.z);
+      const a = a0 + (a1 - a0) * p, r = r0 + (r1 - r0) * p;
+      camera.position.set(Math.sin(a) * r, fly.fromPos.y + (fly.toPos.y - fly.fromPos.y) * p, Math.cos(a) * r);
+    } else camera.position.lerpVectors(fly.fromPos, fly.toPos, p);
     controls.target.lerpVectors(fly.fromTarget, fly.toTarget, p);
     if (p >= 1) {
       fly = null;
@@ -586,7 +730,22 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
 
   return {
     update,
-    start() { if (!running) { running = true; resize(); loop(); } },
+    addLayer,
+    start() {
+      if (running) return;
+      running = true;
+      resize();
+      if (!introDone) {
+        // intro cinematic: pornim de sus, din lateral, și coborâm rotindu-ne
+        introDone = true;
+        const goal = camera.position.clone();
+        const from = goal.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -2.2).multiplyScalar(1.6).setY(goal.y * 2.2);
+        camera.position.copy(from);
+        controls.autoRotate = false;
+        fly = { t0: now(), dur: 3.2, fromPos: from, toPos: goal, fromTarget: controls.target.clone(), toTarget: controls.target.clone(), arc: true };
+      }
+      loop();
+    },
     get bloom() { return useBloom; },
     stop() { running = false; },
   };
