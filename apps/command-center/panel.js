@@ -6,6 +6,7 @@ import { previewPath, zonesForEdges, diffClosed, defaultEnds, demoPresets } from
 import { createRespondersLayer, TEAM_STYLE, fmtEta } from '../responders-layer.js';
 import { initOps } from './ops.js';
 import { initSosInbox } from './sos-inbox.js';
+import { initAngels } from './angels-card.js';
 let ops = null;
 
 const BASE = window.FESTIVAL_API ?? '';
@@ -637,6 +638,7 @@ async function main() {
       toast,
       onChange: loadResponders,
     });
+    initAngels({ req, toast });
   } catch (err) {
     setLive(false);
     msg('Nu găsesc API-ul. Pornește `npm run dev:eve` și deschide http://localhost:4100/command-center/', 'error');

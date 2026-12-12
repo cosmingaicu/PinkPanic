@@ -71,6 +71,7 @@ server.listen(port, () => {
   console.log(`FestivalOS complet: http://localhost:${port}/  ·  /health  ·  WS /ws`);
   console.log(`Panou operator: http://localhost:${port}/command-center/`);
   console.log(`Conturi (organizatori): http://localhost:${port}/accounts.html?operator`);
+  console.log(`😇 Îngeri (salvatori cu cont): http://localhost:${port}/inger.html  ·  îi marchezi din panou`);
   void reportMailStatus();
 });
 

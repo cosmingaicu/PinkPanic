@@ -220,3 +220,12 @@ body.wall .legend, body.wall .map-hint { display: none; }
 .inbox .sx-act .btn { padding: 4px 10px; font-size: 12px; }
 .inbox .sx-assigned { background: #ff2d55; color: #fff; border-color: #ff2d55; }
 .cam-sim .btn { background: #3a2a10; border-color: #ffb020; color: #ffd27a; }
+
+/* Îngeri */
+.angel-row { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; margin-bottom: 8px; }
+.angels { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.angels li.ag { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; background: var(--bg); border-radius: 12px; padding: 6px 10px; border-left: 3px solid #ffb020; }
+.angels .ag-ico { font-size: 18px; }
+.angels b { display: block; font-size: 13px; }
+.angels small { color: var(--muted); font-size: 11px; }
+.angels .btn { padding: 2px 8px; }

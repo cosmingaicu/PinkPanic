@@ -211,6 +211,14 @@ export class Accounts {
     return { ok: true as const, account: view(this.save(a), token) };
   }
 
+  /** Cine e logat cu tokenul ăsta (pentru 😇 îngeri). */
+  whoami(token: string) {
+    if (!token) return null;
+    const email = this.byToken.get(token) ?? this.findByToken(token);
+    const a = email ? this.load(email) : undefined;
+    return a && a.tokens.includes(token) ? { email: a.email, name: a.profile?.name ?? null } : null;
+  }
+
   /** Pentru organizatori: lista conturilor (fără PIN-uri, coduri sau tokenuri). */
   list() {
     const all = (this.col as unknown as { list?: () => Account[] })?.list?.() ?? [...this.mem.values()];

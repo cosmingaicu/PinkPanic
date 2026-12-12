@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f0b1a" />
+  <title>PINK PANIC · Înger</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./sos.css" />
+  <link rel="stylesheet" href="./echipaj.css" />
+  <style>
+    .angel-hero { text-align: center; margin: 18px 0 8px; }
+    .angel-hero .halo { font-size: 64px; filter: drop-shadow(0 0 18px rgba(255,220,120,.6)); }
+    .angel-team { display: inline-block; margin-top: 6px; padding: 6px 14px; border-radius: 999px; background: #2a1f0a; border: 1px solid #ffb020; color: #ffd27a; font-weight: 800; }
+    .angel-msg { text-align: center; color: #cbb8d8; }
+    #angel-ok, #angel-login { display: grid; gap: 10px; }
+  </style>
+</head>
+<body class="sos-page">
+  <header class="top">
+    <div class="brand">PINK PANIC <span>ÎNGER</span></div>
+    <button class="version hidden" id="angel-out" type="button">Ieși din cont</button>
+  </header>
+  <main>
+    <p class="sos-112">Prototip de test. Pentru o urgență reală, sună la 112.</p>
+    <div class="angel-hero"><div class="halo">😇</div><h1 class="sos-h1" id="angel-title">Tura de înger</h1></div>
+
+    <form id="angel-login" class="hidden">
+      <p class="angel-msg">Intră cu contul tău PINK PANIC. Organizatorul trebuie să-ți fi marcat emailul ca înger.</p>
+      <label class="sos-lbl" for="a-email">Email</label>
+      <input class="select crew-field" id="a-email" type="email" autocomplete="email" required />
+      <label class="sos-lbl" for="a-pass">Parola</label>
+      <input class="select crew-field" id="a-pass" type="password" autocomplete="current-password" required />
+      <button class="btn primary crew-btn" id="a-go">Intră</button>
+    </form>
+
+    <section id="angel-ok" class="hidden">
+      <p class="angel-msg" id="angel-who"></p>
+      <div style="text-align:center"><span class="angel-team" id="angel-team"></span></div>
+      <button class="btn primary crew-btn" id="angel-duty" type="button">🚑 Intră în tură și primește SOS-uri</button>
+    </section>
+    <p class="sos-err big" id="angel-err" role="alert"></p>
+  </main>
+  <script type="module" src="./inger.js"></script>
+</body>
+</html>
