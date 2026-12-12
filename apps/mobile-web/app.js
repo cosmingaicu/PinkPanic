@@ -1048,7 +1048,8 @@ function setManualBatt(level, charging = false) {
   applyBatt();
   drawFriendsRow();
   if (realCrew) pushMe(true);
-  if (cardFor === 'me') openFriend('me');
+  if (cardFor === 'me' && !$('friend-card').classList.contains('hidden')) openFriend('me');
+  if ($('profile').open) $('pf-batt').replaceChildren(battPicker());
   showBanner(charging ? '⚡ Gașca vede că îți încarci telefonul' : `🔋 Gașca vede că ai ~${level}%`);
 }
 applyBatt();
@@ -1711,6 +1712,9 @@ function openProfile(memberId) {
     $('pf-preview').textContent = draft.emoji;
     $('pf-preview').style.background = draft.accentColor;
     $('pf-name').value = draft.nickname;
+    // 🔋 iPhone: bateria se spune de aici (Safari nu o dă paginilor web)
+    $('pf-batt').classList.toggle('hidden', m.id !== 'me' || batt.api);
+    if (m.id === 'me' && !batt.api) $('pf-batt').replaceChildren(battPicker());
     $('pf-emoji').replaceChildren(
       ...EMOJIS.map((e) => {
         const b = document.createElement('button');
