@@ -149,3 +149,4 @@
 .sos-here { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; padding: 12px 14px; border-radius: 14px; background: #10261c; border: 1px solid #2fd17a; color: #c9f7dd; font-size: 15px; }
 .sos-here span { flex: 1; }
 .sos-here button { border: 1px solid #2fd17a; background: transparent; color: #c9f7dd; border-radius: 999px; padding: 6px 12px; font-weight: 700; }
+.sos-quick button.on::after { content: '  ✕'; opacity: .85; }

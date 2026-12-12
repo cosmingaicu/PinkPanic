@@ -443,9 +443,16 @@ async function main() {
     if (!b) return;
     const t = $('message');
     const add = b.dataset.msg;
-    t.value = t.value.includes(add) ? t.value : (t.value.trim() ? `${t.value.trim()}. ${add}` : add).slice(0, 280);
+    if (b.classList.contains('on')) {
+      // apăsat din greșeală: a doua atingere îl scoate din mesaj
+      t.value = t.value.split('. ').map((x) => x.trim()).filter((x) => x && x !== add).join('. ');
+      b.classList.remove('on');
+    } else {
+      t.value = t.value.includes(add) ? t.value : (t.value.trim() ? `${t.value.trim()}. ${add}` : add).slice(0, 280);
+      b.classList.add('on');
+    }
+    b.setAttribute('aria-pressed', String(b.classList.contains('on')));
     $('count').textContent = String(t.value.length);
-    b.classList.add('on');
   });
   $('off-retry').addEventListener('click', () => submit());
   $('off-strobe').addEventListener('click', () => toggleStrobe(true));
