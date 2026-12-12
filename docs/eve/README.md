@@ -229,3 +229,11 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - Dacă trimiterea pică din lipsă de rețea, SOS-ul **rămâne în coadă**: card mare „FĂRĂ SEMNAL · SOS ÎN AȘTEPTARE” cu problema și locul (de arătat unui steward), apoi **reîncercare automată** la 5 s și la evenimentul `online`, cu același `clientRequestId` (nicio dublură).
 - „💡 Ecran intermitent”: ecranul clipește alb/roșu pe tot ecranul ca să te găsească echipa în mulțime (wake lock).
 - Testat cu Playwright: offline → card; online → SOS-ul pleacă singur și pornește echipajul.
+
+## Pas 14 — 🔌 Legat de backend-ul Anei (date reale)
+- Backend-ul Anei (main, 1f2ab49) e adus în `eve`. **`npm run dev:full`** = `createApp` al Anei (SQLite, auth cu token, WebSocket `/ws`, `/health`, `/api/demo/state|reset`) + modulele noastre prin `registerModule(ctx)` + aplicația și panoul pe același port: `http://localhost:4000/`, telefon `https://<IP>:4443/` (WS merge și pe https).
+- `route.published` actualizează și starea centrală a Anei (`routeVersion`, `closedEdges`); `demo.reset` resetează și harta.
+- Telefonul folosește automat WebSocket-ul Anei (detectat din `/health`), altfel polling; fiecare eveniment WS e trimis și ca `window` event `festival:event`.
+- Auth: telefonul trimite `Authorization: Bearer dev-participant-token` (sau `dev-operator-token` cu `?operator`); rutele de operator cer token de operator.
+- Teste: `npm test` (vitest, ale noastre) și `npm run test:ana` (node:test, ale Anei); `npm run test:all` = ambele. Necesită Node ≥ 22.13 (SQLite din Node).
+- `npm run dev:eve` (serverul nostru mic, fără SQLite) merge în continuare.

@@ -25,10 +25,16 @@ async function withFallback(online, offline) {
 }
 const BASE = window.FESTIVAL_API ?? '';
 
+// Token pentru backend-ul Anei (Authorization: Bearer ...). Publicul = participant; cu ?operator = operator (demo).
+export function authToken() {
+  const saved = localStorage.getItem('festivalos.token');
+  if (saved) return saved;
+  return new URLSearchParams(location.search).has('operator') ? 'dev-operator-token' : 'dev-participant-token';
+}
 async function req(method, path, body) {
   const res = await fetch(BASE + path, {
     method,
-    headers: body ? { 'content-type': 'application/json' } : undefined,
+    headers: { authorization: `Bearer ${authToken()}`, ...(body ? { 'content-type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));

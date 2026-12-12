@@ -7,7 +7,10 @@
     "test": "vitest run",
     "test:eve": "vitest run services/api/src/modules/routing services/api/src/modules/crew",
     "dev:eve": "tsx services/api/src/modules/routing/dev-server.ts",
-    "typecheck": "tsc --noEmit"
+    "dev:full": "npm --prefix services/api install --no-audit --no-fund && tsx services/api/src/modules/routing/full-server.ts",
+    "typecheck": "tsc --noEmit",
+    "test:ana": "npm --prefix services/api test",
+    "test:all": "vitest run && npm --prefix services/api test"
   },
   "dependencies": {
     "express": "^4.21.2",

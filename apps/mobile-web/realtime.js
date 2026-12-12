@@ -18,26 +18,42 @@ export function subscribeRoutes(onUpdate, { intervalMs = 3000 } = {}) {
 
   const resync = () => api.version().then((v) => apply(v, 'resync')).catch(() => {});
 
-  const wsUrl = window.FESTIVAL_WS_URL;
-  if (wsUrl) {
-    let ws;
+  const startPolling = () => {
+    resync();
+    setInterval(resync, intervalMs);
+  };
+  const startWs = (wsUrl) => {
+    let ws, opened = false;
     const connect = () => {
       ws = new WebSocket(wsUrl);
-      ws.onopen = resync;
+      ws.onopen = () => { opened = true; resync(); };
       ws.onmessage = (msg) => {
         let evt;
         try { evt = JSON.parse(msg.data); } catch { return; }
-        if (evt?.type !== 'route.published') return; // ignorăm tipuri necunoscute
+        if (!evt?.type) return;
+        // toate evenimentele live (crowd.updated, crowd.advisory, evacuation.drill...) pentru cine ascultă
+        window.dispatchEvent(new CustomEvent('festival:event', { detail: evt }));
+        if (evt.type !== 'route.published') return;
         if (seen.has(evt.eventId)) return; // idempotency
         seen.add(evt.eventId);
         apply({ ...evt.payload, eventId: evt.eventId }, 'ws');
       };
-      ws.onclose = () => setTimeout(connect, 1500);
+      ws.onclose = () => (opened ? setTimeout(connect, 1500) : startPolling()); // nu există WS -> polling
     };
     connect();
-  } else {
-    resync();
-    setInterval(resync, intervalMs);
+  };
+
+  if (window.FESTIVAL_WS_URL) startWs(window.FESTIVAL_WS_URL);
+  else {
+    // pe serverul complet (backend-ul Anei) folosim automat WebSocket-ul ei de pe același host
+    fetch('/health')
+      .then((r) => r.json())
+      .then((h) => {
+        if (h?.service !== 'festivalos-backend') throw new Error('stub');
+        window.FESTIVAL_WS_URL = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
+        startWs(window.FESTIVAL_WS_URL);
+      })
+      .catch(startPolling);
   }
 
   // telefonul revine din background / Wi-Fi revine -> recitim versiunea

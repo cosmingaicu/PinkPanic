@@ -1,4 +1,4 @@
-import { api, net } from './api.js';
+import { api, net, authToken } from './api.js';
 import { createVibeMeter } from './vibe.js';
 import { toMap, snapToPaths, nearestLocation, smooth } from './gps-core.js';
 import { createStepDetector, headingFrom, stepOnMap } from './pdr-core.js';
@@ -360,7 +360,8 @@ function openZone(id) {
     const on = state.evac?.active;
     b.textContent = on ? '⏹ Oprește exercițiul de evacuare' : `🚨 Exercițiu de evacuare: ${n.label}`;
     b.addEventListener('click', async () => {
-      await fetch('/api/evacuate', on ? { method: 'DELETE' } : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ zoneNodeId: id, radiusM: 120, reason: 'exercițiu demo' }) });
+      const auth = { authorization: `Bearer ${authToken()}` };
+      await fetch('/api/evacuate', on ? { method: 'DELETE', headers: auth } : { method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify({ zoneNodeId: id, radiusM: 120, reason: 'exercițiu demo' }) });
       closeFriend();
       pollEvac();
     });

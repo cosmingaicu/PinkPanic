@@ -10,5 +10,7 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src/**/*"]
+  "include": ["src/**/*"],
+  // modulele Evei rulează cu tsx din rădăcina repo-ului (ESM + fixture-uri JSON din packages/)
+  "exclude": ["src/modules/routing", "src/modules/crew"]
 }
