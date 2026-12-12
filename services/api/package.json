@@ -8,13 +8,14 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js",
-    "test": "node --import tsx --test src/**/*.test.ts"
+    "start": "node dist/services/api/src/server.js",
+    "test": "node --import tsx --test src/*.test.ts src/modules/sos-alert/*.test.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^5.3.0",
+    "leaflet": "^1.9.4",
     "ws": "^8.18.0",
     "zod": "^3.24.1"
   },

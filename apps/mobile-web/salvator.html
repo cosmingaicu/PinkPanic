@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="theme-color" content="#0f0b1a" />
+  <title>FestivalOS · Salvator</title>
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./sos.css" />
+  <link rel="stylesheet" href="./sos-live.css" />
+</head>
+<body class="sos-page" data-role="responder">
+  <header class="top">
+    <a class="sos-back" href="./">← Hartă</a>
+    <div class="brand">FestivalOS <span>SALVATOR</span></div>
+  </header>
+  <main>
+    <p class="sos-112">Prototip de test. Pentru o urgență reală, sună la 112.</p>
+    <form id="standby" class="hidden">
+      <h1 class="sos-h1">Ești disponibil?</h1>
+      <p class="live-note">Pornește înainte de test: alerta apare aici singură, iar SMS-ul poate spune la câți metri e persoana. Ține pagina deschisă.</p>
+      <label class="sos-lbl" for="code">Codul de salvator (din consola serverului)</label>
+      <input class="select live-code" id="code" autocomplete="off" required />
+      <button class="btn primary live-btn" id="standby-go">Sunt disponibil</button>
+      <p class="live-note" id="standby-state" role="status"></p>
+    </form>
+    <section id="live" class="hidden">
+      <h1 class="sos-h1" id="title" aria-live="polite"></h1>
+      <p class="live-note" id="note"></p>
+      <div class="sos-eta" id="eta">
+        <div><b id="eta-title"></b><small id="eta-meta"></small></div>
+        <span class="sos-eta-time" id="eta-time">–</span>
+      </div>
+      <div id="live-map" class="live-map" aria-label="Harta cu ruta"></div>
+      <p class="sos-err big" id="error" role="alert"></p>
+      <div class="live-actions" id="actions"></div>
+    </section>
+  </main>
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="./sos-live.js"></script>
+</body>
+</html>
