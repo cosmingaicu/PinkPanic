@@ -28,9 +28,11 @@
     <div class="mode-toggle" role="group" aria-label="Ce vezi pe hartă">
       <button data-mode="friends" id="mode-friends">👯 Prieteni</button>
       <button data-mode="all" id="mode-all" class="active">🌍 Toată lumea</button>
+      <button data-mode="vibe" id="mode-vibe">🔊 Vibe</button>
     </div>
     <div class="hot-chips" id="hot-chips" aria-label="Unde e lume acum"></div>
     <button class="beacon-chip hidden" id="beacon-chip"></button>
+    <button class="moment-chip hidden" id="moment-chip"></button>
     <div class="banner hidden" id="banner" role="status"></div>
 
     <div class="fab-col">
@@ -40,6 +42,7 @@
       </div>
       <button class="fab" id="btn-crowd" aria-pressed="false" title="Aglomerație">🔥</button>
       <button class="fab" id="btn-recenter" title="Toată harta">🎯</button>
+      <button class="fab fab-vibe" id="fab-vibe" title="Vibe Radar: arată cât de tare te distrezi">🔊</button>
       <button class="fab fab-find" id="fab-find" title="Lanterna gașcii: găsește un prieten în mulțime">🔦</button>
     </div>
 
@@ -160,6 +163,19 @@
   </div>
 
   <button class="sheet-show hidden" id="sheet-show" aria-label="Arată meniul">☰ Meniu</button>
+  <!-- 🔊 Vibe Radar: telefonul simte cât de tare dansezi -->
+  <div class="vibe hidden" id="vibe" role="dialog" aria-label="Vibe Radar">
+    <div class="vb-top"><span class="bc-tag">🔊 VIBE RADAR</span><button class="bc-x" id="vb-close" aria-label="Închide">✕</button></div>
+    <div class="vb-meter" id="vb-meter"><div class="vb-ring"></div><div class="vb-ring r2"></div><div class="vb-num" id="vb-num">0</div><div class="vb-lbl">energia ta</div></div>
+    <div class="vb-call" id="vb-call">Dansează sau scutură telefonul! 💃</div>
+    <div class="vb-stats">
+      <div><b id="vb-zone">0</b><small id="vb-zone-lbl">zona ta</small></div>
+      <div><b id="vb-fest">0</b><small>tot festivalul</small></div>
+    </div>
+    <p class="vb-hint">Pe laptop: apasă rapid <b>SPAȚIU</b> sau dă click în ritm. Se trimite anonim doar un număr (0-100), calculat pe telefon.</p>
+    <button class="btn" id="vb-mic">🎤 Adaugă și volumul muzicii (opțional)</button>
+  </div>
+
   <!-- 🚨 exercițiu de evacuare (simulat, pornit de operator) -->
   <div class="evac hidden" id="evac" role="alertdialog" aria-label="Exercițiu de evacuare">
     <div class="ev-tag">🚨 EXERCIȚIU DE EVACUARE · SIMULAT</div>

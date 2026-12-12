@@ -150,3 +150,52 @@ describe('API /api/presence', () => {
     expect(off.body.running).toBe(false);
   });
 });
+
+describe('🔊 Vibe Radar: energia locurilor + momente', () => {
+  it('energia (0-100) vine doar ca număr; momentul apare la creștere bruscă și dispare când se liniștește', () => {
+    const store = new RoutingStore();
+    const presence = new PresenceStore(store);
+    expect(presence.ping(id(1), { nodeId: 'food', energy: 150 }, T0)).toMatchObject({ ok: false, status: 400 });
+    for (let i = 0; i < 20; i++) presence.ping(id(i), { nodeId: 'food', energy: 30 }, T0);
+    let a = presence.tick(T0).aggregate;
+    expect(a.nodes.find((n) => n.id === 'food')!.energy).toBe(30);
+    expect(a.vibe).toBe(30);
+    expect(a.moments).toEqual([]);
+    // drop! aceiași oameni sar
+    for (let i = 0; i < 20; i++) presence.ping(id(i), { nodeId: 'food', energy: 92 }, T0 + 30_000);
+    a = presence.tick(T0 + 30_000).aggregate;
+    expect(a.moments[0]).toMatchObject({ id: 'food', label: 'Food court', count: 20, energy: 92 });
+    // se liniștesc -> momentul expiră
+    for (let i = 0; i < 20; i++) presence.ping(id(i), { nodeId: 'food', energy: 20 }, T0 + 60_000);
+    presence.tick(T0 + 60_000);
+    for (let i = 0; i < 20; i++) presence.ping(id(i), { nodeId: 'food', energy: 20 }, T0 + 100_000);
+    a = presence.tick(T0 + 100_000).aggregate;
+    expect(a.moments).toEqual([]);
+  });
+
+  it('puțini oameni (sub 15) nu fac „moment”, oricât ar sări', () => {
+    const presence = new PresenceStore(new RoutingStore());
+    for (let i = 0; i < 5; i++) presence.ping(id(i), { nodeId: 'bar', energy: 10 }, T0);
+    presence.tick(T0);
+    for (let i = 0; i < 5; i++) presence.ping(id(i), { nodeId: 'bar', energy: 100 }, T0 + 20_000);
+    expect(presence.tick(T0 + 20_000).aggregate.moments).toEqual([]);
+  });
+
+  it('simulatorul: la headliner energia e mai mare, iar la drop sare peste pragul de moment', () => {
+    const store = new RoutingStore();
+    const presence = new PresenceStore(store);
+    const sim = new CrowdSimulator(store, presence, { count: 600, speed: 8, seed: 7 });
+    let t = 46_000 * 10 + 20_000; // în afara drop-ului
+    sim.start(t);
+    for (let i = 0; i < 120; i++) sim.step((t += 1000));
+    const head = sim.headliner(t);
+    while (sim.isDrop(t)) sim.step((t += 1000));
+    const calm = presence.tick(t).aggregate.nodes.find((n) => n.id === head)!.energy;
+    while (!sim.isDrop(t)) sim.step((t += 1000));
+    for (let i = 0; i < 5; i++) sim.step((t += 1000));
+    const drop = presence.tick(t).aggregate.nodes.find((n) => n.id === head)!.energy;
+    expect(sim.isDrop(t)).toBe(true);
+    expect(drop).toBeGreaterThan(calm + 15);
+    expect(drop).toBeGreaterThanOrEqual(72);
+  });
+});

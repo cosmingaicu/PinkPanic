@@ -118,6 +118,7 @@ async function setView(view) {
         map3d = mod.createMap3D($('map3d'), { zoneColors: ZONE_COLORS, onNodeTap, onFriendTap: (ids) => openPlace(ids) });
         layers.forEach((l) => map3d.addLayer(l));
         map3d.setCrowdVisible(state.mapMode !== 'friends');
+        map3d.setVibeMode(state.mapMode === 'vibe');
       }
     } catch (err) {
       setMsg('3D nu merge pe acest dispozitiv, rămânem pe 2D.', 'error');
@@ -219,6 +220,7 @@ function drawMap() {
     svg.append(g);
   }
   updateLive2d();
+  updateVibe2d();
   updateEvac2d();
   // 🔦 lanterna activă: unde pulsatorii peste prieten (2D)
   if (beacon) {
@@ -262,7 +264,8 @@ async function sendPresence() {
   const n = node(me().nodeId);
   if (!n) return;
   // poziția mea (pe telefonul real ar veni din GPS); serverul o păstrează doar 90 s
-  await api.presence(deviceId(), n.x + (Math.random() - 0.5) * 2, n.y + (Math.random() - 0.5) * 2).catch(() => {});
+  const energy = vibe?.running ? vibe.value : null; // 🔊 doar numărul, calculat pe telefon
+  await api.presence(deviceId(), n.x + (Math.random() - 0.5) * 2, n.y + (Math.random() - 0.5) * 2, energy).catch(() => {});
 }
 
 const CROWD_WORD = { low: 'liber', medium: 'se umple', high: 'plin' };
@@ -342,9 +345,13 @@ function setMapMode(mode) {
   state.mapMode = mode;
   localStorage.setItem(MODE_KEY, mode);
   document.body.classList.toggle('friends-only', mode === 'friends');
+  document.body.classList.toggle('vibe-mode', mode === 'vibe');
   $('mode-friends').classList.toggle('active', mode === 'friends');
   $('mode-all').classList.toggle('active', mode === 'all');
-  map3d?.setCrowdVisible(mode === 'all');
+  $('mode-vibe').classList.toggle('active', mode === 'vibe');
+  map3d?.setCrowdVisible(mode !== 'friends');
+  map3d?.setVibeMode(mode === 'vibe');
+  if (state.live) map3d?.setLive(state.live, state.map, { dur: 0.01 });
 }
 
 // ---------- 🔦 Lanterna gașcii: „Găsește-mă în mulțime” ----------
@@ -668,6 +675,73 @@ async function pollEvac() {
   if (ev) await onEvacuation(ev);
 }
 
+
+// ---------- 🔊 VIBE RADAR ----------
+let vibe = null, vibeUi = 0, vibeSend = 0;
+function vibeMeter() {
+  return vibe ?? { tap() {}, enableMic: async () => { throw new Error('off'); } };
+}
+async function openVibe() {
+  const { createVibeMeter } = await import('./vibe.js');
+  vibe ??= createVibeMeter();
+  await vibe.start();
+  document.body.classList.add('vibe-on');
+  $('vibe').classList.remove('hidden');
+  clearInterval(vibeUi);
+  vibeUi = setInterval(() => {
+    const e = vibe.value;
+    $('vibe').style.setProperty('--e', e);
+    $('vb-num').textContent = e;
+    $('vb-call').textContent = e > 80 ? 'EXPLOZIE! 🔥🔥🔥' : e > 55 ? 'Așa da! Mai tare! 🙌' : e > 25 ? 'Se încălzește… 💃' : 'Dansează sau scutură telefonul! 💃';
+    const z = state.live?.nodes.find((n) => n.id === me().nodeId);
+    $('vb-zone').textContent = z?.energy ?? 0;
+    $('vb-zone-lbl').textContent = `${node(me().nodeId)?.label.replace(' · Pink', '') ?? 'zona ta'}`;
+    $('vb-fest').textContent = state.live?.vibe ?? 0;
+  }, 120);
+  // cât timp ecranul e deschis, trimitem energia mai des (anti-spam pe server: min. 3 s)
+  clearInterval(vibeSend);
+  vibeSend = setInterval(sendPresence, 3_500);
+  sendPresence();
+}
+function closeVibe() {
+  $('vibe').classList.add('hidden');
+  clearInterval(vibeUi);
+  clearInterval(vibeSend);
+  // senzorul rămâne pornit: energia ta merge în continuare (anonim) cu ping-urile normale
+}
+
+let seenMoments = new Set();
+function drawMoments() {
+  const ms = state.live?.moments ?? [];
+  const top = ms[0];
+  state.topMoment = top ?? null;
+  $('moment-chip').classList.toggle('hidden', !top || state.mapMode === 'friends' || !!state.evac?.active);
+  if (top) {
+    const mins = top.id === me().nodeId ? 'ești chiar acolo!' : '';
+    $('moment-chip').textContent = `🔥 ${top.label.replace(' · Pink', '')} explodează acum · energie ${top.energy} · ${top.count} oameni ${mins ? '· ' + mins : '· atinge = Du-mă'}`;
+  }
+  for (const m of ms) {
+    if (!seenMoments.has(m.id + m.since)) {
+      seenMoments.add(m.id + m.since);
+      if (seenMoments.size > 1) { navigator.vibrate?.([60, 40, 60]); showBanner(`🔥 Moment acum la ${m.label}!`); }
+    }
+  }
+}
+function updateVibe2d() {
+  const svg = $('map');
+  svg.querySelector('.vibe-layer')?.remove();
+  if (state.mapMode !== 'vibe' || !state.live) return;
+  const g = el('g', { class: 'vibe-layer' });
+  for (const c of state.live.nodes) {
+    const n = node(c.id);
+    if (!n || n.kind !== 'location' || c.energy < 30 || c.count < 5) continue;
+    const e = c.energy / 100;
+    const color = e > 0.75 ? '#ffd34d' : e > 0.5 ? '#ff4fa3' : '#7b5cff';
+    for (let i = 0; i < 2; i++) g.append(el('circle', { cx: n.x, cy: n.y, r: 2 + e * 3, class: 'vibe2d', style: `stroke:${color};--d:${(1.8 - e).toFixed(2)}s;animation-delay:${i * 0.4}s` }));
+  }
+  svg.insertBefore(g, svg.querySelector('.bubble2d'));
+}
+
 let lastLevels = -1, lastRebuild = 0;
 async function pollLive() {
   try {
@@ -675,7 +749,9 @@ async function pollLive() {
     state.live = h;
     map3d?.setLive(h, state.map, { dur: 3 });
     updateLive2d();
+    updateVibe2d();
     drawLivePanel();
+    drawMoments();
     // s-a schimbat culoarea unei zone -> harta + ruta mea se actualizează singure (max. o dată la 12 s)
     if (h.levelsVersion !== lastLevels && Date.now() - lastRebuild > 12_000) {
       lastLevels = h.levelsVersion;
@@ -1188,9 +1264,19 @@ async function main() {
   }
 
   // Prieteni / Toată lumea
-  setMapMode(localStorage.getItem(MODE_KEY) === 'friends' ? 'friends' : 'all');
+  setMapMode(['friends', 'vibe'].includes(localStorage.getItem(MODE_KEY)) ? localStorage.getItem(MODE_KEY) : 'all');
   $('mode-friends').addEventListener('click', () => setMapMode('friends'));
   $('mode-all').addEventListener('click', () => setMapMode('all'));
+  $('mode-vibe').addEventListener('click', () => setMapMode('vibe'));
+  // 🔊 Vibe Radar
+  $('fab-vibe').addEventListener('click', openVibe);
+  $('vb-close').addEventListener('click', closeVibe);
+  $('vb-mic').addEventListener('click', async () => {
+    try { await vibeMeter().enableMic(); $('vb-mic').textContent = '🎤 Volumul e adăugat (rămâne pe telefon)'; } catch { $('vb-mic').textContent = '🎤 Microfonul nu e disponibil'; }
+  });
+  $('vibe').addEventListener('pointerdown', (e) => { if (!e.target.closest('button')) vibeMeter().tap(); });
+  window.addEventListener('keydown', (e) => { if (e.code === 'Space' && !$('vibe').classList.contains('hidden')) { e.preventDefault(); vibeMeter().tap(); } });
+  $('moment-chip').addEventListener('click', () => state.topMoment && routeToNode(state.topMoment.id, `🔥 Spre ${state.topMoment.label}: acolo explodează acum`).then(() => map3d?.focusNode(state.topMoment.id)));
   // 🎁 Festival Wrapped
   $('btn-wrapped').addEventListener('click', () => startWrapped().catch((e) => setMsg(e.message, 'error')));
   $('wrap-card').addEventListener('click', () => startWrapped().catch((e) => setMsg(e.message, 'error')));

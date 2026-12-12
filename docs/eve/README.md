@@ -203,3 +203,10 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - Fiecare om din zonă primește ieșirea cu cel mai mic „metri + încărcare” → mulțimea se împarte pe ieșiri. Ceilalți ocolesc zona (alei ×8).
 - Telefonul din zonă: ecran verde cu săgeată (busolă), ieșirea și distanța, vibrație; în afara zonei: avertizare și rute ocolitoare. Harta: zona roșie pulsând, stâlpi verzi la ieșiri cu câți oameni au ajuns, bulinele gri curg spre ieșiri.
 - Demo: deschide `?operator`, tap pe un loc → „🚨 Exercițiu de evacuare”. (Panoul operatorului poate apela același API.)
+
+## Pas 11 — 🔊 Vibe Radar (harta energiei)
+- Ideea: alte hărți arată UNDE e lume; noi arătăm unde e **energie**. Telefonul măsoară cât de tare sari/dansezi (accelerometru, tap-uri sau SPACE; microfonul doar opțional și doar volumul) și trimite DOAR un număr 0-100, anonim, odată cu ping-ul de prezență (`POST /api/presence { ..., energy }`). Niciun sunet, nicio înregistrare.
+- `GET /api/presence/heat` are acum `nodes[].energy`, `vibe` (energia festivalului) și `moments`: un loc devine „🔥 moment” când are energie ≥72, minim 15 oameni și a crescut cu ≥18 față de acum ~1 minut; rămâne cât timp energia e sus.
+- Simulatorul: la scene oamenii dansează mai tare, la headliner și mai tare, iar la fiecare 45 s vine un „drop” de 15 s → apar momente live.
+- Harta: al treilea mod **🔊 Vibe**. Mulțimea se colorează după energie (mov → roz → auriu), oamenii sar în ritm, bare de egalizator și unde pe fiecare loc, artificii deasupra momentelor + chip „X explodează acum · atinge = Du-mă”.
+- Butonul 🔊: ecranul Vibe (cifra ta live, zona ta, energia festivalului). Demo pe laptop: click sau SPACE repetat.

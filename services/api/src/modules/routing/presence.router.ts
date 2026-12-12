@@ -32,8 +32,8 @@ export function crowdUpdatedEvent(store: RoutingStore, agg: ReturnType<PresenceS
  */
 export function mountPresenceRoutes(router: Router, ctx: ModuleContext, store: RoutingStore, presence: PresenceStore, sim: CrowdSimulator) {
   router.post('/api/presence', (req, res) => {
-    const { deviceId, x, y, nodeId } = req.body ?? {};
-    const r = presence.ping(deviceId, { x, y, nodeId });
+    const { deviceId, x, y, nodeId, energy } = req.body ?? {};
+    const r = presence.ping(deviceId, { x, y, nodeId, energy });
     if (!r.ok) return res.status(r.status).json({ error: r.error });
     res.status(202).json({ nodeId: r.nodeId, ttlSec: r.ttlSec });
   });
