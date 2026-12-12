@@ -117,4 +117,18 @@ describe('🔦 lanterna sincronizată', () => {
     expect(seen(dan.id)).toHaveLength(0);
     expect(g.setBeacon(code, eve.id, { to: ['phone-strain'] }, T0).ok).toBe(false);
   });
+  it('🚪 cine a creat gașca poate scoate oameni; ceilalți pot doar să iasă singuri', () => {
+    const g = new CrewGroups(new RoutingStore());
+    const c = g.create('X', eve, T0);
+    const code = c.ok ? c.group.code : '';
+    const mir = { ...ana, id: 'phone-mir-03', name: 'Miruna' };
+    g.join(code, ana, T0); g.join(code, mir, T0);
+    expect(c.ok && c.group.owner).toBe(eve.id);
+    expect(g.leave(code, mir.id, ana.id)).toMatchObject({ ok: false, status: 403 }); // Ana nu e șefă
+    expect(g.leave(code, mir.id, eve.id)).toMatchObject({ ok: true, kicked: true });
+    expect(g.get(code, mir.id, T0)).toMatchObject({ ok: false, status: 403 });
+    expect(g.leave(code, eve.id)).toMatchObject({ ok: true, kicked: false }); // Eve iese -> Ana preia
+    const v = g.get(code, ana.id, T0);
+    expect(v.ok && v.group.owner).toBe(ana.id);
+  });
 });

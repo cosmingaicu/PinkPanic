@@ -859,7 +859,9 @@ function updateGpsChip() {
     : `${off ? '📴 ' : ''}${src} · ${where}${gps.err ? ' · ' + gps.err : ''}`;
   $('gps-txt').title = off ? 'Fără internet: GPS-ul și harta merg în continuare; poziția se trimite când revine semnalul.' : 'Locația ta live din GPS';
   chip.classList.toggle('offline', off);
-  $('gps-scale').textContent = gps.scale === 1 ? '×1 real' : '×' + gps.scale + ' sală';
+  // scara GPS: cât te miști pe hartă pentru 1 m mers în realitate
+  $('gps-scale').textContent = gps.scale === 1 ? '🎪 festival real' : gps.scale === 20 ? '🏠 cameră ×20' : '🏫 sală ×8';
+  $('gps-scale').title = gps.scale === 1 ? '1 m mers = 1 m pe hartă (la festivalul adevărat)' : `Demo: 1 m mers = ${gps.scale} m pe hartă, ca să traversezi festivalul mergând prin ${gps.scale === 20 ? 'cameră' : 'sală'}`;
   $('gps-mode').textContent = gps.mode === 'steps' ? '👣 doar pași' : '📍 auto';
   $('gps-mode').setAttribute('aria-pressed', String(gps.mode === 'steps'));
 }
@@ -1091,7 +1093,7 @@ function meForCrew() {
 }
 const demoCrew = state.members;
 function applyGroup(g) {
-  realCrew = { code: g.code, name: g.name, version: g.version };
+  realCrew = { code: g.code, name: g.name, version: g.version, owner: g.owner ?? null };
   localStorage.setItem(CREW_KEY, JSON.stringify(realCrew));
   const prev = Object.fromEntries(state.members.map((m) => [m.id, m]));
   const others = g.members
@@ -1152,7 +1154,7 @@ async function pullCrew() {
   if (!realCrew || crewBusy) return;
   crewBusy = true;
   try { applyGroup(await crewReq('GET', `/api/crew/groups/${realCrew.code}?me=${crewId()}`)); }
-  catch (e) { if (e.status === 403 || e.status === 404) { setMsg('Nu mai ești în gașca ' + realCrew.code + '.', 'warn'); leaveCrewLocal(); } }
+  catch (e) { if (e.status === 403 || e.status === 404) { const c = realCrew.code; leaveCrewLocal(); syncAccount({ crewCode: null }); setMsg('Nu mai ești în gașca ' + c + ' (ai ieșit sau ai fost scos).', 'warn'); showBanner('🚪 Nu mai ești în gașca ' + c); } }
   finally { crewBusy = false; }
 }
 async function pushMe(force = false) {
@@ -1315,7 +1317,7 @@ function leaveCrewLocal() {
   refresh();
 }
 async function leaveCrew() {
-  if (realCrew) await crewReq('DELETE', `/api/crew/groups/${realCrew.code}/members/${crewId()}`).catch(() => {});
+  if (realCrew) await crewReq('DELETE', `/api/crew/groups/${realCrew.code}/members/${crewId()}?by=${crewId()}`).catch(() => {});
   leaveCrewLocal();
   syncAccount({ crewCode: null });
 }
@@ -1326,6 +1328,40 @@ function drawCrewReal() {
   b.textContent = realCrew ? `👥 ${realCrew.code} · ${n + 1} reali` : '👥 Gașcă reală';
   b.classList.toggle('on', !!realCrew);
 }
+// 👥 lista gășcii: cine a creat-o (👑) poate scoate oameni cu ✕
+function drawCrewList() {
+  const boss = realCrew?.owner === crewId();
+  const row = (m, isMe) => {
+    const d = document.createElement('div');
+    d.className = 'crew-m';
+    const crown = (isMe ? crewId() : m.id) === realCrew?.owner ? ' 👑' : '';
+    d.innerHTML = `<span class="bub" style="background:${m.color}">${m.avatar.emoji}</span><span class="nm">${isMe ? m.name + ' (tu)' : m.name}${crown}<small>${isMe ? '' : m.status === 'sharing_on' ? '' : STATUS_LABEL[m.status]}</small></span>`;
+    if (boss && !isMe) {
+      const x = Object.assign(document.createElement('button'), { className: 'btn small ghost', textContent: '✕ Scoate', title: `Scoate-l pe ${m.name} din gașcă` });
+      x.addEventListener('click', () => kickMember(m));
+      d.append(x);
+    }
+    return d;
+  };
+  $('crew-list').replaceChildren(row(me(), true), ...state.members.filter((m) => m.real).map((m) => row(m, false)));
+}
+async function kickMember(m) {
+  if (!realCrew) return;
+  if ($('crew-list').dataset.confirm !== m.id) {
+    // al doilea tap confirmă (fără ferestre de tip confirm(), care blochează pe unele telefoane)
+    $('crew-list').dataset.confirm = m.id;
+    $('crew-err').textContent = `Mai apasă o dată „✕ Scoate” ca să-l/o scoți pe ${m.name}.`;
+    return;
+  }
+  delete $('crew-list').dataset.confirm;
+  try {
+    await crewReq('DELETE', `/api/crew/groups/${realCrew.code}/members/${encodeURIComponent(m.id)}?by=${crewId()}`);
+    $('crew-err').textContent = `🚪 ${m.name} nu mai e în gașcă.`;
+    state.members = state.members.filter((x) => x.id !== m.id);
+    drawCrewList(); drawCrewReal(); refresh();
+    pullCrew();
+  } catch (e) { $('crew-err').textContent = e.message; }
+}
 function openCrewDlg() {
   const d = $('crew-dlg');
   $('crew-in').classList.toggle('hidden', !!realCrew);
@@ -1333,7 +1369,7 @@ function openCrewDlg() {
   if (realCrew) {
     $('crew-code').textContent = realCrew.code;
     $('crew-gname').textContent = realCrew.name;
-    $('crew-list').textContent = [me().name + ' (tu)', ...state.members.filter((m) => m.real).map((m) => `${m.name}${m.status === 'sharing_on' ? '' : ' · ' + STATUS_LABEL[m.status]}`)].join(', ');
+    drawCrewList();
   } else {
     $('crew-me').value = me().name === 'Eu' ? '' : me().name;
     $('crew-name').value = $('crew-name').value || (me().name === 'Eu' ? 'Pink Panic' : `Gașca lui ${me().name}`);
@@ -2171,6 +2207,7 @@ async function main() {
     if (gps.raw && gps.pos) gps.anchor = { lat: gps.raw.lat, lon: gps.raw.lon, x: gps.pos.x, y: gps.pos.y, rot: gps.anchor?.rot ?? 0 };
     saveGps();
     updateGpsChip();
+    showBanner(gps.scale === 1 ? '🎪 Scara reală: 1 m mers = 1 m pe hartă' : `🏠 Mod demo: 1 m mers = ${gps.scale} m pe hartă`);
   });
   // 📱 pe ecran mic, butoanele din dreapta stau strânse sub „⋯”
   $('fab-more').addEventListener('click', () => {
