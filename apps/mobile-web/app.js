@@ -11,13 +11,15 @@ import { defaultAvatar, loadSaved, saveAvatars, ACCENTS, HAIR_COLORS, EMOJIS, HA
 const SVG = 'http://www.w3.org/2000/svg';
 const $ = (id) => document.getElementById(id);
 
+// Paletă sobră: roz doar pentru scene, roșu doar medical, verde doar ieșiri; restul neutre calde.
+const STONE = '#9b958f', SAND = '#c3a27f', SLATE = '#8ea2ae', LIGHT = '#d8d2cc';
 const ZONE_COLORS = {
-  entrance: '#6ec6ff', stage: '#ff4fa3', food: '#ffb547', medical: '#3ddc97', info: '#b388ff',
-  wc: '#8d99ae', merch: '#f72585', bar: '#ff9e00', chill: '#4cc9f0',
-  beach: '#e8d3a0', tent: '#7a5cff', camping: '#7f9a6a', parking: '#8a8d96', transport: '#c9a64a', ticket: '#d8b4a0',
-  exit: '#2bff88', art: '#d0c8e8', ride: '#ff9ec9', vip: '#c9a64a', water: '#4f86b8', charging: '#3ddc97', lockers: '#6c6878',
+  entrance: LIGHT, stage: '#ee5a9f', food: SAND, medical: '#e5484d', info: LIGHT,
+  wc: SLATE, merch: SAND, bar: SAND, chill: STONE,
+  beach: STONE, tent: STONE, camping: STONE, parking: STONE, transport: STONE, ticket: LIGHT,
+  exit: '#4cc38a', art: STONE, ride: STONE, vip: STONE, water: SLATE, charging: SLATE, lockers: SLATE,
 };
-const CROWD_COLORS = { low: '#3ddc97', medium: '#ffb547', high: '#ff6b3b' };
+const CROWD_COLORS = { low: '#4cc38a', medium: '#d9a441', high: '#e5484d' };
 const CROWD_LABEL = { low: 'liber', medium: 'mediu', high: 'aglomerat' };
 const STATUS_LABEL = {
   sharing_on: 'Partajează',

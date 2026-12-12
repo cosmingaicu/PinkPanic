@@ -4,62 +4,62 @@
   "wc": {
    "label": "Toalete",
    "emoji": "🚻",
-   "color": "#2ec4d6"
+   "color": "#8ea2ae"
   },
   "entrance": {
    "label": "Intrări",
    "emoji": "🚪",
-   "color": "#ffb547"
+   "color": "#d8d2cc"
   },
   "medical": {
    "label": "Medical",
    "emoji": "➕",
-   "color": "#ff4d5e"
+   "color": "#e5484d"
   },
   "food": {
    "label": "Mâncare",
    "emoji": "🍔",
-   "color": "#ff8a3d"
+   "color": "#c3a27f"
   },
   "coffee": {
    "label": "Cafea",
    "emoji": "☕",
-   "color": "#b07a4f"
+   "color": "#c3a27f"
   },
   "drinks": {
    "label": "Băuturi",
    "emoji": "🍸",
-   "color": "#ff4fa3"
+   "color": "#c3a27f"
   },
   "shopping": {
    "label": "Shopping",
    "emoji": "🛍️",
-   "color": "#a35cff"
+   "color": "#9b958f"
   },
   "activities": {
    "label": "Activități",
    "emoji": "🎡",
-   "color": "#3ddc97"
+   "color": "#9b958f"
   },
   "info": {
    "label": "Info",
    "emoji": "ℹ️",
-   "color": "#8f9bb3"
+   "color": "#d8d2cc"
   },
   "water": {
    "label": "Apă",
    "emoji": "💧",
-   "color": "#36a0ff"
+   "color": "#8ea2ae"
   },
   "charging": {
    "label": "Încărcare",
    "emoji": "🔋",
-   "color": "#ffd34d"
+   "color": "#8ea2ae"
   },
   "lockers": {
    "label": "Vestiare",
    "emoji": "🔐",
-   "color": "#9a8cff"
+   "color": "#8ea2ae"
   }
  },
  "stands": [

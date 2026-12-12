@@ -9,7 +9,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { badgeCanvas, pinCanvas, hasFigure, IMG, nameCanvas } from './avatar.js';
 
-const CROWD = { low: 0x3ddc97, medium: 0xffb547, high: 0xff6b3b };
+const CROWD = { low: 0x4cc38a, medium: 0xd9a441, high: 0xe5484d };
 const S = 1.8; // festivalul mare: 0-100 pe hartă -> ±90 în lume
 const P = (n) => new THREE.Vector3((n.x - 50) * S, 0, (n.y - 50) * S); // coordonate hartă -> lume
 const WALK_SECONDS = 4.5; // cât durează animația „gașca se reunește”
@@ -21,7 +21,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
   // ---------- renderer, scenă, cameră ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setClearColor(0x0b0a12);
+  renderer.setClearColor(0x0e0d10);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   container.append(renderer.domElement);
@@ -31,7 +31,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
   container.append(labels.domElement);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x0b0a12, 170, 560); // pământul se pierde lin în noapte, fără margine vizibilă
+  scene.fog = new THREE.Fog(0x0e0d10, 170, 560); // pământul se pierde lin în noapte, fără margine vizibilă
   const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 1400);
   camera.position.set(0, 1, 1); // poziția reală se calculează în fitCamera()
 
@@ -58,7 +58,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
   controls.autoRotateSpeed = 0.6;
   controls.addEventListener('start', () => (controls.autoRotate = false));
 
-  scene.add(new THREE.HemisphereLight(0xb9a8ff, 0x1a1030, 1.4));
+  scene.add(new THREE.HemisphereLight(0xd9d2cc, 0x141214, 1.4));
   const sun = new THREE.DirectionalLight(0xffffff, 1.6);
   sun.position.set(-30, 60, 20);
   scene.add(sun);
@@ -155,7 +155,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
         b.t0 = t;
         b.speed = 8 + Math.random() * 5;
         b.pts.position.set(q.x + (Math.random() - 0.5) * 8, 18 + Math.random() * 10, q.z + (Math.random() - 0.5) * 8);
-        b.pts.material.color.setHex([0xff4fa3, 0xffd34d, 0x36e0ff, 0xffffff][Math.floor(Math.random() * 4)]);
+        b.pts.material.color.setHex([0xee5a9f, 0xffd34d, 0x36e0ff, 0xffffff][Math.floor(Math.random() * 4)]);
       } else if (t > nextT) {
         const b = bursts[next++ % BURSTS];
         b.t0 = t;
@@ -244,7 +244,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
     const cols = 8, rows = 4, tiles = cols * rows;
     const floor = new THREE.InstancedMesh(new THREE.BoxGeometry(2.1, 0.1, 2.1), new THREE.MeshBasicMaterial(), tiles);
     const tc = new THREE.Color();
-    const tilePal = [0xff4fa3, 0x9b6bff, 0xff4fa3, 0x6a4bd8];
+    const tilePal = [0xee5a9f, 0x8a7f78, 0xee5a9f, 0x8a7f78];
     for (let i = 0; i < tiles; i++) {
       const cx = (i % cols) - (cols - 1) / 2, cz = Math.floor(i / cols);
       dm.makeTranslation(cx * 2.3, 0.06, stageZ + 7 + cz * 2.3);
@@ -275,20 +275,20 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
   const mat = (color, emissive = 0x000000, ei = 0) =>
     new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: ei, roughness: 0.6, metalness: 0.1 });
 
-  const GREY = new THREE.Color(0x8f8a9c);
+  const GREY = new THREE.Color(0x8f8a88);
   function building(node, type, rawColor) {
     const g = new THREE.Group();
     const c = new THREE.Color(rawColor).lerp(GREY, 0.45); // culori mai sobre
     const color = c.getHex();
     switch (type) {
       case 'stage': {
-        const deck = new THREE.Mesh(new THREE.BoxGeometry(14, 1.4, 8), mat(0x2a2244));
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(14, 1.4, 8), mat(0x2a2729));
         deck.position.y = 0.7;
         const back = new THREE.Mesh(new THREE.BoxGeometry(14, 8, 0.8), mat(0x15102a));
         back.position.set(0, 4.8, -3.6);
-        const screen = new THREE.Mesh(new THREE.PlaneGeometry(10, 5), mat(0xff4fa3, 0xff4fa3, 0.5));
+        const screen = new THREE.Mesh(new THREE.PlaneGeometry(10, 5), mat(0xee5a9f, 0xee5a9f, 0.5));
         screen.position.set(0, 5, -3.15);
-        const roof = new THREE.Mesh(new THREE.BoxGeometry(15, 0.6, 9), mat(0x3a3160));
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(15, 0.6, 9), mat(0x34302f));
         roof.position.y = 9.2;
         g.add(deck, back, screen, roof);
         for (const x of [-7, 7]) for (const z of [-4, 4]) {
@@ -351,7 +351,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
       }
       case 'entrance': {
         for (const x of [-5, 5]) {
-          const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.4, 8, 1.4), mat(0x3a3160));
+          const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.4, 8, 1.4), mat(0x34302f));
           pillar.position.set(x, 4, 0);
           g.add(pillar);
         }
@@ -371,7 +371,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
         break;
       }
       case 'info': {
-        const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.6, 7, 8), mat(0x3a3160));
+        const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.6, 7, 8), mat(0x34302f));
         tower.position.y = 3.5;
         const top = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 12), mat(color, color, 0.35));
         top.position.y = 7.8;
@@ -407,9 +407,9 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
         // cort mare de techno, cu lumină care pulsează înăuntru
         const tent = new THREE.Mesh(new THREE.ConeGeometry(10, 9, 6), mat(0x2b2838));
         tent.position.y = 4.5;
-        const inner = new THREE.Mesh(new THREE.ConeGeometry(9.4, 8.4, 6, 1, true), additive(0x7a5cff, 0.12));
+        const inner = new THREE.Mesh(new THREE.ConeGeometry(9.4, 8.4, 6, 1, true), additive(0xffd9a0, 0.12));
         inner.position.y = 4.5;
-        const door = new THREE.Mesh(new THREE.PlaneGeometry(3, 3.6), mat(0x7a5cff, 0x7a5cff, 0.6));
+        const door = new THREE.Mesh(new THREE.PlaneGeometry(3, 3.6), mat(0xffd9a0, 0xffd9a0, 0.6));
         door.position.set(0, 1.8, 8.3);
         g.add(tent, inner, door);
         animated.push((t) => {
@@ -462,7 +462,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
         break;
       }
       case 'art': {
-        const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(2, 0.55, 80, 10), new THREE.MeshStandardMaterial({ color: 0xd0c8e8, metalness: 0.9, roughness: 0.25, emissive: 0x6a4bd8, emissiveIntensity: 0.15 }));
+        const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(2, 0.55, 80, 10), new THREE.MeshStandardMaterial({ color: 0xd0c8e8, metalness: 0.9, roughness: 0.25, emissive: 0x8a7f78, emissiveIntensity: 0.15 }));
         knot.position.y = 4;
         const plinth = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, 1, 16), mat(0x4a4656));
         plinth.position.y = 0.5;
@@ -524,7 +524,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
       case 'charging': {
         const pole = new THREE.Mesh(new THREE.BoxGeometry(1.2, 3.4, 0.8), mat(0x3a3646));
         pole.position.y = 1.7;
-        const led = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 0.1), mat(0x3ddc97, 0x3ddc97, 0.8));
+        const led = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 0.1), mat(0x4cc38a, 0x4cc38a, 0.8));
         led.position.set(0, 2.6, 0.45);
         g.add(pole, led);
         animated.push((t) => (led.material.emissiveIntensity = 0.4 + Math.abs(Math.sin(t * 2)) * 0.6));
@@ -559,7 +559,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
     const fig = hasFigure(av); // are avatar din Avatar Mode -> omuleț cu CAPUL avatarului și culorile lui
     const outfit = m(fig && av.bodyColor ? av.bodyColor : av.accentColor), hairM = m(av.secondaryColor);
     const skin = m(fig && av.skinHex ? av.skinHex : SKIN[(av.nickname?.charCodeAt(0) ?? 0) % SKIN.length]);
-    const pants = m(0x2a2244);
+    const pants = m(0x2a2729);
     const limbs = [];
     // picioare (pivot la șold)
     for (const x of [-0.45, 0.45]) {
@@ -727,7 +727,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
     for (const e of map.edges) {
       const a = P(byId[e.from]), b = P(byId[e.to]);
       const len = a.distanceTo(b);
-      const color = e.closed ? 0xff3b3b : showCrowd ? CROWD[e.crowdLevel] : 0x57536a;
+      const color = e.closed ? 0xff3b3b : showCrowd ? CROWD[e.crowdLevel] : 0x5a5552;
       const w = showCrowd && !e.closed ? { low: 1.6, medium: 2.2, high: 2.8 }[e.crowdLevel] : 1.6;
       const path = new THREE.Mesh(
         new THREE.BoxGeometry(w, 0.25, len),
@@ -765,7 +765,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
 
     for (const n of map.nodes) {
       if (n.kind === 'junction') {
-        const j = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.3, 12), mat(0x57536a));
+        const j = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.3, 12), mat(0x5a5552));
         j.position.copy(P(n)).setY(0.2);
         staticGroup.add(j);
       } else {
@@ -842,10 +842,10 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
       const p = P(byId[mp.nodeId]);
       const beacon = new THREE.Mesh(
         new THREE.CylinderGeometry(1.4, 2.4, 40, 24, 1, true),
-        new THREE.MeshBasicMaterial({ color: 0xff4fa3, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }),
+        new THREE.MeshBasicMaterial({ color: 0xee5a9f, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }),
       );
       beacon.position.copy(p).setY(20);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(4, 0.35, 8, 32), new THREE.MeshBasicMaterial({ color: 0xff4fa3 }));
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(4, 0.35, 8, 32), new THREE.MeshBasicMaterial({ color: 0xee5a9f }));
       ring.rotation.x = Math.PI / 2;
       ring.position.copy(p).setY(0.6);
       const star = label('★ ' + mp.label, 'label3d meet3d');
@@ -969,7 +969,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
     if (mp) {
       const n = 360, pos = new Float32Array(n * 3), cols = new Float32Array(n * 3), vel = [];
       const c = new THREE.Color();
-      const palette = [0xff4fa3, 0x6ec6ff, 0xffd166, 0x3ddc97, 0xc77dff, 0xffffff];
+      const palette = [0xee5a9f, 0x6ec6ff, 0xffd166, 0x4cc38a, 0xc77dff, 0xffffff];
       for (let i = 0; i < n; i++) {
         c.setHex(palette[i % palette.length]);
         cols.set([c.r, c.g, c.b], i * 3);
@@ -1154,8 +1154,8 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
   bodyGeo.translate(0, 0.55, 0);
   const headGeo = new THREE.SphereGeometry(0.3, 8, 6);
   headGeo.translate(0, 1.42, 0);
-  const crowdMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x3a3850, roughness: 0.8 });
-  const GRAY = new THREE.Color(0xd2cfe0);
+  const crowdMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x3a3836, roughness: 0.8 });
+  const GRAY = new THREE.Color(0xd6d1cc);
   const crowdBodies = new THREE.InstancedMesh(bodyGeo, crowdMat, MAXP);
   const crowdHeads = new THREE.InstancedMesh(headGeo, crowdMat, MAXP);
   for (const m of [crowdBodies, crowdHeads]) {
@@ -1169,7 +1169,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
   let liveN = 0, liveT0 = 0, liveDur = 3;
   const dummy = new THREE.Object3D();
   const heatPool = new Map(); // nodeId -> { mesh, pill, target }
-  const LIVE_HEAT = { low: 0x3ddc97, medium: 0xffa040, high: 0xff5a3d };
+  const LIVE_HEAT = { low: 0x4cc38a, medium: 0xffa040, high: 0xff5a3d };
 
   function heatFor(n) {
     let h = heatPool.get(n.id);
@@ -1408,7 +1408,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
   // ---------- 🔊 VIBE RADAR: energia fiecărei zone (din mișcarea telefoanelor) ----------
   let vibeNodes = [];
   let vibeMode = false;
-  const VC = [new THREE.Color(0x5b3cff), new THREE.Color(0xff4fa3), new THREE.Color(0xffd34d)];
+  const VC = [new THREE.Color(0x5b3cff), new THREE.Color(0xee5a9f), new THREE.Color(0xffd34d)];
   const tmpC = new THREE.Color();
   function vibeColor(e) {
     if (e <= 0) return tmpC.set(0x4a465c);
@@ -1425,14 +1425,14 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
     g.position.copy(P(n));
     const bars = [];
     for (let i = 0; i < BARS; i++) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1, 1.5), new THREE.MeshBasicMaterial({ color: 0xff4fa3, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+      const m = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1, 1.5), new THREE.MeshBasicMaterial({ color: 0xee5a9f, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
       m.geometry.translate(0, 0.5, 0);
       const a = (i / BARS) * Math.PI * 2;
       m.position.set(Math.cos(a) * 10, 0, Math.sin(a) * 10);
       g.add(m);
       bars.push(m);
     }
-    const ring = new THREE.Mesh(new THREE.RingGeometry(1, 1.25, 48), new THREE.MeshBasicMaterial({ color: 0xff4fa3, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1, 1.25, 48), new THREE.MeshBasicMaterial({ color: 0xee5a9f, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.25;
     g.add(ring);
@@ -1486,7 +1486,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
   function setVibeMode(on) {
     vibeMode = on;
     // în modul Vibe oamenii „ard” în culorile energiei (fără lumina gri peste)
-    crowdMat.emissive.setHex(on ? 0x000000 : 0x3a3850);
+    crowdMat.emissive.setHex(on ? 0x000000 : 0x3a3836);
     crowdMat.color.setHex(on ? 0xffffff : 0xffffff);
     crowdMat.toneMapped = !on;
     crowdMat.needsUpdate = true;
