@@ -21,7 +21,7 @@ const CROWD_LABEL = { low: 'liber', medium: 'mediu', high: 'aglomerat' };
 const STATUS_LABEL = {
   sharing_on: 'Partajează',
   sharing_off: 'Locație ascunsă',
-  stale: 'Poziție veche',
+  stale: '📴 Fără semnal',
   offline: 'Offline',
 };
 const STATUS_ORDER = ['sharing_on', 'sharing_off', 'stale', 'offline'];
@@ -46,7 +46,7 @@ function makeCrew() {
       nodeId: spots[i],
       // date sintetice pentru card (ca la Snap Map)
       seenMin: name === 'Paul' ? 18 : name === 'Dragoș' ? 42 : i === 0 ? 0 : (i * 3) % 7,
-      battery: i === 0 ? 81 : 15 + ((i * 37) % 84),
+      battery: i === 0 ? null : 15 + ((i * 37) % 84),
     };
   });
 }
@@ -1028,10 +1028,18 @@ async function crewReq(method, path, body) {
   if (!res.ok) throw Object.assign(new Error(data.error ?? `HTTP ${res.status}`), { status: res.status });
   return data;
 }
+// 🔋 bateria reală: Battery API există pe Android/Chrome; iPhone (Safari) NU o oferă paginilor web
+const batt = { level: null, charging: false };
+navigator.getBattery?.().then((b) => {
+  const upd = () => { batt.level = Math.round(b.level * 100); batt.charging = b.charging; me().battery = batt.level; drawFriendsRow(); };
+  upd();
+  b.addEventListener('levelchange', upd);
+  b.addEventListener('chargingchange', upd);
+}).catch(() => {});
 function meForCrew() {
   const m = me();
   const live = gps.pos && Date.now() - gps.pos.at < 60_000 ? { x: +gps.pos.x.toFixed(2), y: +gps.pos.y.toFixed(2) } : {};
-  return { id: crewId(), name: m.name, emoji: m.avatar.emoji || '🙂', color: m.color, nodeId: m.nodeId, ...live, sharing: m.status !== 'sharing_off', ...(vibe?.running ? { energy: vibe.value } : {}) };
+  return { id: crewId(), name: m.name, emoji: m.avatar.emoji || '🙂', color: m.color, nodeId: m.nodeId, ...live, sharing: m.status !== 'sharing_off', ...(vibe?.running ? { energy: vibe.value } : {}), ...(batt.level != null ? { battery: batt.level, charging: batt.charging } : {}) };
 }
 const demoCrew = state.members;
 function applyGroup(g) {
@@ -1043,7 +1051,7 @@ function applyGroup(g) {
     .map((m, i) => {
       const nodeId = m.nodeId ?? (m.x != null ? nearestLocation(state.map, m.x, m.y)?.id : null) ?? prev[m.id]?.nodeId ?? me().nodeId;
       const avatar = { ...defaultAvatar(m.name, i + 1), nickname: m.name, accentColor: m.color, emoji: m.emoji };
-      return { id: m.id, real: true, avatar, get name() { return this.avatar.nickname; }, get color() { return this.avatar.accentColor; }, status: m.status, nodeId, seenMin: m.seenMin, battery: null, live: m.x != null ? { x: m.x, y: m.y } : null };
+      return { id: m.id, real: true, avatar, get name() { return this.avatar.nickname; }, get color() { return this.avatar.accentColor; }, status: m.status, nodeId, seenMin: m.seenMin, seenSec: m.seenSec, battery: m.battery, charging: m.charging, live: m.x != null ? { x: m.x, y: m.y } : null };
     });
   const before = JSON.stringify(state.members.map((m) => [m.id, m.nodeId, m.status]));
   state.members = [me(), ...others];
@@ -1051,6 +1059,15 @@ function applyGroup(g) {
   if (g.pact && (!pact || g.pact.setAt > (pact.setAt ?? 0))) { syncingPact = true; savePact({ nodeId: g.pact.nodeId, time: g.pact.time, setAt: g.pact.setAt }); syncingPact = false; }
   drawCrewReal();
   handleBeacons(g.beacons ?? []);
+  // 🔋 alertă: un prieten are sub 20% -> o singură dată pe „coborâre”
+  for (const m of others) {
+    if (m.battery == null) continue;
+    if (m.battery < 20 && !m.charging && !lowBattWarned.has(m.id)) {
+      lowBattWarned.add(m.id);
+      navigator.vibrate?.([120, 80, 120]);
+      showBanner(`🪫 ${m.name} mai are ${m.battery}% baterie! Stabiliți un 🤝 pact până nu se închide telefonul.`);
+    } else if (m.battery >= 25 || m.charging) lowBattWarned.delete(m.id);
+  }
   if (JSON.stringify(state.members.map((m) => [m.id, m.nodeId, m.status])) !== before) refresh();
 }
 // 🔦 lanterna sincronizată: când un prieten te caută, ecranul tău clipește în ACELEAȘI culori
@@ -1074,6 +1091,7 @@ function handleBeacons(list) {
     stopBeacon(found, { remote: true });
   }
 }
+const lowBattWarned = new Set();
 let syncingPact = false, crewBusy = false, lastPushKey = '', lastPushAt = 0;
 async function pullCrew() {
   if (!realCrew || crewBusy) return;
@@ -1086,7 +1104,7 @@ async function pushMe(force = false) {
   if (!realCrew) return;
   const body = meForCrew();
   const key = JSON.stringify(body);
-  if (!force && key === lastPushKey && Date.now() - lastPushAt < 30_000) return; // nimic nou: un „sunt aici” la 30 s
+  if (!force && key === lastPushKey && Date.now() - lastPushAt < 9_000) return; // nimic nou: un „sunt aici” la ~10 s
   lastPushKey = key; lastPushAt = Date.now();
   try { applyGroup(await crewReq('PUT', `/api/crew/groups/${realCrew.code}/members/${crewId()}`, body)); } catch {}
 }
@@ -1438,6 +1456,10 @@ function drawCrew() {
 const ago = (m) => (m.status === 'offline' ? 'offline' : m.status === 'sharing_off' ? 'ascuns' : m.seenMin === 0 ? 'acum' : `${m.seenMin} min`);
 const STATUS_DOT = { sharing_on: '#3ddc97', stale: '#ffb547', offline: '#ff3b3b', sharing_off: '#8d86a8' };
 
+function battTxt(m) {
+  if (m.battery == null) return m.real || m.id === 'me' ? '🔋 ?' : '';
+  return `${m.charging ? '⚡' : m.battery < 20 ? '🪫' : '🔋'} ${m.battery}%`;
+}
 function drawFriendsRow() {
   const order = [...state.members].sort((a, b) => (a.id === 'me' ? -1 : b.id === 'me' ? 1 : (a.status === 'sharing_on' ? 0 : 1) - (b.status === 'sharing_on' ? 0 : 1)));
   $('friends-row').replaceChildren(
@@ -1479,7 +1501,7 @@ function openFriend(id, here = null) {
   $('fc-name').textContent = m.id === 'me' ? `${m.name} (tu)` : m.name;
   $('fc-meta').textContent = hidden
     ? (m.status === 'offline' ? 'Offline · nicio actualizare nouă' : 'Locație ascunsă · a oprit partajarea')
-    : `📍 ${node(m.nodeId).label} · ${ago(m)}${m.status === 'stale' ? ' (poziție veche)' : ''} · 🔋 ${m.battery}%`;
+    : `📍 ${node(m.nodeId).label} · ${ago(m)}${m.status === 'stale' ? ' (fără semnal, ultima poziție)' : ''}${battTxt(m) ? ' · ' + battTxt(m) : ''}${m.battery == null && (m.real || m.id === 'me') ? ' (iPhone nu arată bateria)' : ''}`;
   const others = (here ?? []).filter((x) => x !== id).map((x) => state.members.find((y) => y.id === x));
   $('fc-here').replaceChildren(
     ...(others.length ? [Object.assign(document.createElement('small'), { textContent: 'Tot aici: ', className: 'fc-meta' })] : []),
@@ -1535,7 +1557,7 @@ function openPlace(ids) {
       const b = document.createElement('button');
       b.className = 'gc-row';
       b.innerHTML = `<span class="bub" style="background:${m.color}">${m.avatar.emoji}<i style="background:${STATUS_DOT[m.status]}"></i></span>
-        <b>${m.id === 'me' ? `${m.name} (tu)` : m.name}</b><small>${ago(m)} · 🔋 ${m.battery}%</small><span class="chev">›</span>`;
+        <b>${m.id === 'me' ? `${m.name} (tu)` : m.name}</b><small>${ago(m)}${battTxt(m) ? ' · ' + battTxt(m) : ''}</small><span class="chev">›</span>`;
       b.addEventListener('click', () => openFriend(m.id, ids));
       return b;
     }),

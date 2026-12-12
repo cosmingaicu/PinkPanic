@@ -17,6 +17,8 @@ export interface CrewMemberLive {
   y?: number;
   sharing: boolean; // false = 👻 mod fantomă: ceilalți nu-i văd poziția
   energy?: number;
+  battery?: number; // 0-100, doar unde browserul o poate citi (nu pe iPhone)
+  charging?: boolean;
   lastSeen: number;
 }
 export interface CrewPact { nodeId: string; time: string; setAt: number; by: string }
@@ -37,7 +39,7 @@ export interface CollectionLike<T> {
   set(id: string, v: T): void;
 }
 
-export const STALE_MS = 2 * 60_000;
+export const STALE_MS = 30_000; // telefonul trimite un „sunt aici” la ~10 s; 30 s de tăcere = fără semnal
 export const OFFLINE_MS = 10 * 60_000;
 export const MAX_MEMBERS = 30;
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // fără 0/O, 1/I/L
@@ -135,7 +137,7 @@ export class CrewGroups {
     const members = Object.values(g.members).map((m) => {
       const age = now - m.lastSeen;
       const status: MemberStatus = !m.sharing ? 'sharing_off' : age > OFFLINE_MS ? 'offline' : age > STALE_MS ? 'stale' : 'sharing_on';
-      const base = { id: m.id, name: m.name, emoji: m.emoji, color: m.color, status, seenMin: Math.floor(age / 60_000) };
+      const base = { id: m.id, name: m.name, emoji: m.emoji, color: m.color, status, seenMin: Math.floor(age / 60_000), seenSec: Math.floor(age / 1000), battery: m.battery ?? null, charging: m.charging ?? false };
       return m.sharing && status !== 'offline' ? { ...base, nodeId: m.nodeId, x: m.x, y: m.y, energy: m.energy } : base;
     });
     // doar lanternele care te privesc (tu cauți / ești căutat / tocmai s-a oprit una a ta), cele recente
@@ -160,6 +162,8 @@ export class CrewGroups {
       ...(xy ? { x: b.x as number, y: b.y as number } : {}),
       sharing: b.sharing !== false,
       ...(typeof b.energy === 'number' && b.energy >= 0 && b.energy <= 100 ? { energy: Math.round(b.energy) } : {}),
+      ...(typeof b.battery === 'number' && b.battery >= 0 && b.battery <= 100 ? { battery: Math.round(b.battery) } : {}),
+      ...(typeof b.charging === 'boolean' ? { charging: b.charging } : {}),
       lastSeen: now,
     };
     return { ok: true as const, member };

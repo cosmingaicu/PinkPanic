@@ -86,4 +86,18 @@ describe('🔦 lanterna sincronizată', () => {
     expect(v.ok && v.group.beacons.filter((b) => b.to === ana.id)).toEqual([]);
     expect(v.ok && v.group.beacons.find((b) => b.from === eve.id)).toMatchObject({ to: null, found: true });
   });
+  it('🔋 baterie reală: se trimite, se validează și apare la prieten; mod avion -> „stale” în ~30s', () => {
+    const g = new CrewGroups(new RoutingStore());
+    const c = g.create('X', eve, T0);
+    const code = c.ok ? c.group.code : '';
+    g.join(code, { ...ana, battery: 17, charging: false } as any, T0);
+    let v = g.get(code, eve.id, T0 + 1000);
+    expect(v.ok && v.group.members.find((m) => m.id === ana.id)).toMatchObject({ battery: 17, charging: false, status: 'sharing_on' });
+    g.update(code, ana.id, { battery: 250 } as any, T0 + 2000);
+    v = g.get(code, eve.id, T0 + 3000);
+    expect(v.ok && v.group.members.find((m) => m.id === ana.id)!.battery).not.toBe(250);
+    expect(STALE_MS).toBeLessThanOrEqual(30_000);
+    v = g.get(code, eve.id, T0 + 2000 + STALE_MS + 1000);
+    expect(v.ok && v.group.members.find((m) => m.id === ana.id)!.status).toBe('stale');
+  });
 });
