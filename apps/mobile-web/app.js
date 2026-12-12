@@ -114,6 +114,10 @@ window.FestivalMap = {
   get state() { return state; },
   node: (id) => node(id),
   refresh: () => refresh(),
+  // pentru modul prezentare (wall.js): mișcări de cameră pe harta 3D
+  focus: (id) => map3d?.focusNode(id),
+  recenter: () => map3d?.recenter(),
+  is3d: () => !!map3d,
 };
 
 async function setView(view) {
@@ -2550,7 +2554,7 @@ async function main() {
   });
   const cq = new URLSearchParams(location.search).get('crew');
   const qs = new URLSearchParams(location.search);
-  if (!account && !cq && !localStorage.getItem(WELCOME_KEY) && !['operator', 'wrapped', 'demo', 'pact'].some((k) => qs.has(k))) setTimeout(openWelcome, 900);
+  if (!account && !cq && !localStorage.getItem(WELCOME_KEY) && !['operator', 'wrapped', 'demo', 'pact', 'wall'].some((k) => qs.has(k))) setTimeout(openWelcome, 900);
   if (cq && cq.toUpperCase() !== realCrew?.code) {
     // link de invitație: dacă nu ți-ai pus încă numele, ți-l cerem întâi (ca prietenii să te recunoască)
     if (me().name === 'Eu') { openCrewDlg(); $('crew-codein').value = cq.toUpperCase(); setTimeout(() => $('crew-me').focus(), 100); }

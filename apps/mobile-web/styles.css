@@ -837,3 +837,43 @@ body.ui-enter .sos-fab { animation: pop-in .5s cubic-bezier(.16, 1, .3, 1) .45s 
 body.ui-enter .qa.qa-main::after { animation: sheen 1s cubic-bezier(.4, 0, .2, 1) .9s; }
 @keyframes sheen { to { transform: translateX(120%); } }
 @media (min-width: 900px) { .moment-chip { left: 412px; right: auto; max-width: 440px; top: calc(150px + env(safe-area-inset-top)); } body.sheet-hidden .moment-chip { left: 16px; } }
+
+/* =====================================================================
+   📺 Mod prezentare (?wall): harta 3D pe tot ecranul + HUD mare, lizibil de departe.
+   ===================================================================== */
+body.wall .bottom-sheet, body.wall .sheet-show, body.wall .fab-col, body.wall .mode-toggle, body.wall .hot-chips,
+body.wall .sos-fab, body.wall .lu-fab, body.wall .float-top, body.wall .friend-card, body.wall .group-card,
+body.wall .gps-chip, body.wall .moment-chip, body.wall .pact-chip, body.wall .banner, body.wall .install-card,
+body.wall #angel-chip, body.wall #route-chip, body.wall .beacon-chip { display: none !important; }
+body.wall #map { padding: 0 !important; }
+.wall-hud { position: fixed; inset: 0; z-index: 30; pointer-events: none; color: #fff; font-family: var(--font); }
+.wall-hud > * { position: absolute; }
+.wh-brand { top: 28px; left: 32px; display: flex; flex-direction: column; gap: 2px; }
+.wh-brand b { font-size: 34px; font-weight: 800; letter-spacing: .06em; line-height: 1; }
+.wh-brand b span { color: #ff4fa3; }
+.wh-brand small { font-size: 14px; font-weight: 600; letter-spacing: .28em; text-transform: uppercase; color: #cbbfe6; }
+.wh-clock { top: 30px; right: 32px; font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.wh-kpis { left: 32px; bottom: 32px; display: flex; gap: 14px; }
+.wh-kpis > div { min-width: 170px; padding: 14px 18px; border-radius: 18px; background: #0c0916cc; border: 1px solid #ffffff1f; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 10px 30px #0009; transition: border-color .3s, box-shadow .3s; }
+.wh-kpis small { display: block; font-size: 12.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #cbbfe6; }
+.wh-kpis b { display: block; margin-top: 4px; font-size: 44px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.wh-kpis .sos.hot { border-color: #ff2d55; box-shadow: 0 0 0 1px #ff2d55, 0 10px 40px #ff2d5566; }
+.wh-kpis .sos.hot b { color: #ff5a78; }
+.wh-feed { right: 32px; bottom: 32px; width: min(440px, 36vw); margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.wh-feed li { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: #0c0916cc; border: 1px solid #ffffff1a; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: 15px; font-weight: 600; animation: rise-in .4s cubic-bezier(.16, 1, .3, 1); }
+.wh-feed li:not(:first-child) { opacity: .7; }
+.wh-feed i { font-style: normal; font-size: 18px; }
+.wh-feed span { flex: 1; }
+.wh-feed time { font-size: 13px; color: #cbbfe6; font-variant-numeric: tabular-nums; }
+.wh-alert { top: 96px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 16px 26px; border-radius: 999px; background: #ff2d55; box-shadow: 0 0 0 6px #ff2d5533, 0 20px 60px #ff2d5566; white-space: nowrap; }
+.wh-alert b { font-size: 22px; font-weight: 800; letter-spacing: .04em; }
+.wh-alert span { font-size: 22px; font-weight: 600; }
+.wh-alert small { font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #0000002e; }
+.wh-alert.go { animation: wh-in .6s cubic-bezier(.16, 1, .3, 1), wh-pulse 1.2s ease-in-out .6s 4; }
+@keyframes wh-in { from { opacity: 0; transform: translate(-50%, -24px) scale(.9); } }
+@keyframes wh-pulse { 50% { box-shadow: 0 0 0 16px #ff2d5500, 0 20px 60px #ff2d5588; } }
+.wh-exit { top: 92px; right: 32px; pointer-events: auto; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; color: #fff; text-decoration: none; background: #ffffff14; border: 1px solid #ffffff24; opacity: .35; transition: opacity .2s; }
+.wh-exit:hover { opacity: 1; }
+@media (max-width: 800px) { .wh-kpis > div { min-width: 0; padding: 10px 12px; } .wh-kpis b { font-size: 28px; } .wh-feed { display: none; } .wh-clock { font-size: 26px; } .wh-brand b { font-size: 24px; } }
+.wh-clip { top: 150px; right: 32px; width: min(420px, 32vw); padding: 12px; border-radius: 18px; background: #0c0916e6; border: 1px solid #ff2d5588; box-shadow: 0 20px 60px #000c; animation: rise-in .5s cubic-bezier(.16, 1, .3, 1); }
+.whc-head { font-size: 15px; font-weight: 700; margin: 2px 4px 4px; }
