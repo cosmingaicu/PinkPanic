@@ -199,3 +199,24 @@ body.wall .kpis { max-width: none; }
 body.wall .kpi .kv { font-size: 34px; }
 body.wall #map { max-height: calc(100vh - 230px); }
 body.wall .legend, body.wall .map-hint { display: none; }
+
+/* Inbox SOS (aplicație + camere) */
+.inbox-card { border-color: #5a1a2a; }
+.inbox-card.flash { animation: cc-alarm .5s ease-in-out 4; }
+.inbox-card .badge:not(:empty) { background: #ff2d55; color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 12px; margin-left: 4px; }
+.inbox { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; max-height: 340px; overflow: auto; }
+.inbox li.sx { background: var(--bg); border-radius: 12px; padding: 8px 10px; border-left: 3px solid #ff2d55; }
+.inbox li.sx.camera { border-left-color: #ffb020; }
+.inbox li.sx.st-assigned, .inbox li.sx.st-on_scene { border-left-color: var(--ok); opacity: .9; }
+.inbox .sx-top { display: grid; grid-template-columns: 24px 1fr auto; gap: 6px; align-items: center; }
+.inbox .sx-src { font-size: 18px; }
+.inbox .sx-top b { font-size: 13px; }
+.inbox .sx-st { font-size: 11px; font-weight: 800; text-transform: uppercase; color: #ff8fa6; }
+.inbox .st-new .sx-st { color: #fff; background: #ff2d55; border-radius: 6px; padding: 1px 6px; }
+.inbox .sx-msg { margin: 4px 0 2px; font-size: 13px; }
+.inbox .sx-msg:empty { display: none; }
+.inbox .sx-meta { color: var(--muted); font-size: 11px; display: block; }
+.inbox .sx-act { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.inbox .sx-act .btn { padding: 4px 10px; font-size: 12px; }
+.inbox .sx-assigned { background: #ff2d55; color: #fff; border-color: #ff2d55; }
+.cam-sim .btn { background: #3a2a10; border-color: #ffb020; color: #ffd27a; }

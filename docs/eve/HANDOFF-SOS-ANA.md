@@ -104,3 +104,29 @@ Sugestie care refolosește tot ce e gata:
 - Testele `responders.test.ts` și `sos-client.test.js` trebuie să rămână verzi: `npm test`.
 
 Test rapid end-to-end: panou `/command-center/` → „Simulează SOS” → vezi echipajul pe hartă; sau pe telefon `sos.html` → alegi categoria → gliezi → după ~5 s „Echipă pe drum” cu ETA live.
+
+---
+
+## 5. SOS din camere (Cosmin) → același inbox
+
+Panoul operator are cardul **📥 SOS primite**: aici apar toate SOS-urile deschise din `/api/sos`, cu sursa
+📱 aplicație sau 📷 cameră. Operatorul poate să le preia, să trimită echipajul (serverul pornește echipajul pe hartă), apoi să le marcheze ca „a ajuns” sau „rezolvat”.
+
+**Camerele lui Cosmin nu au nevoie de endpoint nou.** Când MediaPipe detectează ceva, serverul sau scriptul camerei trimite:
+
+```http
+POST /api/sos
+content-type: application/json
+
+{ "clientRequestId": "cam-C07-1734012345678",
+  "category": "medical | security | other",
+  "message": "📷 Camera C07: persoană căzută (detecție automată)",
+  "location": { "nodeId": "stage-main", "label": "Scena principală" },
+  "contactOk": false, "reporterId": "cam-C07", "simulated": true }
+```
+
+- `message` începe cu **📷** și `reporterId` începe cu **`cam-`**. După asta panoul recunoaște sursa (fiindcă `/api/sos-crew/ping` nu întoarce `reporterId`).
+- `nodeId` este locul camerei pe graf (tabel cameră → nod la Cosmin).
+- Limita serverului (1 SOS deschis pe `reporterId`) face de la sine de-duplicare: o cameră nu trimite 50 de alerte pentru același incident. Răspunsul 429 înseamnă „deja raportat”.
+- Fără Cosmin: butonul **📷 Simulează alertă cameră** din panou trimite exact corpul de mai sus.
+- Funcție gata de folosit: `cameraSosRequest()` din `apps/command-center/sos-inbox.js`.

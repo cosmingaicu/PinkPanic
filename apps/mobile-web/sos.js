@@ -425,6 +425,15 @@ async function main() {
   renderCats();
   setupSlide();
   $('message').addEventListener('input', () => { $('count').textContent = String($('message').value.length); });
+  $('quick').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-msg]');
+    if (!b) return;
+    const t = $('message');
+    const add = b.dataset.msg;
+    t.value = t.value.includes(add) ? t.value : (t.value.trim() ? `${t.value.trim()}. ${add}` : add).slice(0, 280);
+    $('count').textContent = String(t.value.length);
+    b.classList.add('on');
+  });
   $('off-retry').addEventListener('click', () => submit());
   $('off-strobe').addEventListener('click', () => toggleStrobe(true));
   $('strobe').addEventListener('click', () => toggleStrobe(false));

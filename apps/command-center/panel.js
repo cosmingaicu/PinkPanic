@@ -5,6 +5,7 @@
 import { previewPath, zonesForEdges, diffClosed, defaultEnds, demoPresets } from './graph-preview.js';
 import { createRespondersLayer, TEAM_STYLE, fmtEta } from '../responders-layer.js';
 import { initOps } from './ops.js';
+import { initSosInbox } from './sos-inbox.js';
 let ops = null;
 
 const BASE = window.FESTIVAL_API ?? '';
@@ -626,6 +627,15 @@ async function main() {
         await loadResponders();
       },
       toast,
+    });
+    initSosInbox({
+      req,
+      getMap: () => state.map,
+      getTeams: () => state.responders?.teams ?? [],
+      label: (id) => node(id)?.label ?? id,
+      beep,
+      toast,
+      onChange: loadResponders,
     });
   } catch (err) {
     setLive(false);

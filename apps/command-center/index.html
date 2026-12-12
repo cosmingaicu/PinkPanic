@@ -52,6 +52,20 @@
         <h2>🔮 Prognoză 15 min <small>mulțime live + lineup</small></h2>
         <ol class="fc-list" id="fc-list"><li class="muted">Se încarcă…</li></ol>
       </div>
+      <div class="card inbox-card wall-keep" id="inbox-card">
+        <h2>📥 SOS primite <span class="badge" id="inbox-count"></span> <small>📱 aplicație + 📷 camere</small></h2>
+        <ul class="inbox" id="inbox"><li class="muted">Se încarcă…</li></ul>
+        <div class="sim-sos cam-sim">
+          <select id="cam-where" class="input" aria-label="Locul camerei"></select>
+          <select id="cam-what" class="input" aria-label="Ce a detectat camera">
+            <option value="medical|persoană căzută">🧍 Persoană căzută</option>
+            <option value="security|îmbrânceală / bătaie">🥊 Îmbrânceală</option>
+            <option value="medical|aglomerație periculoasă">🌊 Aglomerație periculoasă</option>
+            <option value="other|semn de ajutor cu mâinile">🙋 Semn de ajutor</option>
+          </select>
+          <button class="btn sos-sim" id="btn-cam-sos">📷 Simulează alertă cameră</button>
+        </div>
+      </div>
       <div class="card dispatch wall-keep" id="dispatch-card">
         <h2>🚨 Dispecerat SOS <small>echipaje simulate</small></h2>
         <ul class="missions" id="missions"><li class="muted">Niciun SOS activ. Echipajele așteaptă la bază.</li></ul>
