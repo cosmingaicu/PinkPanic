@@ -25,6 +25,8 @@ export function createDevApp(store: RoutingStore = defaultStore) {
   registerCrew({ router, eventBus }, store);
   router.get('/dev/events', (_req, res) => res.json(events));
   app.use(router);
+  // Three.js servit local (fără CDN -> merge și dacă pică Wi-Fi-ul la prezentare)
+  app.use('/vendor/three', express.static(fileURLToPath(new URL('../../../../../node_modules/three', import.meta.url))));
   // aplicația de telefon (apps/mobile-web) servită pe același port
   app.use(express.static(fileURLToPath(new URL('../../../../../apps/mobile-web', import.meta.url))));
   return { app, events };

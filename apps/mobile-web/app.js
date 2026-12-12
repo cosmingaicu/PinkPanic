@@ -31,6 +31,7 @@ const state = {
   ],
   showCrowd: false,
   meetAt: null, // varianta aleasă manual
+  view: '2d', // '2d' | '3d'
   selected: null,
   mode: null, // 'meet' | 'route' | null
   result: null,
@@ -65,7 +66,33 @@ function zoneOf(nodeId) {
   return state.map.zones.find((z) => z.nodeId === nodeId);
 }
 
+let map3d = null;
+
+async function setView(view) {
+  if (view === '3d') {
+    try {
+      const mod = await import('./map3d.js');
+      if (!mod.webglAvailable()) throw new Error('WebGL indisponibil');
+      map3d ??= mod.createMap3D($('map3d'), { zoneColors: ZONE_COLORS, onNodeTap });
+    } catch (err) {
+      setMsg('3D nu merge pe acest dispozitiv, rămânem pe 2D.', 'error');
+      console.warn(err);
+      view = '2d';
+    }
+  }
+  state.view = view;
+  const is3d = view === '3d';
+  $('map3d').classList.toggle('hidden', !is3d);
+  $('map').classList.toggle('hidden', is3d);
+  $('btn-3d').classList.toggle('active', is3d);
+  $('btn-2d').classList.toggle('active', !is3d);
+  $('btn-3d').setAttribute('aria-pressed', String(is3d));
+  $('btn-2d').setAttribute('aria-pressed', String(!is3d));
+  if (is3d) { map3d.start(); map3d.update(state); } else map3d?.stop();
+}
+
 function drawMap() {
+  if (state.view === '3d' && map3d) map3d.update(state);
   const svg = $('map');
   svg.replaceChildren();
   const { nodes, edges } = state.map;
@@ -289,6 +316,8 @@ async function main() {
   drawCrew();
   drawMap();
 
+  $('btn-2d').addEventListener('click', () => setView('2d'));
+  $('btn-3d').addEventListener('click', () => setView('3d'));
   $('btn-meet').addEventListener('click', () => { state.mode = 'meet'; state.meetAt = null; refresh(); });
   $('btn-crowd').addEventListener('click', () => {
     state.showCrowd = !state.showCrowd;

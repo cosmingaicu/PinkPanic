@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>FestivalOS · Connect</title>
   <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }
+  </script>
 </head>
 <body>
   <header class="top">
@@ -16,6 +19,11 @@
 
   <main>
     <section class="map-card">
+ <div class="view-toggle" role="group" aria-label="Mod hartă">
+        <button id="btn-2d" class="seg active" aria-pressed="true">2D</button>
+        <button id="btn-3d" class="seg" aria-pressed="false">3D</button>
+      </div>
+      <div id="map3d" class="map3d hidden"></div>
       <svg id="map" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-label="Harta festivalului"></svg>
       <ul class="legend" id="legend"></ul>
       <button class="chip-toggle" id="btn-crowd" aria-pressed="false">Arată aglomerația</button>
