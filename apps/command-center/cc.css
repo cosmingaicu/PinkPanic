@@ -261,3 +261,11 @@ svg g:hover > .edge-id { opacity: 1; fill: var(--ink); }
 .card h2 .badge { display: inline-grid; }
 /* prognoză: o singură recomandare pe zonă, primul card le arată pe toate */
 #fc-list > li:not(:first-child) .fc-recs .rec:not(:first-child) { display: none; }
+
+/* Mod simplu: doar harta, SOS-urile, anunțurile și publicarea rutei */
+body.simple .adv-only { display: none !important; }
+#btn-simple.on { border-color: var(--pink); color: var(--pink); }
+.inbox .sx-send { width: 100%; padding: 12px 14px; font-size: 15px; font-weight: 800; background: #ff2d55; border-color: #ff2d55; color: #fff; border-radius: 12px; text-align: left; }
+.inbox .sx-wait { display: block; width: 100%; color: var(--muted); font-size: 11px; margin-top: 2px; }
+.inbox .sx-snap { display: block; width: 100%; max-height: 160px; object-fit: cover; border-radius: 10px; margin: 6px 0 2px; border: 1px solid #3a1530; }
+body.simple .inbox { max-height: none; }

@@ -22,6 +22,7 @@ import { registerSosModule } from '../sos/index';
 import { defaultStore } from './store';
 import { reportMailStatus } from '../crew/mailer';
 import { onlineAngels } from '../crew/angels';
+import { startCameraBridge } from './camera-bridge';
 import { registerModule as registerMariaAvatars } from '../../../../../FestivalOS_MARIA/services/api/src/modules/avatars/register.js';
 
 // /api/sos (Ana) -> motorul de echipaje (Eve): același efect ca POST /api/responders/dispatch și /finish
@@ -70,6 +71,19 @@ eventBus.on('festival.event', (evt: { type?: string; payload?: { id?: string; ca
   } else if (evt?.type === 'sos.updated' && p.status && p.status !== 'new') {
     console.log(`🆘 ${p.id}: ${p.status}${p.assignedTeam ? ' · ' + p.assignedTeam : ''}`);
   }
+});
+
+// 📷 camerele lui Cosmin (gaicu/demo_app.py): CAMERA_URL=http://127.0.0.1:8081 -> incidentele devin SOS în panou
+const cameraRouter = express.Router();
+app.use(cameraRouter);
+startCameraBridge({
+  router: cameraRouter,
+  eventBus: eventBus as never,
+  selfUrl: `http://127.0.0.1:${Number(process.env.PORT ?? 4000)}`,
+  cameraUrl: process.env.CAMERA_URL?.trim() || undefined,
+  nodeId: process.env.CAMERA_NODE?.trim() || 'stage-main',
+  cameraName: process.env.CAMERA_NAME?.trim() || 'C1',
+  nodeLabel: (id) => defaultStore.graph.nodes.find((n) => n.id === id)?.label,
 });
 
 // aplicațiile (fără build) servite de același server

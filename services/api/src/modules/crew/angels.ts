@@ -64,7 +64,10 @@ export function mountAngelRoutes(
     const acc = new Map(accountsList().map((a) => [a.email.toLowerCase(), a]));
     res.json({
       teams: DEFAULT_TEAMS.map(({ id, label, kind }) => ({ id, label, kind })),
-      angels: angels.list().map((a) => ({ ...a, hasAccount: acc.has(a.email), name: acc.get(a.email)?.name ?? null })),
+      angels: angels.list().map((a) => {
+        const seen = angelPresence.get(a.email);
+        return { ...a, hasAccount: acc.has(a.email), name: acc.get(a.email)?.name ?? seen?.name ?? null, online: !!seen && Date.now() - seen.at < ONLINE_MS, lastSeen: seen?.at ?? null };
+      }),
     });
   });
   router.put('/api/angels/:email', ...guard, (req: Request, res: Response) => {
