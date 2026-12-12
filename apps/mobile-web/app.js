@@ -2027,10 +2027,14 @@ const stageFrame = $('avatar-stage-frame');
 const stagePlaceholder = $('avatar-stage-placeholder');
 const stageNote = $('avatar-stage-note');
 const stageBadge = $('avatar-stage-live');
+const stageMicButton = $('avatar-stage-mic');
+const stageAudioStatus = $('avatar-stage-audio-status');
 const avatarEditorFrame = $('avatar-studio-frame');
 let stageLoadStarted = false;
 let stageReady = false;
 let stageAvatarShown = false;
+let stageMicRunning = false;
+let stageMicPending = false;
 let previewAvatarSpec = null;
 function showPreviewAvatar(spec = previewAvatarSpec || mySpec()) {
   if (!stageReady) return;
@@ -2049,9 +2053,48 @@ function showPreviewAvatar(spec = previewAvatarSpec || mySpec()) {
   }, 8000);
 }
 function stopPreviewMic() {
-  if (stageReady) stageFrame.contentWindow.postMessage({ target: 'raveavatar', cmd: 'stopMic' }, location.origin);
+  if (!stageReady) return;
+  stageFrame.contentWindow.postMessage({ target: 'raveavatar', cmd: 'stopMic' }, location.origin);
+  stageMicRunning = false;
+  stageMicPending = false;
+  stageMicButton.disabled = false;
+  stageMicButton.textContent = '🎙️ Ascultă muzica live';
+  stageAudioStatus.textContent = 'Microfonul este oprit.';
 }
 avatarStudioDialog.addEventListener('close', stopPreviewMic);
+stageFrame.addEventListener('load', () => {
+  stageFrame.contentWindow.addEventListener('raveavatar:mic', (event) => {
+    const detail = event.detail || {};
+    stageMicRunning = !!detail.running;
+    stageMicPending = false;
+    stageMicButton.disabled = false;
+    stageMicButton.textContent = stageMicRunning ? 'Oprește microfonul' : '🎙️ Ascultă muzica live';
+    stageAudioStatus.textContent = detail.error
+      ? 'Microfonul nu a pornit. Preview-ul continuă cu ritmul demo; verifică permisiunea și HTTPS/localhost.'
+      : stageMicRunning
+        ? 'Microfon activ. Sunetul este analizat local în browser și nu este trimis la server.'
+        : 'Preview-ul dansează pe tempo de test până activezi microfonul.';
+  });
+});
+stageMicButton.addEventListener('click', () => {
+  if (!stageReady || stageMicPending) return;
+  if (stageMicRunning) {
+    stopPreviewMic();
+    return;
+  }
+  stageMicPending = true;
+  stageMicButton.disabled = true;
+  stageMicButton.textContent = 'Se cere accesul la microfon…';
+  stageAudioStatus.textContent = 'Alege Permite în mesajul browserului.';
+  stageFrame.contentWindow.postMessage({ target: 'raveavatar', cmd: 'startMic' }, location.origin);
+  setTimeout(() => {
+    if (!stageMicPending) return;
+    stageMicPending = false;
+    stageMicButton.disabled = false;
+    stageMicButton.textContent = '🎙️ Încearcă din nou';
+    stageAudioStatus.textContent = 'Microfonul nu a răspuns. Verifică permisiunea browserului și HTTPS/localhost.';
+  }, 12000);
+});
 document.querySelectorAll('[data-avatar-page]').forEach((button) => button.addEventListener('click', () => {
   const page = button.dataset.avatarPage;
   document.querySelectorAll('[data-avatar-page]').forEach((tab) => tab.classList.toggle('active', tab === button));
@@ -2090,6 +2133,7 @@ window.addEventListener('message', (event) => {
     if (event.data.type === 'ready') {
       stageReady = true;
       stageBadge.textContent = 'UNITY CONECTAT';
+      stageMicButton.disabled = false;
       stageFrame.contentWindow.postMessage({ target: 'raveavatar', cmd: 'setQueueEnabled', data: false }, location.origin);
       showPreviewAvatar();
     } else if (event.data.type === 'avatarShown') {
@@ -2100,6 +2144,9 @@ window.addEventListener('message', (event) => {
       stagePlaceholder.hidden = false;
       stageBadge.textContent = 'JSON RESPINS';
       stageNote.textContent = 'Unity nu a recunoscut avatarul. Deschide prima pagină și salvează-l din nou.';
+    } else if (event.data.type === 'needsMicrophone') {
+      if (stageReady) stageMicButton.disabled = false;
+      stageAudioStatus.textContent = 'Apasă „Ascultă muzica live” și permite microfonul ca avatarul să danseze pe muzica din jur.';
     }
     return;
   }
