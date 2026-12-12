@@ -1,0 +1,41 @@
+"""Server de inferenta. Fara MODEL_DIR foloseste X-CLIP (neantrenat de tine)."""
+import os
+from typing import List
+import cv2, numpy as np, torch
+from fastapi import FastAPI, File, Header, HTTPException, UploadFile
+from transformers import (AutoModel, AutoProcessor,
+                          VideoMAEForVideoClassification, VideoMAEImageProcessor)
+
+TOKEN = os.environ["API_TOKEN"]
+MODEL_DIR = os.environ.get("MODEL_DIR")
+device = "cuda" if torch.cuda.is_available() else "cpu"
+if MODEL_DIR:
+    proc = VideoMAEImageProcessor.from_pretrained(MODEL_DIR)
+    model = VideoMAEForVideoClassification.from_pretrained(MODEL_DIR)
+else:
+    name = "microsoft/xclip-base-patch32"
+    proc, model = AutoProcessor.from_pretrained(name), AutoModel.from_pretrained(name)
+model.to(device).eval()
+TEXT = {"fight": "people fighting", "mosh": "people moshing at a concert",
+        "dance": "people dancing", "normal": "a calm crowd"}
+app = FastAPI()
+
+@app.post("/predict")
+def predict(frames: List[UploadFile] = File(...), x_token: str = Header("")):
+    if x_token != TOKEN:
+        raise HTTPException(401)
+    imgs = [cv2.cvtColor(cv2.imdecode(np.frombuffer(f.file.read(), np.uint8), 1),
+                         cv2.COLOR_BGR2RGB) for f in frames]
+    n = 16 if MODEL_DIR else 8
+    imgs = [imgs[i] for i in np.linspace(0, len(imgs) - 1, n).astype(int)]
+    with torch.no_grad():
+        if MODEL_DIR:
+            inp = proc(imgs, return_tensors="pt").to(device)
+            probs = model(**inp).logits.softmax(1)[0]
+            labels = [model.config.id2label[i].lower() for i in range(len(probs))]
+        else:
+            inp = proc(text=list(TEXT.values()), videos=[imgs],
+                       return_tensors="pt", padding=True).to(device)
+            probs = model(**inp).logits_per_video.softmax(1)[0]
+            labels = list(TEXT)
+    return {l: float(p) for l, p in zip(labels, probs)}
