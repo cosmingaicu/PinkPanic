@@ -1,0 +1,14 @@
+{
+  "eventId": "evt-route-22",
+  "type": "route.published",
+  "occurredAt": "2026-12-12T12:00:00Z",
+  "festivalId": "hackstage-demo",
+  "schemaVersion": 1,
+  "simulated": true,
+  "payload": {
+    "routeVersion": 4,
+    "closedEdges": ["e4"],
+    "reason": "coridor blocat în simulare",
+    "affectedZones": ["main", "food"]
+  }
+}

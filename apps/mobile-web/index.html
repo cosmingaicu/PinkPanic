@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>PINK PANIC · FestivalOS</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#0b0614" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PINK PANIC" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./sos.css" />
+  <script type="importmap">
+    { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }
+  </script>
+</head>
+<body class="snap">
+  <!-- hartă pe tot ecranul (stil Snap Map), controale plutitoare -->
+  <div class="stage" id="stage">
+    <div id="map3d" class="map3d hidden"></div>
+    <svg id="map" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-label="Harta festivalului"></svg>
+
+    <header class="float-top">
+      <div class="brand-pill">PINK <span>PANIC</span></div>
+      <button class="wrap-ring" id="btn-wrapped" title="Festival Wrapped: noaptea ta" aria-label="Festival Wrapped"><span>🎁</span></button>
+      <div class="live-pill hidden" id="live-pill" title="Participanți activi acum (anonim)"><i></i>LIVE · <b id="live-total">0</b></div>
+      <div class="top-right">
+        <div class="version" id="version" title="Versiunea rutelor">v–</div>
+        <button class="me-btn" id="btn-profile" aria-label="Profilul meu"></button>
+      </div>
+    </header>
+    <div class="mode-toggle" role="group" aria-label="Ce vezi pe hartă">
+      <button data-mode="friends" id="mode-friends">👯 Prieteni</button>
+      <button data-mode="all" id="mode-all" class="active">🌍 Toată lumea</button>
+      <button data-mode="vibe" id="mode-vibe">🔊 Vibe</button>
+    </div>
+    <div class="hot-chips" id="hot-chips" aria-label="Unde e lume acum"></div>
+    <button class="beacon-chip hidden" id="beacon-chip"></button>
+    <button class="moment-chip hidden" id="moment-chip"></button>
+    <button class="pact-chip hidden" id="pact-chip"></button>
+    <div class="banner hidden" id="banner" role="status"></div>
+
+    <div class="fab-col">
+      <div class="view-toggle" role="group" aria-label="Mod hartă">
+        <button id="btn-3d" class="seg" aria-pressed="false">3D</button>
+        <button id="btn-2d" class="seg active" aria-pressed="true">2D</button>
+      </div>
+      <button class="fab fab-gps" id="fab-gps" aria-pressed="false" title="Locația mea live (GPS, merge și fără internet)">📍</button>
+      <button class="fab" id="fab-locate" title="Unde sunt eu">◎</button>
+      <button class="fab fab-more" id="fab-more" aria-expanded="false" title="Mai multe butoane">⋯</button>
+      <div class="fab-extra" id="fab-extra">
+      <button class="fab" id="btn-crowd" aria-pressed="false" title="Aglomerație">🔥</button>
+      <button class="fab" id="btn-recenter" title="Toată harta">🎯</button>
+      <button class="fab fab-vibe" id="fab-vibe" title="Vibe Radar: arată cât de tare te distrezi">🔊</button>
+      <button class="fab fab-find" id="fab-find" title="Lanterna gașcii: găsește un prieten în mulțime">🔦</button>
+      </div>
+    </div>
+
+    <div class="group-card hidden" id="group-card" role="dialog" aria-label="Prieteni aici">
+      <div class="gc-head">
+        <div><div class="gc-title" id="gc-title"></div><div class="fc-meta" id="gc-meta"></div></div>
+        <button class="btn small primary" id="gc-go">Du-mă</button>
+        <button class="btn small ghost" id="gc-close" aria-label="Închide">✕</button>
+      </div>
+      <div class="gc-list" id="gc-list"></div>
+    </div>
+    <div class="friend-card hidden" id="friend-card" role="dialog" aria-label="Prieten">
+      <div class="fc-avatar" id="fc-avatar"></div>
+      <div class="fc-body">
+        <div class="fc-name" id="fc-name"></div>
+        <div class="fc-meta" id="fc-meta"></div>
+        <div class="fc-here" id="fc-here"></div>
+      </div>
+      <div class="fc-actions">
+        <button class="btn small primary" id="fc-go">Du-mă</button>
+        <button class="btn small find" id="fc-find" title="Găsește-mă în mulțime">🔦 Lanternă</button>
+        <button class="btn small" id="fc-edit">✏️</button>
+        <button class="btn small ghost" id="fc-close" aria-label="Închide">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- panou care glisează de jos -->
+  <section class="bottom-sheet" id="sheet">
+    <button class="sheet-handle" id="sheet-handle" aria-label="Extinde panoul"><span></span></button>
+    <button class="sheet-hide" id="sheet-hide" title="Ascunde meniul" aria-label="Ascunde meniul">✕</button>
+    <div class="quick">
+      <button class="qa qa-main" id="btn-meet"><span>✨</span>Reunește gașca</button>
+      <button class="qa" id="btn-find"><span>🔦</span>Lanternă</button>
+      <button class="qa" id="btn-near" aria-pressed="false"><span>📍</span>Aproape</button>
+      <button class="qa" id="btn-share" aria-pressed="true"><span id="share-ico">👻</span><b id="share-txt">Mod fantomă</b></button>
+    </div>
+    <div class="explore" id="explore">
+      <div class="ex-search"><span aria-hidden="true">🔍</span><input id="ex-q" type="search" placeholder="Caută un stand, mâncare, toalete…" autocomplete="off" /><button id="ex-clear" class="hidden" aria-label="Șterge căutarea">✕</button></div>
+      <div class="ex-cats" id="ex-cats" aria-label="Categorii"></div>
+      <div class="ex-head hidden" id="ex-head"><span id="ex-count"></span><button id="ex-reset">Șterge filtrele</button></div>
+      <div class="ex-list hidden" id="ex-list"></div>
+    </div>
+    <div class="near-row hidden" id="near-row" aria-label="Cel mai aproape de mine">
+      <button class="near" data-cat="wc">🚻 Toalete</button>
+      <button class="near" data-cat="water">💧 Apă</button>
+      <button class="near" data-cat="food">🍔 Mâncare</button>
+      <button class="near" data-cat="bar">🍹 Bar</button>
+      <button class="near" data-cat="medical">⛑️ Medical</button>
+      <button class="near" data-cat="charging">🔋 Încărcare</button>
+    </div>
+    <p class="msg" id="msg"></p>
+    <div class="options hidden" id="options">
+      <div class="options-title">Alte puncte de întâlnire</div>
+      <div class="options-list" id="options-list"></div>
+    </div>
+    <div class="install-card hidden" id="install-card" role="button" tabindex="0">
+      <img src="/icons/icon-192.png" alt="" />
+      <span class="wc-txt"><b>📲 Instalează aplicația</b><small></small></span>
+      <button class="ic-x" aria-label="Nu acum">✕</button>
+    </div>
+    <button class="wrap-card" id="wrap-card">
+      <span class="wc-ico">🎁</span>
+      <span class="wc-txt"><b>Festival Wrapped</b><small>Noaptea ta în povești: km, scena ta, artistul tău, gașca</small></span>
+      <span class="wc-go">▶</span>
+    </button>
+    <button class="pact-card" id="pact-card">
+      <span class="wc-ico">🤝</span>
+      <span class="wc-txt"><b id="pact-title">Pactul gașcii</b><small id="pact-sub">Dacă ne pierdem fără semnal: ne vedem la… la ora…</small></span>
+      <span class="wc-go">›</span>
+    </button>
+    <div class="sec-title">Gașca ta <small id="crew-online"></small><button class="crew-real-btn" id="crew-real-btn" type="button">👥 Gașcă reală</button></div>
+    <div class="friends-row" id="friends-row" aria-label="Prietenii tăi"></div>
+
+    <div class="sec-title">📌 Locurile mele <small>cortul, mașina, locker-ul</small></div>
+    <div class="mypins" id="mypins"></div>
+
+    <div class="live-panel">
+      <div class="lp-head">👥 Mulțimea, live <small id="lp-sub"></small></div>
+      <p class="lp-text">Bulinele gri sunt oamenii din festival, anonimi. Aglomerația se calculează singură din ele, iar rutele ocolesc zonele pline.</p>
+      <label class="lp-share"><input type="checkbox" id="share-anon" checked /> 📡 Trimit anonim unde sunt (fără nume, uitat după 90 s)</label>
+    </div>
+
+    <div class="sheet-more">
+      <div class="row">
+        <label class="sr" for="dest">Destinație</label>
+        <select id="dest" class="select"></select>
+        <button class="btn" id="btn-go">Du-mă acolo</button>
+      </div>
+      <div class="crew-head">
+        <h2>Crew Radar <span class="crew-count" id="crew-count"></span></h2>
+      </div>
+      <div class="sel-bar hidden" id="sel-bar">
+        <span id="sel-name"></span>
+        <span class="sel-hint">atinge un loc ca să-l muți</span>
+        <button class="btn small" id="sel-edit">Editează</button>
+        <button class="btn small ghost" id="sel-clear" aria-label="Deselectează">✕</button>
+      </div>
+      <p class="hint">Butonul rotund schimbă starea (demo). Atinge un membru, apoi un loc pe hartă, ca să-l muți.</p>
+      <ul class="crew" id="crew"></ul>
+      <button class="btn more" id="btn-all-crew"></button>
+      <ul class="legend" id="legend"></ul>
+      <ul class="legend hidden" id="crowd-legend">
+        <li><i style="background:#3ddc97"></i>Liber</li>
+        <li><i style="background:#ffb547"></i>Mediu</li>
+        <li><i style="background:#ff6b3b"></i>Aglomerat</li>
+        <li class="note">Calculat live din telefoane (anonim)</li>
+      </ul>
+    </div>
+  </section>
+
+  <dialog id="crew-dlg" class="sheet pick">
+    <h3>👥 Gașca ta reală</h3>
+    <!-- 🔐 cont: email + PIN -> gașca, numele și avatarul te urmează pe orice telefon / tab incognito -->
+    <div class="acct" id="acct-out">
+      <div class="acct-t">🔐 Intră cu email, ca să nu-ți pierzi gașca</div>
+      <div class="acct-row">
+        <input id="acct-email" type="email" inputmode="email" autocomplete="email" placeholder="email@exemplu.ro" />
+        <input id="acct-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" placeholder="PIN" />
+        <button class="btn small primary" id="acct-login" type="button">Intră</button>
+      </div>
+      <small>Prima dată îți alegi un PIN de 4 cifre. Pe alt telefon sau în incognito intri cu același email și PIN.</small>
+    </div>
+    <div class="acct in hidden" id="acct-in"><span id="acct-who"></span><button class="btn small ghost" id="acct-logout" type="button">Ieși din cont</button></div>
+    <div id="crew-in">
+      <p class="pf-note">Prietenii tăi adevărați, live pe hartă. Unul creează gașca, ceilalți intră cu codul. Poziția ta o văd doar ei (și poți intra oricând în 👻 mod fantomă).</p>
+      <label class="pact-row">Numele tău <input id="crew-me" maxlength="20" placeholder="ex. Eve" /></label>
+      <label class="pact-row">Nume gașcă <input id="crew-name" maxlength="24" /></label>
+      <button class="btn primary wide" id="crew-create" type="button">✨ Creează gașcă nouă</button>
+      <div class="crew-or">sau</div>
+      <label class="pact-row">Am un cod <input id="crew-codein" placeholder="PINK-XXXX" maxlength="9" autocapitalize="characters" /></label>
+      <button class="btn wide" id="crew-join" type="button">🔑 Intră în gașcă</button>
+      <div class="row"><button class="btn" id="crew-close" type="button">Închide</button></div>
+    </div>
+    <div id="crew-has" class="hidden">
+      <p class="pf-note" id="crew-gname"></p>
+      <div class="crew-code" id="crew-code"></div>
+      <p class="pf-note" id="crew-list"></p>
+      <div class="row">
+        <button class="btn" id="crew-leave" type="button">Ieși din gașcă</button>
+        <button class="btn" id="crew-close2" type="button">Închide</button>
+        <button class="btn primary" id="crew-invite" type="button">📤 Invită</button>
+      </div>
+    </div>
+    <p class="crew-err" id="crew-err"></p>
+  </dialog>
+
+  <dialog id="pact-dlg" class="sheet pick">
+    <h3>🤝 Pactul gașcii</h3>
+    <p class="pf-note">Stabiliți-l cât sunteți împreună. Dacă vă pierdeți și pică rețeaua, fiecare telefon știe unde și când, cu ruta offline până acolo.</p>
+    <label class="pact-row">📍 Ne vedem la <select id="pact-place"></select></label>
+    <label class="pact-row">🕘 la ora <input type="time" id="pact-time" /></label>
+    <div class="pact-quick" id="pact-quick"></div>
+    <div class="row">
+      <button class="btn" id="pact-clear" type="button">Șterge pactul</button>
+      <button class="btn" id="pact-share" type="button">📤 Trimite gașcii</button>
+      <button class="btn primary" id="pact-save" type="button">Salvează</button>
+    </div>
+  </dialog>
+
+  <dialog id="find-pick" class="sheet pick">
+    <h3>🔦 Pe cine cauți în mulțime?</h3>
+    <p class="pf-note">Alege unul sau mai mulți prieteni. Toți veți vedea pe ecran același cod de culori, unic pentru grupul vostru. Ridicați telefoanele sus.</p>
+    <button class="btn small" id="pick-all" type="button">👥 Toată gașca</button>
+    <div class="pick-list" id="pick-list"></div>
+    <div class="row"><button class="btn" id="pick-cancel" type="button">Renunță</button><button class="btn primary" id="pick-go" type="button">🔦 Pornește lanterna</button></div>
+  </dialog>
+
+  <!-- 🔦 Lanterna gașcii: ecranul clipește în culorile voastre, ca să vă găsiți în mulțime -->
+  <div class="beacon hidden" id="beacon" role="dialog" aria-label="Găsește-mă în mulțime">
+    <div class="bc-top"><span class="bc-tag">🔦 LANTERNA GAȘCII</span><button class="bc-x" id="bc-stop" aria-label="Oprește">✕</button></div>
+    <div class="bc-center">
+      <div class="bc-avatar" id="bc-avatar"></div>
+      <div class="bc-name" id="bc-name"></div>
+      <div class="bc-code" id="bc-code" title="Codul vostru de culori"></div>
+      <svg class="bc-arrow" id="bc-arrow" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6 L82 78 L50 62 L18 78 Z" /></svg>
+      <div class="bc-dist" id="bc-dist"></div>
+    </div>
+    <p class="bc-hint" id="bc-hint"></p>
+    <div class="bc-actions">
+      <button class="btn" id="bc-map">🗺️ Vezi pe hartă</button>
+      <button class="btn primary" id="bc-found">🎉 Ne-am găsit!</button>
+    </div>
+  </div>
+
+  <div class="gps-chip hidden" id="gps-chip" role="status">
+    <span id="gps-txt">📍 Caut GPS…</span>
+    <button id="gps-cal" title="Atinge apoi pe hartă locul unde ești">🎯 Calibrează</button>
+    <button id="gps-mode" aria-pressed="false" title="Auto: GPS când e bun, altfel pași + busolă. Doar pași: merge și în cort/sală fără GPS">📍 auto</button>
+    <button id="gps-scale" title="Scara: în sala de hackathon pașii tăi contează mai mult">×8</button>
+  </div>
+  <button class="sheet-show hidden" id="sheet-show" aria-label="Arată meniul">☰ Meniu</button>
+  <!-- 🔊 Vibe Radar: telefonul simte cât de tare dansezi -->
+  <div class="vibe hidden" id="vibe" role="dialog" aria-label="Vibe Radar">
+    <div class="vb-top"><span class="bc-tag">🔊 VIBE RADAR</span><button class="bc-x" id="vb-close" aria-label="Închide">✕</button></div>
+    <div class="vb-meter" id="vb-meter"><div class="vb-ring"></div><div class="vb-ring r2"></div><div class="vb-num" id="vb-num">0</div><div class="vb-lbl">energia ta</div></div>
+    <div class="vb-call" id="vb-call">Dansează sau scutură telefonul! 💃</div>
+    <div class="vb-sensor" id="vb-sensor"></div>
+    <div class="vb-stats">
+      <div><b id="vb-zone">0</b><small id="vb-zone-lbl">zona ta</small></div>
+      <div><b id="vb-fest">0</b><small>tot festivalul</small></div>
+    </div>
+    <p class="vb-hint">Pe laptop: apasă rapid <b>SPAȚIU</b> sau dă click în ritm. Se trimite anonim doar un număr (0-100), calculat pe telefon.</p>
+    <button class="btn" id="vb-mic">🎤 Adaugă și volumul muzicii (opțional)</button>
+  </div>
+
+  <!-- 🚨 exercițiu de evacuare (simulat, pornit de operator) -->
+  <div class="evac hidden" id="evac" role="alertdialog" aria-label="Exercițiu de evacuare">
+    <div class="ev-tag">🚨 EXERCIȚIU DE EVACUARE · SIMULAT</div>
+    <div class="ev-zone" id="ev-zone"></div>
+    <svg class="ev-arrow" id="ev-arrow" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6 L82 78 L50 62 L18 78 Z" /></svg>
+    <div class="ev-exit" id="ev-exit"></div>
+    <div class="ev-dist" id="ev-dist"></div>
+    <p class="ev-hint">Mergi calm, nu alerga. Urmează săgeata și personalul festivalului. Ieșirea ți-a fost aleasă ca să nu se aglomereze toți în același loc.</p>
+    <button class="btn" id="ev-map">🗺️ Vezi ruta pe hartă</button>
+  </div>
+  <button class="evac-chip hidden" id="evac-chip"></button>
+  <a class="sos-fab" href="./sos.html" aria-label="Cere ajutor (SOS)">SOS</a>
+  <a class="lu-fab" href="./lineup.html" aria-label="Lineup și favorite">🎵 Lineup</a>
+  <dialog id="profile" class="sheet">
+    <form method="dialog" onsubmit="return false">
+      <div class="pf-top">
+        <div class="pf-preview" id="pf-preview"></div>
+        <h3 id="pf-title">Profilul meu</h3>
+      </div>
+      <label class="pf-label" for="pf-name">Nume</label>
+      <input id="pf-name" class="pf-input" maxlength="16" autocomplete="off" />
+      <div class="pf-batt hidden" id="pf-batt"></div>
+      <div class="pf-label">Emoji</div>
+      <div class="pf-grid" id="pf-emoji"></div>
+      <div class="pf-label">Culoarea mea</div>
+      <div class="pf-row" id="pf-color"></div>
+      <div class="pf-label">Păr</div>
+      <div class="pf-row" id="pf-hair"></div>
+      <div class="pf-row" id="pf-haircolor"></div>
+      <div class="pf-label">Ținută</div>
+      <div class="pf-row" id="pf-outfit"></div>
+      <p class="pf-note">Când e gata builder-ul de avatare al Mariei, aici se va încărca avatarul ei.</p>
+      <div class="row">
+        <button class="btn" id="pf-cancel" type="button">Renunță</button>
+        <button class="btn primary" id="pf-save" type="button">Salvează</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="./app.js"></script>
+  <script type="module" src="./offline.js"></script>
+  <script type="module" src="./advisories.js"></script>
+  <dialog id="install-ios" class="sheet install-ios">
+    <h3>📲 PINK PANIC pe ecranul tău</h3>
+    <ol>
+      <li>Apasă butonul <b>Distribuie</b> ⬆️ din Safari (jos)</li>
+      <li>Alege <b>„Adaugă pe ecranul principal”</b></li>
+      <li>Apasă <b>Adaugă</b>: apare iconița PINK PANIC</li>
+    </ol>
+    <p>Se deschide full-screen, fără bara Safari, și merge și fără semnal.</p>
+    <form method="dialog"><button class="btn primary">Am înțeles</button></form>
+  </dialog>
+  <script type="module" src="./install.js"></script>
+</body>
+</html>
