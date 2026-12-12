@@ -123,3 +123,5 @@ h2 { font-size: 16px; margin: 12px 2px 4px; }
 .choice.on { background: var(--pink); border-color: var(--pink); }
 .pf-note { font-size: 11px; color: var(--muted); margin: 12px 0; }
 .label3d.minor { font-size: 9px; font-weight: 600; opacity: .7; padding: 1px 5px; }
+.area-lake { fill: #1d3a5c; stroke: #2f5f8f; stroke-width: .6; }
+.area-label { font-size: 2.4px; fill: #7fb0dd; font-style: italic; pointer-events: none; }

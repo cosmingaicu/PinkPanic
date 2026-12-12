@@ -318,6 +318,11 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
         screen.material.emissiveIntensity = 1;
         animated.push((t) => (screen.material.emissiveIntensity = 0.45 + Math.sin(t * 4) * 0.15));
         g.userData.faceCenter = true; // scena se uită spre public (centrul hărții)
+        if (node.id === 'lake-stage') {
+          const pontoon = new THREE.Mesh(new THREE.BoxGeometry(17, 0.6, 11), mat(0x6b5a48));
+          pontoon.position.y = -0.1;
+          g.add(pontoon);
+        }
         break;
       }
       case 'food':
@@ -368,6 +373,23 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
           const dome = new THREE.Mesh(new THREE.SphereGeometry(2, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(color));
           dome.position.set(x, 0, z);
           g.add(dome);
+        }
+        break;
+      }
+      case 'beach': {
+        // plajă: nisip, umbrele, șezlonguri
+        const sand = new THREE.Mesh(new THREE.CircleGeometry(6, 24), mat(0xb9a57a));
+        sand.rotation.x = -Math.PI / 2;
+        sand.position.y = 0.05;
+        g.add(sand);
+        const ucols = [0xff9ec9, 0xfff1d6, 0x9fc6e8];
+        for (let i = 0; i < 5; i++) {
+          const a = i * 1.3, r = 2 + (i % 2) * 2;
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 4), mat(0xd8d2c4));
+          pole.position.set(Math.cos(a) * r, 1.2, Math.sin(a) * r);
+          const top = new THREE.Mesh(new THREE.ConeGeometry(1.3, 0.6, 8), mat(ucols[i % 3]));
+          top.position.set(pole.position.x, 2.5, pole.position.z);
+          g.add(pole, top);
         }
         break;
       }
@@ -627,6 +649,38 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
     const byId = Object.fromEntries(map.nodes.map((n) => [n.id, n]));
     const zoneOf = (id) => map.zones.find((z) => z.nodeId === id);
 
+    // lacul (decor): apă închisă la culoare care reflectă luminile + sclipiri
+    for (const ar of map.areas ?? []) {
+      const c = P({ x: ar.cx, y: ar.cy });
+      const water = new THREE.Mesh(
+        new THREE.CircleGeometry(1, 48),
+        new THREE.MeshStandardMaterial({ color: 0x0f2a44, metalness: 0.7, roughness: 0.18, emissive: 0x0a1a2e, emissiveIntensity: 0.6 }),
+      );
+      water.rotation.x = -Math.PI / 2;
+      water.scale.set(ar.rx * S, ar.ry * S, 1);
+      water.position.copy(c).setY(0.06);
+      const shore = new THREE.Mesh(new THREE.RingGeometry(1, 1.06, 48), mat(0x8a7a5a));
+      shore.rotation.x = -Math.PI / 2;
+      shore.scale.copy(water.scale);
+      shore.position.copy(c).setY(0.07);
+      staticGroup.add(water, shore);
+      // sclipiri pe apă (reflexia luminilor de festival)
+      const n = 80, pos = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 0.92;
+        pos.set([Math.cos(a) * r * ar.rx * S, 0.15, Math.sin(a) * r * ar.ry * S], i * 3);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const sparkle = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffe0b8, size: 0.5, transparent: true, opacity: 0.5 }));
+      sparkle.position.copy(c);
+      staticGroup.add(sparkle);
+      animated.push((t) => (sparkle.material.opacity = 0.3 + Math.sin(t * 2.3) * 0.2));
+      const l = label(ar.label, 'label3d minor');
+      l.position.copy(c).setY(2);
+      staticGroup.add(l);
+    }
+
     for (const e of map.edges) {
       const a = P(byId[e.from]), b = P(byId[e.to]);
       const len = a.distanceTo(b);
@@ -660,7 +714,7 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
         const color = zoneColors[z?.type] ?? '#cccccc';
         const b = building(n, z?.type, color);
         staticGroup.add(b);
-        const major = ['stage', 'tent', 'entrance', 'info', 'medical', 'food', 'ride', 'camping', 'parking'].includes(z?.type);
+        const major = ['stage', 'tent', 'entrance', 'info', 'medical', 'food', 'ride', 'camping', 'parking', 'beach'].includes(z?.type);
         const l = label(n.label, major ? 'label3d' : 'label3d minor'); // zonele mici: etichete discrete
         l.userData.nodeId = n.id;
         l.position.copy(P(n)).setY(z?.type === 'stage' || z?.type === 'ride' ? 15 : major ? 11 : 6);

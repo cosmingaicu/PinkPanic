@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 const ZONE_COLORS = {
   entrance: '#6ec6ff', stage: '#ff4fa3', food: '#ffb547', medical: '#3ddc97', info: '#b388ff',
   wc: '#8d99ae', merch: '#f72585', bar: '#ff9e00', chill: '#4cc9f0',
-  tent: '#7a5cff', camping: '#7f9a6a', parking: '#8a8d96', transport: '#c9a64a', ticket: '#d8b4a0',
+  beach: '#e8d3a0', tent: '#7a5cff', camping: '#7f9a6a', parking: '#8a8d96', transport: '#c9a64a', ticket: '#d8b4a0',
   art: '#d0c8e8', ride: '#ff9ec9', vip: '#c9a64a', water: '#4f86b8', charging: '#3ddc97', lockers: '#6c6878',
 };
 const CROWD_COLORS = { low: '#3ddc97', medium: '#ffb547', high: '#ff6b3b' };
@@ -136,6 +136,11 @@ function drawMap() {
   if (state.view === '3d' && map3d) map3d.update(state);
   const svg = $('map');
   svg.replaceChildren();
+  // suprafețe decorative (lacul) sub tot restul
+  for (const a of state.map.areas ?? []) {
+    svg.append(el('ellipse', { cx: a.cx, cy: a.cy, rx: a.rx, ry: a.ry, class: 'area-' + a.type }));
+    svg.append(el('text', { x: a.cx - 2, y: a.cy + 3, 'text-anchor': 'middle', class: 'area-label' }, a.label));
+  }
   const { nodes, edges } = state.map;
 
   // muchii (cele închise roșu punctat)

@@ -135,3 +135,7 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - Graful v2: 35 noduri, 48 alei, 26 de locuri (camping, parcare, shuttle, casierie, Techno Tent, scenă acustică, instalație de artă, roată panoramică, VIP, food street, cocktail bar, apă, încărcare, vestiare, al doilea punct medical, toalete camping). Nodurile vechi au rămas (aceleași id-uri), doar coordonatele s-au mutat în centru.
 - 3D la scară ×1.8, clădiri noi pentru fiecare tip, etichete discrete pentru zonele mici.
 - Culori mai sobre: bloom slab (prag mare), tone mapping ACES, beculețe calde, lasere doar pe scena principală, fără halouri colorate sub oameni.
+
+## Festival pe malul lacului (pas 2h)
+- Inspirat din structura unui festival real lângă lac (doar amplasarea generală, nume și desen ale noastre): `areas` în fixture (lacul, doar decor), Plaja Pink, Scena de pe lac (pe ponton), parcarea lângă camping, shuttle lângă camping.
+- Tipurile de zone pentru panou/SOS rămân: entrance, stage (principală), medical, info, food.

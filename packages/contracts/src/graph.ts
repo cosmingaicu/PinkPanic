@@ -34,6 +34,8 @@ export interface FestivalGraph {
   edges: GraphEdge[];
   zones: GraphZone[];
   crowdLevels?: CrowdThresholds & { note?: string };
+  /** Suprafețe decorative (ex. lacul), doar pentru desen; nu intră în rutare. */
+  areas?: Array<{ id: string; type: string; label: string; cx: number; cy: number; rx: number; ry: number }>;
 }
 
 // Stările Crew Radar (cap. 12)
