@@ -3,6 +3,7 @@ import { defaultStore, RoutingStore } from './store';
 import { mountRoutingRoutes } from './routing.router';
 import { mountCrowdRoutes } from './crowd.router';
 import { mountResponderRoutes } from './responders.router';
+import { mountLineupRoutes } from './lineup.router';
 import { ResponderStore } from './responders';
 
 // un singur set de echipaje per RoutingStore (testele primesc store-uri proaspete)
@@ -18,6 +19,7 @@ export function registerModule(ctx: ModuleContext, store: RoutingStore = default
   mountRoutingRoutes(ctx.router, ctx, store);
   mountCrowdRoutes(ctx.router, ctx, store); // slidere aglomerație (panou operator)
   mountResponderRoutes(ctx.router, ctx, store, respondersFor(store)); // echipaje SOS live (simulare)
+  mountLineupRoutes(ctx.router, store); // EVE-08 lineup
 }
 
 export { RoutingStore, defaultStore } from './store';

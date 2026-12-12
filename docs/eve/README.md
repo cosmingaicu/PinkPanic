@@ -139,3 +139,12 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 ## Festival pe malul lacului (pas 2h)
 - Inspirat din structura unui festival real lângă lac (doar amplasarea generală, nume și desen ale noastre): `areas` în fixture (lacul, doar decor), Plaja Pink, Scena de pe lac (pe ponton), parcarea lângă camping, shuttle lângă camping.
 - Tipurile de zone pentru panou/SOS rămân: entrance, stage (principală), medical, info, food.
+
+## EVE-08 · Lineup, favorite, offline (pas 5)
+- **Lineup**: butonul 🎵 de pe hartă → `apps/mobile-web/lineup.html` (lineup.js, lineup-core.js, lineup.css). Date: `packages/contracts/fixtures/lineup.json` (artiști **fictivi**, 5 scene). `GET /api/lineup` pune orele pe ziua curentă a festivalului (Europe/Bucharest; după miezul nopții e tot „ziua de ieri” până la 06:00), ca la prezentare să fie mereu ceva live. Scenele care nu există în graf sunt ignorate.
+- **Acum live**: card per scenă cu artistul, egalizator animat, progres, următorul set, „🚶 N min pe jos” (din `/api/routes/plan`, de la `?from=<nod>` sau intrare).
+- **Program**: timeline orizontal pe scene cu linia roșie „ACUM”; seturile terminate se estompează, cele live strălucesc.
+- **Favorite ★** (localStorage), filtrul „Favorite”, lista „Favoritele mele” cu „în 25 min” / LIVE, **avertizare de suprapunere** între favorite de pe scene diferite, **reamintire** cu 15 min înainte (banner + vibrație).
+- „Du-mă acolo” → `./?go=<nodul scenei>` (harta pornește ruta).
+- Demo: `lineup.html?at=21:15` sare la altă oră din seară.
+- **Offline**: `sw.js` (service worker, întâi rețeaua, apoi ultima versiune salvată) + `offline.js` (banner „Offline · folosesc datele salvate”). Testat: oprești serverul, reîncarci și harta + lineup-ul se deschid. Service worker-ul merge doar pe `localhost`/https, deci pe laptop. Pe telefon prin IP apare doar bannerul, iar lineup-ul folosește ultima copie din localStorage.

@@ -123,3 +123,9 @@
 .sos-confirm { background: #3a1118; border-radius: 14px; padding: 12px; margin-top: 8px; }
 .sos-confirm p { margin: 0 0 10px; }
 .sos-danger { background: var(--sos) !important; border-color: var(--sos) !important; color: #fff; }
+
+/* link Lineup pe harta principală (EVE-08), deasupra butonului SOS */
+.lu-fab { position: fixed; right: 22px; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 50; width: 52px; height: 52px; border-radius: 50%;
+  display: grid; place-items: center; background: #1b1530; color: transparent; font-size: 0; border: 2px solid #ff4fa3; text-decoration: none; overflow: hidden;
+  box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+.lu-fab::before { content: '🎵'; font-size: 22px; color: #fff; }
