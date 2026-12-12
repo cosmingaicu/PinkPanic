@@ -27,6 +27,8 @@ export function createDevApp(store: RoutingStore = defaultStore) {
   app.use(router);
   // Three.js servit local (fără CDN -> merge și dacă pică Wi-Fi-ul la prezentare)
   app.use('/vendor/three', express.static(fileURLToPath(new URL('../../../../../node_modules/three', import.meta.url))));
+  // panoul operatorului (Command Center · Route Publisher, EVE-06)
+  app.use('/command-center', express.static(fileURLToPath(new URL('../../../../../apps/command-center', import.meta.url))));
   // aplicația de telefon (apps/mobile-web) servită pe același port
   app.use(express.static(fileURLToPath(new URL('../../../../../apps/mobile-web', import.meta.url))));
   return { app, events };
@@ -36,6 +38,7 @@ if (process.argv[1] && /dev-server\.(ts|js)$/.test(process.argv[1])) {
   const port = Number(process.env.EVE_PORT ?? 4100);
   createDevApp().app.listen(port, () => {
     console.log(`Eve dev: harta pe http://localhost:${port}/  ·  API pe http://localhost:${port}/api/map`);
+    console.log(`Panou operator: http://localhost:${port}/command-center/`);
     console.log('Pe telefon (același Wi-Fi): http://<IP-ul laptopului>:' + port + '/');
   });
 }

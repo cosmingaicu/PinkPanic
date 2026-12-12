@@ -1,0 +1,95 @@
+import { describe, it, expect, vi } from 'vitest';
+import { validateSos, buildSosRequest, createSosClient, SosError } from './sos-client.js';
+
+const form = { category: 'medical', nodeId: 'info', message: '  prietena mea a leșinat ', contactOk: true };
+const json = (status, body) => ({ status, ok: status >= 200 && status < 300, json: async () => body });
+
+describe('SOS mobil · formular', () => {
+  it('validare: categorie + locație obligatorii, mesaj max 280', () => {
+    expect(validateSos({})).toHaveProperty('category');
+    expect(validateSos({ category: 'medical' })).toHaveProperty('location');
+    expect(validateSos({ ...form, message: 'x'.repeat(281) })).toHaveProperty('message');
+    expect(validateSos(form)).toEqual({});
+    expect(validateSos({ category: 'lost', x: 10, y: 20 })).toEqual({});
+  });
+
+  it('buildSosRequest: clientRequestId, mesaj curățat, simulated:true', () => {
+    const r = buildSosRequest(form, { uuid: () => 'abc' });
+    expect(r).toMatchObject({
+      clientRequestId: 'sos-abc', category: 'medical', message: 'prietena mea a leșinat',
+      location: { nodeId: 'info' }, contactOk: true, simulated: true,
+    });
+  });
+});
+
+describe('SOS mobil · trimitere', () => {
+  const req = buildSosRequest(form, { uuid: () => 'r1' });
+
+  it('API-ul lui Cosmin răspunde 201 -> mode api + idempotency-key în header', async () => {
+    const fetchFn = vi.fn(async () => json(201, { id: 'sos-77', status: 'new', category: 'medical', createdAt: 'x' }));
+    const out = await createSosClient({ fetchFn }).send(req);
+    expect(out.mode).toBe('api');
+    expect(out.record.id).toBe('sos-77');
+    const [url, init] = fetchFn.mock.calls[0];
+    expect(url).toBe('/api/sos');
+    expect(init.headers['idempotency-key']).toBe('sos-r1');
+    expect(JSON.parse(init.body).category).toBe('medical');
+  });
+
+  it('endpoint lipsă (404) -> MOD DEMO, marcat mock', async () => {
+    const out = await createSosClient({ fetchFn: async () => json(404, {}) }).send(req);
+    expect(out.mode).toBe('mock');
+    expect(out.record.id).toBe('mock-sos-r1');
+    expect(out.why).toMatch(/404/);
+  });
+
+  it('fără rețea -> eroare explicită, NU mock', async () => {
+    const client = createSosClient({ fetchFn: async () => { throw new TypeError('Failed to fetch'); } });
+    await expect(client.send(req)).rejects.toMatchObject({ kind: 'network' });
+  });
+
+  it('400 -> eroare de validare; 409 cu id -> SOS deja creat; 500 -> eroare server', async () => {
+    await expect(createSosClient({ fetchFn: async () => json(400, { error: 'categorie invalidă' }) }).send(req))
+      .rejects.toBeInstanceOf(SosError);
+    const dup = await createSosClient({ fetchFn: async () => json(409, { id: 'sos-77', status: 'acknowledged' }) }).send(req);
+    expect(dup).toMatchObject({ mode: 'api', record: { id: 'sos-77' } });
+    await expect(createSosClient({ fetchFn: async () => json(500, {}) }).send(req)).rejects.toMatchObject({ kind: 'server' });
+  });
+});
+
+describe('SOS mobil · status', () => {
+  it('mock: timeline simulat new -> acknowledged -> assigned', () => {
+    const timers = [];
+    const client = createSosClient({ setTimeoutFn: (f, ms) => timers.push({ f, ms }) });
+    const seen = [];
+    client.watch({ mode: 'mock', record: { id: 'mock-1', status: 'new' } }, (r) => seen.push(r.status));
+    timers.sort((a, b) => a.ms - b.ms).forEach((t) => t.f());
+    expect(seen).toEqual(['acknowledged', 'assigned']);
+  });
+
+  it('api + WebSocket: aplică doar sos.updated pentru SOS-ul meu, deduplicat după eventId', () => {
+    let ws;
+    class FakeWS { constructor() { ws = this; } close() {} }
+    const seen = [];
+    createSosClient().watch({ mode: 'api', record: { id: 'sos-77', status: 'new' } }, (r) => seen.push(r.status), { wsUrl: 'ws://x', WebSocketCtor: FakeWS });
+    const send = (evt) => ws.onmessage({ data: JSON.stringify(evt) });
+    send({ type: 'route.published', eventId: 'a', payload: {} });
+    send({ type: 'sos.updated', eventId: 'b', payload: { id: 'altul', status: 'resolved' } });
+    send({ type: 'sos.updated', eventId: 'c', payload: { id: 'sos-77', status: 'acknowledged' } });
+    send({ type: 'sos.updated', eventId: 'c', payload: { id: 'sos-77', status: 'acknowledged' } });
+    send({ type: 'sos.updated', eventId: 'd', payload: { id: 'sos-77', status: 'assigned', assignedTeam: 'M2' } });
+    expect(seen).toEqual(['acknowledged', 'assigned']);
+  });
+
+  it('api fără WebSocket: polling GET /api/sos/:id', async () => {
+    let tick;
+    const fetchFn = vi.fn(async () => json(200, { id: 'sos-77', status: 'assigned' }));
+    const seen = [];
+    createSosClient({ fetchFn }).watch({ mode: 'api', record: { id: 'sos-77', status: 'new' } }, (r) => seen.push(r.status), {
+      setIntervalFn: (f) => { tick = f; return 1; }, clearIntervalFn: () => {},
+    });
+    await tick();
+    expect(fetchFn).toHaveBeenCalledWith('/api/sos/sos-77');
+    expect(seen).toEqual(['assigned']);
+  });
+});

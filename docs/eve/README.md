@@ -68,3 +68,23 @@ Invoke-RestMethod -Method Post -Uri http://localhost:4100/api/routes/publish -Co
 - Aceleași date ca 2D: `GET /api/map` + rezultatele meetpoint/plan. Nicio logică de rutare în 3D.
 - Clădiri low-poly generate din cod (scene cu ecran și lumini, corturi, poartă, info point, medical, chill domes), alei colorate după aglomerație, bariere roșii pe aleile închise, rute luminoase cu puls, far roz la punctul de întâlnire, prietenii plutesc deasupra locului lor.
 - Dacă WebGL lipsește sau 3D dă eroare, aplicația rămâne automat pe 2D (EVE-01).
+
+## Panou operator · Route Publisher (pas 3, EVE-06 + cap. 30)
+Deschide **http://localhost:4100/command-center/** (după `npm run dev:eve`). Fișiere: `apps/command-center/` (index.html, panel.js, cc.css, graph-preview.js).
+- Mod **⛔ Blocaje**: click pe o alee = ciornă (galben = de închis, verde = de redeschis). Butoane rapide: „Coridor central blocat” (e2,e7), „Acces scena principală” (e8), „Redeschide tot”.
+- **Previzualizare traseu** (implicit Intrare → Scena principală): „Acum” vs „După publicare”, desenat pe hartă înainte să publici (același Dijkstra ca serverul, testat).
+- **Publică ruta** → `POST /api/routes/publish` cu `expectedVersion` (409 = alt operator a publicat între timp → reîncarcă). Badge-ul `vN` din colț crește, toast + jurnal de evenimente `route.published` cu `eventId`.
+- Mod **👥 Aglomerație**: click pe alee/loc + slider. Trimite `POST /api/routes/crowd` → routeVersion++ și `route.published` (aceleași closedEdges, motiv „Aglomerație actualizată…”), deci telefoanele recolorează și recalculează singure. „Resetează aglomerația” = `POST /api/routes/crowd/reset`.
+- Se sincronizează între ferestre (polling `/api/routes/version`).
+
+| Metodă | Rută | Body | Răspuns |
+|---|---|---|---|
+| POST | /api/routes/crowd | `{edgeId, crowdPenalty 1–3}` sau `{nodeId, crowd 0–200}`, `expectedVersion?` | 201 `route.published`; 400 valoare; 404 id; 409 versiune |
+| POST | /api/routes/crowd/reset | – | 201 `route.published` |
+
+## SOS pe telefon (pas 3, doar clientul; API-ul e al lui Cosmin)
+Butonul roșu **SOS** de pe hartă → `apps/mobile-web/sos.html` (sos.js, sos-client.js, sos.css). Merge și `sos.html?node=info` ca să precompleteze locul.
+- Categorie (medical / pierdut / pericol / altceva), loc din graf, detalii, „mă pot contacta”, „anunță crew-ul”. Buton **ține apăsat 1 s** (anti-trimitere accidentală).
+- `POST /api/sos` cu `clientRequestId` + header `idempotency-key` (reîncercarea nu dublează). Contract propus în `packages/contracts/src/sos.ts` — **de aprobat de Cosmin**.
+- Dacă `/api/sos` încă nu există (404/405/501) → **MOD DEMO** marcat clar („cererea NU a ajuns la nicio echipă”), cu statusuri simulate. Fără rețea → eroare explicită + reîncercare, NU mock. Forțezi demo cu `window.FESTIVAL_SOS_MOCK = true`.
+- Status: `sos.updated` pe WebSocket (`window.FESTIVAL_WS_URL`) sau polling `GET /api/sos/:id`. Timeline: Trimis → Primit de echipă → Echipă pe drum → Rezolvat.
