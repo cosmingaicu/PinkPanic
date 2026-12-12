@@ -19,7 +19,7 @@ export function createMailer(env: NodeJS.ProcessEnv = process.env): SendCode {
       if (!transport) {
         const nm = (await import('nodemailer')) as unknown as { default?: { createTransport: Function }; createTransport?: Function };
         const create = (nm.default?.createTransport ?? nm.createTransport) as (o: object) => typeof transport;
-        transport = create({ host: env.SMTP_HOST ?? 'smtp.gmail.com', port: Number(env.SMTP_PORT ?? 465), secure: (env.SMTP_PORT ?? '465') === '465', auth: { user, pass } });
+        transport = create({ host: env.SMTP_HOST ?? 'smtp.gmail.com', port: Number(env.SMTP_PORT ?? 465), secure: (env.SMTP_PORT ?? '465') === '465', auth: { user, pass: pass.replace(/\s/g, '') } });
       }
       const send = transport!.sendMail({
         from: env.SMTP_FROM ?? `PINK PANIC <${user}>`,
@@ -41,4 +41,30 @@ export function createMailer(env: NodeJS.ProcessEnv = process.env): SendCode {
       return toTerminal(email, code, link);
     }
   };
+}
+
+/** La pornirea serverului: spune clar dacă mailul e conectat (și verifică parola de aplicație la Gmail). */
+export async function reportMailStatus(env: NodeJS.ProcessEnv = process.env, log = console.log) {
+  const user = env.SMTP_USER, pass = env.SMTP_PASS;
+  if (!user || !pass) {
+    log(env.EMAIL_CODE === 'on'
+      ? '✉️  Mail: NECONFIGURAT (EMAIL_CODE=on) -> linkul de confirmare apare aici în terminal'
+      : '✉️  Mail: NECONFIGURAT -> conturile se fac direct, fără mail. (Pune SMTP_USER și SMTP_PASS în .env lângă package.json)');
+    return 'off';
+  }
+  if (/\s/.test(pass)) log('ℹ️  SMTP_PASS are spații: le scot automat.');
+  try {
+    const nm = (await import('nodemailer')) as unknown as { default?: { createTransport: Function }; createTransport?: Function };
+    const create = (nm.default?.createTransport ?? nm.createTransport) as (o: object) => { verify: () => Promise<unknown> };
+    const t = create({ host: env.SMTP_HOST ?? 'smtp.gmail.com', port: Number(env.SMTP_PORT ?? 465), secure: (env.SMTP_PORT ?? '465') === '465', auth: { user, pass: pass.replace(/\s/g, '') } });
+    await Promise.race([t.verify(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout (fără internet?)')), 10000))]);
+    log(`✉️  Mail: CONECTAT ca ${user} ✅ (mailurile de confirmare pleacă de aici)`);
+    return 'ok';
+  } catch (e) {
+    const m = (e as Error).message;
+    log(`❌ Mail: NU merge pentru ${user}: ${m}`);
+    if (/535|Username and Password not accepted|BadCredentials/i.test(m)) log('   -> parola de aplicație e greșită sau ai pus parola normală de Gmail. Fă una nouă pe myaccount.google.com/apppasswords');
+    log('   (până se rezolvă, codul/linkul de confirmare apare aici în terminal)');
+    return 'error';
+  }
 }

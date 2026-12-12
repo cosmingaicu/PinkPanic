@@ -18,6 +18,7 @@ import { createApp } from '../../server';
 import { registerModule as registerRouting } from './index';
 import { registerModule as registerCrew } from '../crew/index';
 import { defaultStore } from './store';
+import { reportMailStatus } from '../crew/mailer';
 
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
@@ -50,6 +51,8 @@ const port = Number(process.env.PORT ?? 4000);
 server.listen(port, () => {
   console.log(`FestivalOS complet: http://localhost:${port}/  ·  /health  ·  WS /ws`);
   console.log(`Panou operator: http://localhost:${port}/command-center/`);
+  console.log(`Conturi (organizatori): http://localhost:${port}/accounts.html?operator`);
+  void reportMailStatus();
 });
 
 // 📱 https pentru telefon (senzorii merg doar pe https), cu același WebSocket
