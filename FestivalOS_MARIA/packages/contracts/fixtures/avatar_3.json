@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "rigFamily": "festival-humanoid-v1",
+  "userId": "demo-maria",
+  "bodyPresetId": "body-standard",
+  "faceShapeId": "face-soft",
+  "skinToneId": "skin-warm",
+  "eyeColorId": "eye-green",
+  "eyeShapeId": "eye-friendly",
+  "hairColor": "#2C2540",
+  "accessoryIds": [
+    "earring"
+  ],
+  "expressionId": "expr-smile",
+  "accentColor": "#FF319F",
+  "secondaryColor": "#A04DFF",
+  "cinematicStyleId": "cyber-angel",
+  "portraitUrl": null,
+  "avatarId": "av-demo-003",
+  "nickname": "RIOT",
+  "styleId": "punk",
+  "hairId": "hair-mohawk",
+  "outfitId": "outfit-leather"
+}

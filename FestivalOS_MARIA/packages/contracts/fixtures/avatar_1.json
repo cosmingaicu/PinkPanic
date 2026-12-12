@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "rigFamily": "festival-humanoid-v1",
+  "userId": "demo-maria",
+  "bodyPresetId": "body-standard",
+  "faceShapeId": "face-soft",
+  "skinToneId": "skin-warm",
+  "eyeColorId": "eye-green",
+  "eyeShapeId": "eye-friendly",
+  "hairColor": "#2C2540",
+  "accessoryIds": [],
+  "expressionId": "expr-smile",
+  "accentColor": "#32F313",
+  "secondaryColor": "#A04DFF",
+  "cinematicStyleId": "cyber-angel",
+  "portraitUrl": null,
+  "avatarId": "av-demo-001",
+  "nickname": "NOVA",
+  "styleId": "street",
+  "hairId": "hair-short",
+  "outfitId": "outfit-hoodie"
+}

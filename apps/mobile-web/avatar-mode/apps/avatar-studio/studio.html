@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PINKPANIC • Avatar Studio</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="css/studio.css">
+</head><body>
+<header><strong class="brand">PINK<span>PANIC</span></strong><small>AVATAR STUDIO</small><a id="backToFestival" hidden href="/">Înapoi la festival</a><button id="moderator">Moderation</button><button id="save" class="primary">Save avatar</button></header>
+<div class="intro"><h1>Avatar Studio</h1><p>Creează-ți personajul. Alege un stil și personalizează fiecare detaliu.</p></div>
+<main>
+<section>
+<div id="avatarDrawing">Loading portrait…</div>
+<div class="tools"><button id="undo" title="Undo">↶ Undo</button><button id="redo" title="Redo">↷ Redo</button><button id="random">Shuffle</button><button id="reset">Reset</button></div>
+</section>
+<article>
+<div class="tools"><input id="nickname" aria-label="Nickname" maxlength="14"><button id="keep">＋ Save look</button><button id="load">Load</button></div>
+<nav aria-label="Studio"></nav>
+<div id="panel"></div>
+</article>
+</main>
+<footer><button id="png">Export PNG</button><button id="clearPng">Transparent PNG</button><button id="json">Export JSON</button><button id="upload">Import JSON</button><input hidden type="file" id="file" accept=".json">
+<label><input id="consent" type="checkbox"> I consent to public display</label><button id="submit">Submit avatar</button></footer>
+<dialog><button id="close">Close</button><div id="modal"></div></dialog>
+<output role="status"></output>
+<script type="module" src="js/studio.js"></script></body></html>
