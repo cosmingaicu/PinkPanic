@@ -2023,10 +2023,34 @@ $('avatar-studio-close').addEventListener('click', () => avatarStudioDialog.clos
 const stageFinish = $('avatar-stage-finish');
 const stageConsent = $('avatar-stage-consent');
 const stageConsentStatus = $('avatar-stage-consent-status');
+const stageFrame = $('avatar-stage-frame');
+const stagePlaceholder = $('avatar-stage-placeholder');
+const stageNote = $('avatar-stage-note');
+let stageLoadStarted = false;
+let stageReady = false;
+function showPreviewAvatar() {
+  const spec = mySpec();
+  if (!stageReady || !spec) return;
+  stageFrame.contentWindow.postMessage({ target: 'raveavatar', cmd: 'showAvatar', data: spec }, location.origin);
+}
+function stopPreviewMic() {
+  if (stageReady) stageFrame.contentWindow.postMessage({ target: 'raveavatar', cmd: 'stopMic' }, location.origin);
+}
+avatarStudioDialog.addEventListener('close', stopPreviewMic);
 document.querySelectorAll('[data-avatar-page]').forEach((button) => button.addEventListener('click', () => {
   const page = button.dataset.avatarPage;
   document.querySelectorAll('[data-avatar-page]').forEach((tab) => tab.classList.toggle('active', tab === button));
   document.querySelectorAll('.avatar-studio-page').forEach((section) => section.classList.toggle('active', section.id === `avatar-page-${page}`));
+  if (page !== 'stage') stopPreviewMic();
+  if (page === 'stage' && !stageLoadStarted) {
+    stageLoadStarted = true;
+    stageNote.textContent = 'Se încarcă preview-ul Unity…';
+    stageFrame.src = '/raveavatar/index.html?bg=%230c0815';
+    stageFrame.hidden = false;
+    setTimeout(() => {
+      if (!stageReady) stageNote.textContent = 'Preview-ul Unity nu s-a încărcat. Verifică suportul WebGL și reîncarcă pagina.';
+    }, 45000);
+  }
 }));
 const switchAvatarPage = (page) => document.querySelector(`[data-avatar-page="${page}"]`)?.click();
 $('avatar-page-back').addEventListener('click', () => switchAvatarPage('editor'));
@@ -2045,9 +2069,20 @@ stageFinish.addEventListener('click', () => {
   stageConsentStatus.textContent = 'Acord înregistrat pentru această sesiune. Avatarul nu a fost trimis nicăieri.';
 });
 window.addEventListener('message', (event) => {
-  if (event.origin !== location.origin || event.data?.type !== 'pinkpanic-avatar-saved') return;
+  if (event.origin !== location.origin) return;
+  if (event.source === stageFrame.contentWindow && event.data?.source === 'raveavatar') {
+    if (event.data.type === 'ready') {
+      stageReady = true;
+      stagePlaceholder.hidden = true;
+      stageFrame.contentWindow.postMessage({ target: 'raveavatar', cmd: 'setQueueEnabled', data: false }, location.origin);
+      showPreviewAvatar();
+    }
+    return;
+  }
+  if (event.data?.type !== 'pinkpanic-avatar-saved') return;
   loadMyAvatar();
   refresh();
+  showPreviewAvatar();
 });
 
 function fillDestinations() {

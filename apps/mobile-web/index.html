@@ -324,13 +324,14 @@
     <section class="avatar-studio-page" id="avatar-page-stage">
       <div class="avatar-stage-card">
         <div class="avatar-stage-card-head"><span>PREVIEW DE SCENĂ</span><span class="avatar-stage-live">UNITY</span></div>
-        <div class="avatar-stage-placeholder" aria-label="Preview-ul avatarului Unity va fi disponibil după publicarea build-ului">
+        <iframe id="avatar-stage-frame" title="Preview Unity pentru avatarul de scenă" allow="microphone; autoplay" hidden></iframe>
+        <div class="avatar-stage-placeholder" id="avatar-stage-placeholder" aria-label="Preview-ul avatarului Unity se încarcă">
           <svg class="avatar-stage-silhouette" viewBox="0 0 160 220" aria-hidden="true">
             <circle cx="80" cy="38" r="24" />
             <path d="M52 75c8-12 48-12 56 0l11 57-22 4-5-35 5 54 28 45H99l-19-33-19 33H35l28-45 5-54-5 35-22-4z" />
           </svg>
           <span>PERSONAJUL DE SCENĂ</span>
-          <small>Preview-ul Unity apare aici după publicarea build-ului Mirunei.</small>
+          <small id="avatar-stage-note">Deschide această pagină pentru a încărca preview-ul Unity.</small>
         </div>
       </div>
       <div class="avatar-stage-consent">

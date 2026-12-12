@@ -635,7 +635,10 @@ body.card-open .gps-chip:not(.cal) { display: none; }
 .avatar-stage-card::after { transform: rotate(20deg); background: linear-gradient(90deg, transparent, #a04dff99, transparent); }
 .avatar-stage-card-head { position: absolute; z-index: 2; inset: 18px 20px auto; display: flex; justify-content: space-between; color: #c8b7e5; font-size: 11px; font-weight: 900; letter-spacing: 2px; }
 .avatar-stage-live { color: #ff79ba; }
+#avatar-stage-frame { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; min-height: 0; border: 0; background: #0c0815; }
+#avatar-stage-frame[hidden] { display: none; }
 .avatar-stage-placeholder { position: relative; z-index: 1; display: flex; width: min(340px, 82%); flex-direction: column; align-items: center; gap: 12px; text-align: center; color: #e8def5; }
+.avatar-stage-placeholder[hidden] { display: none; }
 .avatar-stage-silhouette { width: clamp(86px, 16vw, 142px); height: auto; max-height: 42%; overflow: visible; fill: #ff4fa3; filter: drop-shadow(0 0 24px #ff4fa388); opacity: .9; }
 .avatar-stage-placeholder > span { color: #ffb6da; font-size: 11px; font-weight: 900; letter-spacing: 2px; }
 .avatar-stage-placeholder small { max-width: 300px; color: #e8def5cc; font-size: 13px; line-height: 1.5; }
