@@ -62,7 +62,21 @@ export function checkSosAllowed(history, active, nowMs, limits = SOS_LIMITS) {
 }
 
 /** Id pseudonim al dispozitivului (pentru limitare pe server), fără date personale. */
-export function deviceId(storage, uuid = () => crypto.randomUUID()) {
+/**
+ * UUID care merge și pe http://IP-local (iOS/Android nu au crypto.randomUUID în afara https/localhost).
+ */
+export function safeUuid() {
+  const c = globalThis.crypto;
+  if (typeof c?.randomUUID === 'function') return c.randomUUID();
+  const b = new Uint8Array(16);
+  if (typeof c?.getRandomValues === 'function') c.getRandomValues(b);
+  else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+export function deviceId(storage, uuid = safeUuid) {
   let id = storage.getItem('festivalos.device');
   if (!id) storage.setItem('festivalos.device', (id = `dev-${uuid()}`));
   return id;
@@ -76,7 +90,7 @@ export function validateSos(form) {
   return errors;
 }
 
-export function buildSosRequest(form, { uuid = () => crypto.randomUUID() } = {}) {
+export function buildSosRequest(form, { uuid = safeUuid } = {}) {
   const message = form.message?.trim();
   return {
     clientRequestId: form.clientRequestId ?? `sos-${uuid()}`,
