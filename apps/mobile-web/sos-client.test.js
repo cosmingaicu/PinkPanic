@@ -89,7 +89,7 @@ describe('SOS mobil · status', () => {
       setIntervalFn: (f) => { tick = f; return 1; }, clearIntervalFn: () => {},
     });
     await tick();
-    expect(fetchFn).toHaveBeenCalledWith('/api/sos/sos-77');
+    expect(fetchFn).toHaveBeenCalledWith('/api/sos/sos-77', expect.objectContaining({ headers: expect.objectContaining({ authorization: expect.stringMatching(/^Bearer /) }) }));
     expect(seen).toEqual(['assigned']);
   });
 });

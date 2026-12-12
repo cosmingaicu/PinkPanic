@@ -104,6 +104,12 @@ export class SosError extends Error {
   }
 }
 
+/** Token Ana (localStorage 'festivalos.token'); în dev cade pe token-ul demo. */
+function authHeader() {
+  const t = globalThis.localStorage?.getItem?.('festivalos.token');
+  return { authorization: 'Bearer ' + (t || 'dev-operator-token') };
+}
+
 export function createSosClient({
   fetchFn = (...a) => fetch(...a),
   base = '',
@@ -118,7 +124,7 @@ export function createSosClient({
     try {
       res = await fetchFn(base + '/api/sos', {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'idempotency-key': request.clientRequestId },
+        headers: { ...authHeader(), 'content-type': 'application/json', 'idempotency-key': request.clientRequestId },
         body: JSON.stringify(request),
       });
     } catch (err) {
@@ -187,7 +193,7 @@ export function createSosClient({
 
     const timer = setIntervalFn(async () => {
       try {
-        const res = await fetchFn(`${base}/api/sos/${encodeURIComponent(current.id)}`);
+        const res = await fetchFn(`${base}/api/sos/${encodeURIComponent(current.id)}`, { headers: authHeader() });
         if (res.ok) apply(await res.json());
       } catch { /* următoarea încercare */ }
     }, pollMs);
@@ -200,7 +206,7 @@ export function createSosClient({
     try {
       const res = await fetchFn(`${base}/api/sos/${encodeURIComponent(record.id)}`, {
         method: 'PATCH',
-        headers: { 'content-type': 'application/json' },
+        headers: { ...authHeader(), 'content-type': 'application/json' },
         body: JSON.stringify({ status: 'cancelled', by: 'reporter' }),
       });
       const data = await res.json().catch(() => ({}));

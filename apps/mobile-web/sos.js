@@ -29,7 +29,7 @@ const saveActive = () => (active ? localStorage.setItem(KEY, JSON.stringify(acti
 
 async function api(method, path, body) {
   const res = await fetch(BASE + path, {
-    method, headers: body ? { 'content-type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined,
+    method, headers: { authorization: 'Bearer ' + (globalThis.localStorage?.getItem('festivalos.token') || 'dev-operator-token'), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) { const e = new Error(data.error ?? `HTTP ${res.status}`); e.status = res.status; throw e; }
