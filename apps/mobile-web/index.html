@@ -319,8 +319,26 @@
     </form>
   </dialog>
   <dialog id="avatar-studio-dialog" class="avatar-studio-dialog" aria-label="Avatar Studio">
-    <div class="avatar-studio-frame-head"><b>Avatar Studio</b><button type="button" id="avatar-studio-close" aria-label="Închide Avatar Studio">✕</button></div>
-    <iframe id="avatar-studio-frame" title="Personalizează avatarul" src="/avatar-mode/apps/avatar-studio/studio.html?embed=1"></iframe>
+    <div class="avatar-studio-frame-head"><button type="button" id="avatar-page-back" aria-label="Pagina anterioară">‹ Back</button><div class="avatar-studio-tabs"><button type="button" class="active" data-avatar-page="editor">Build your own avatar</button><button type="button" data-avatar-page="stage">Preview on stage</button></div><button type="button" id="avatar-page-next" aria-label="Pagina următoare">Next ›</button><button type="button" id="avatar-studio-close" aria-label="Închide Avatar Studio">✕</button></div>
+    <section class="avatar-studio-page active" id="avatar-page-editor"><iframe id="avatar-studio-frame" title="Personalizează avatarul" src="/avatar-mode/apps/avatar-studio/studio.html?embed=1"></iframe></section>
+    <section class="avatar-studio-page" id="avatar-page-stage">
+      <div class="avatar-stage-card">
+        <div class="avatar-stage-card-head"><span>PREVIEW DE SCENĂ</span><span class="avatar-stage-live">UNITY</span></div>
+        <div class="avatar-stage-placeholder" aria-label="Preview-ul avatarului Unity va fi disponibil după publicarea build-ului">
+          <svg class="avatar-stage-silhouette" viewBox="0 0 160 220" aria-hidden="true">
+            <circle cx="80" cy="38" r="24" />
+            <path d="M52 75c8-12 48-12 56 0l11 57-22 4-5-35 5 54 28 45H99l-19-33-19 33H35l28-45 5-54-5 35-22-4z" />
+          </svg>
+          <span>PERSONAJUL DE SCENĂ</span>
+          <small>Preview-ul Unity apare aici după publicarea build-ului Mirunei.</small>
+        </div>
+      </div>
+      <div class="avatar-stage-consent">
+        <label><input id="avatar-stage-consent" type="checkbox"> Sunt de acord ca avatarul meu să fie folosit și afișat pe scena festivalului.</label>
+        <button type="button" id="avatar-stage-finish" disabled>Finish</button>
+        <small id="avatar-stage-consent-status" role="status"></small>
+      </div>
+    </section>
   </dialog>
 
   <script type="module" src="./app.js"></script>

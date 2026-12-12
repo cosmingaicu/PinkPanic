@@ -2020,6 +2020,30 @@ $('pf-avatar').addEventListener('click', (event) => {
   avatarStudioDialog.showModal();
 });
 $('avatar-studio-close').addEventListener('click', () => avatarStudioDialog.close());
+const stageFinish = $('avatar-stage-finish');
+const stageConsent = $('avatar-stage-consent');
+const stageConsentStatus = $('avatar-stage-consent-status');
+document.querySelectorAll('[data-avatar-page]').forEach((button) => button.addEventListener('click', () => {
+  const page = button.dataset.avatarPage;
+  document.querySelectorAll('[data-avatar-page]').forEach((tab) => tab.classList.toggle('active', tab === button));
+  document.querySelectorAll('.avatar-studio-page').forEach((section) => section.classList.toggle('active', section.id === `avatar-page-${page}`));
+}));
+const switchAvatarPage = (page) => document.querySelector(`[data-avatar-page="${page}"]`)?.click();
+$('avatar-page-back').addEventListener('click', () => switchAvatarPage('editor'));
+$('avatar-page-next').addEventListener('click', () => switchAvatarPage('stage'));
+document.querySelectorAll('[data-avatar-page]').forEach((button) => button.addEventListener('click', () => {
+  $('avatar-page-back').disabled = button.dataset.avatarPage === 'editor';
+  $('avatar-page-next').disabled = button.dataset.avatarPage === 'stage';
+}));
+$('avatar-page-back').disabled = true;
+stageConsent.addEventListener('change', () => {
+  stageFinish.disabled = !stageConsent.checked;
+  stageConsentStatus.textContent = '';
+});
+stageFinish.addEventListener('click', () => {
+  if (!stageConsent.checked) return;
+  stageConsentStatus.textContent = 'Acord înregistrat pentru această sesiune. Avatarul nu a fost trimis nicăieri.';
+});
 window.addEventListener('message', (event) => {
   if (event.origin !== location.origin || event.data?.type !== 'pinkpanic-avatar-saved') return;
   loadMyAvatar();
