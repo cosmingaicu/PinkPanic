@@ -1,13 +1,13 @@
 // Service worker FestivalOS (EVE-08 offline cache).
 // Strategie: întâi rețeaua (ca să vezi mereu codul/datele noi), iar dacă pică
 // Wi-Fi-ul sau serverul -> ultima versiune salvată. POST-urile (SOS, publish) nu se cache-uiesc.
-const CACHE = 'festivalos-v32';
+const CACHE = 'festivalos-v37';
 const SHELL = [
   './', './index.html', './styles.css', './app.js', './api.js', './realtime.js', './map3d.js',
   './sos.html', './sos.js', './sos-client.js', './sos.css', './responders-layer.js',
   './sos-gps.js', './real-map.js', './echipaj.html', './echipaj.js', './echipaj.css', '/vendor/leaflet/leaflet.js', '/vendor/leaflet/leaflet.css',
   './lineup.html', './lineup.js', './lineup-core.js', './lineup.css', './offline.js',
-  './vibe.js', './gps-core.js', './offline-route.js', './pdr-core.js', './explore.js', '/api/stands', './avatar.js', './avatar-maria.js', './wrapped.js', './wrapped-core.js', './advisories.js', './angel-alert.js', './inger.html', './inger.js', './install.js', './manifest.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png',
+  './vibe.js', './gps-core.js', './offline-route.js', './pdr-core.js', './explore.js', '/api/stands', './avatar.js', './avatar-maria.js', './wrapped.js', './wrapped-core.js', './advisories.js', './angel-alert.js', './inger.html', './inger.js', './install.js', './intro.js', './manifest.webmanifest', './fonts/plus-jakarta-sans-latin-wght-normal.woff2', './fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2', './icons/icon-192.png', './icons/apple-touch-icon.png',
   '/api/map', '/api/lineup', '/api/routes/version',
 ];
 

@@ -1,3 +1,10 @@
+/* Plus Jakarta Sans (OFL, găzduit local ca să meargă și offline) */
+@font-face { font-family: "Jakarta"; font-style: normal; font-display: swap; font-weight: 200 800;
+  src: url("./fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Jakarta"; font-style: normal; font-display: swap; font-weight: 200 800;
+  src: url("./fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
 :root {
   --bg: #0f0b1a; --card: #1b1530; --ink: #f4f0ff; --muted: #a99cc9;
   --pink: #ff4fa3; --line: #4a3f6b; --closed: #ff3b3b; --ok: #3ddc97; --warn: #ffb547;
@@ -671,3 +678,162 @@ body.card-open .gps-chip:not(.cal) { display: none; }
 .route-chip.hidden { display: none; }
 @media (max-width: 600px) { .route-chip { top: calc(150px + env(safe-area-inset-top)); } }
 @media (min-width: 900px) { .route-chip { left: calc(50% + 200px); } }
+
+/* =====================================================================
+   Finisaj (Impeccable · typeset + polish). Culorile rămân; schimbăm
+   fontul, ierarhia, lizibilitatea etichetelor și detaliile de interacțiune.
+   Roluri de text: titlu 17/700 · secțiune 14/700 · corp 14-15/500 · meta 12.5/500 · cifre tabulare.
+   ===================================================================== */
+:root {
+  --font: "Jakarta", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --muted: #b7acd3; /* +contrast pe fundalul mov (≈7:1) */
+  color-scheme: dark;
+}
+html, body, button, input, select, textarea { font-family: var(--font); }
+body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; line-height: 1.4; letter-spacing: .005em; }
+::selection { background: #ff4fa366; color: #fff; }
+:focus-visible { outline: 2px solid #ff4fa3; outline-offset: 2px; border-radius: 10px; }
+h1, h2, h3, .sec-title, .fc-name, .gc-title, .lp-head { text-wrap: balance; letter-spacing: -.01em; }
+p, .hint, .lp-text, .wc-txt small { text-wrap: pretty; }
+b, .live-pill b, .hot-chip b, .bubble-count, .heat-pill, .lu-favs .tm { font-variant-numeric: tabular-nums; }
+
+/* ierarhie: mai puțin 900, mai mult contrast prin mărime și spațiu */
+.brand-pill { font-weight: 800; letter-spacing: .08em; font-size: 14px; }
+.sec-title { font-size: 14px; font-weight: 700; margin: 16px 2px 8px; color: #fff; }
+.sec-title small, .lp-head small { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.fc-name, .gc-title { font-size: 18px; font-weight: 700; }
+.fc-meta, .fr .ago, .crew .where, .ex-txt small, .ex-meta, .opt small, .pf-note, .acct small, .crew-m .nm small, .sel-bar .sel-hint { font-size: 12.5px; }
+.fr .ago { font-size: 11.5px; margin-top: -2px; }
+.fr .nm { font-size: 13px; font-weight: 600; }
+.qa { font-size: 12.5px; font-weight: 600; letter-spacing: .01em; }
+.qa-main { font-size: 14px; font-weight: 700; }
+.wc-txt b { font-size: 15.5px; font-weight: 700; letter-spacing: -.01em; }
+.wc-txt small, .pact-card small { font-size: 12.5px; line-height: 1.35; }
+.lp-text, .hint { font-size: 13px; line-height: 1.5; }
+.mode-toggle button { font-weight: 600; }
+.mode-toggle button.active { font-weight: 700; }
+.hot-chip { font-weight: 600; }
+.hot-chip em { font-size: 11.5px; font-weight: 600; }
+.crew-real-btn, .gps-chip button { font-size: 12px; font-weight: 700; }
+
+/* etichete pe hartă: pastile întunecate cu contur fin -> se citesc pe orice fundal */
+.label3d { font-size: 12px; font-weight: 650; letter-spacing: .01em; color: #fff; background: #0c0916e0; border: 1px solid #ffffff1f; padding: 3px 9px; box-shadow: 0 2px 10px #0009; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.label3d.minor { font-size: 10.5px; font-weight: 600; opacity: .85; padding: 2px 7px; color: #e6e0f5; }
+.node-label { font-weight: 700; paint-order: stroke; stroke: #0b0a12; stroke-width: .7px; stroke-linejoin: round; }
+.area-label, .edge-label { paint-order: stroke; stroke: #0b0a12; stroke-width: .5px; }
+.heat-pill { font-weight: 700; }
+@media (max-width: 600px) {
+  .label3d { font-size: 11px; padding: 2px 8px; }
+  .label3d.minor { font-size: 10px; background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0; opacity: .75; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+  .qa { font-size: 12px; }
+  .hot-chip { font-size: 12px; }
+}
+
+/* suprafețe: profunzime reală (umbră cu offset), margini fine */
+.bottom-sheet { box-shadow: 0 -1px 0 #ffffff12 inset, 0 -16px 48px #000b; }
+.friend-card, .group-card { box-shadow: 0 1px 0 #ffffff14 inset, 0 18px 50px #000c; }
+.wrap-card, .pact-card { box-shadow: 0 8px 24px #0007; }
+.fab, .brand-pill, .live-pill, .mode-toggle, .hot-chip { box-shadow: 0 1px 0 #ffffff10 inset, 0 6px 18px #0008; }
+
+/* interacțiune: răspuns fin la apăsare/hover, fără bounce */
+.btn, .qa, .fab, .near, .hot-chip, .chip-toggle, .mode-toggle button, .gc-row, .fr, .wrap-card, .pact-card, .ex-row { transition: transform .18s var(--ease-out), background-color .2s var(--ease-out), border-color .2s var(--ease-out), box-shadow .2s var(--ease-out), opacity .2s; }
+.btn:active, .fab:active, .near:active, .hot-chip:active, .wrap-card:active, .pact-card:active { transform: scale(.97); }
+@media (hover: hover) {
+  .fab:hover { border-color: #ffffff40; transform: translateY(-1px); }
+  .wrap-card:hover, .pact-card:hover { transform: translateY(-1px); }
+  .hot-chip:hover, .near:hover { border-color: #ffffff44; }
+}
+button:disabled, .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* scrollbar discret în panouri */
+.bottom-sheet, .sheet, .gc-list { scrollbar-width: thin; scrollbar-color: #ffffff2a transparent; }
+.bottom-sheet::-webkit-scrollbar, .sheet::-webkit-scrollbar { width: 6px; }
+.bottom-sheet::-webkit-scrollbar-thumb, .sheet::-webkit-scrollbar-thumb { background: #ffffff2a; border-radius: 3px; }
+
+/* intrare elegantă a cardurilor */
+@keyframes rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.friend-card:not(.hidden), .group-card:not(.hidden) { animation: rise-in .32s var(--ease-out); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* =====================================================================
+   Simplificare (Impeccable · distill): mai puțin text, mai puține butoane deodată.
+   Ordinea din panou: acțiuni → caută → gașca → locurile mele → extra.
+   ===================================================================== */
+.extras { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 4px; }
+.extras .wrap-card, .extras .pact-card { margin: 0; padding: 10px; gap: 8px; min-height: 58px; border-radius: 14px; }
+.extras .wc-ico { font-size: 22px; }
+.extras .wc-txt b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.extras .wc-txt small, .extras .pact-card small { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.extras .wc-go { display: none; }
+.mypins { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mypins .mypin:not(.empty) { grid-column: 1 / -1; }
+.mypin.empty { padding: 8px 10px; min-height: 48px; }
+.mypin.empty .txt { font-size: 13.5px; }
+.mypin.empty .ico { width: 30px; height: 30px; font-size: 18px; }
+.live-panel { padding: 10px 12px; }
+.lp-share { margin-top: 8px; color: var(--muted); }
+/* butoanele de pe hartă: doar cele esențiale; restul sub ⋯ și pe laptop */
+.fab-more { display: block; }
+.fab-extra { display: none; }
+body.fabs-open .fab-extra { display: flex; flex-direction: column; gap: 10px; animation: fab-in .18s ease-out; }
+/* etichetele mărunte (vestiare, artă…) apar doar când alegi locul sau cauți */
+.label3d.minor { display: none; }
+.bottom-sheet .msg:empty { display: none; }
+/* Crew Radar vechi repeta rândul „Gașca ta”: rămâne doar alegerea destinației */
+.sheet-more .crew-head, .sheet-more > .hint, .sheet-more #crew, .sheet-more #btn-all-crew, .sheet-more #legend, .sheet-more #crowd-legend { display: none !important; }
+.sheet-more { margin-top: 10px; }
+
+/* =====================================================================
+   WOW (Impeccable · animate/delight). Un singur moment regizat: „se aprind luminile”.
+   Material: lumină de scenă (fascicul roz), deschidere circulară din centrul festivalului,
+   interfața intră din margini. Restul: lumină care urmărește cursorul pe carduri.
+   ===================================================================== */
+.intro { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; align-content: center; gap: 14px; background: radial-gradient(120% 80% at 50% 60%, #1a0f2b 0%, #07060b 70%); overflow: hidden; cursor: pointer;
+  clip-path: circle(150% at 50% 55%); transition: clip-path .85s cubic-bezier(.7, 0, .2, 1), opacity .85s ease;
+  animation: intro-failsafe 0s linear 6s forwards; }
+.intro.open { clip-path: circle(0% at 50% 55%); opacity: .6; pointer-events: none; }
+@keyframes intro-failsafe { to { visibility: hidden; pointer-events: none; } }
+.intro-word { position: relative; display: flex; gap: .28em; font-weight: 800; font-size: clamp(44px, 9vw, 112px); letter-spacing: .04em; line-height: 1; color: #fff;
+  -webkit-mask-image: linear-gradient(100deg, #000 40%, #0000 60%); mask-image: linear-gradient(100deg, #000 40%, #0000 60%); -webkit-mask-size: 300% 100%; mask-size: 300% 100%; -webkit-mask-position: 100% 0; mask-position: 100% 0;
+  animation: iw-reveal 1.1s cubic-bezier(.16, 1, .3, 1) .15s forwards; }
+.intro-word .iw-b { color: #ff4fa3; }
+@keyframes iw-reveal { to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+.intro-sub { font-size: clamp(13px, 1.6vw, 17px); font-weight: 500; letter-spacing: .32em; text-transform: uppercase; color: #cbbfe6; opacity: 0; transform: translateY(8px); animation: is-in .6s cubic-bezier(.16, 1, .3, 1) .85s forwards; }
+@keyframes is-in { to { opacity: 1; transform: none; } }
+/* fasciculul: un con de lumină care mătură scena de la stânga la dreapta */
+.intro-beam { position: absolute; left: 50%; bottom: -10%; width: 46vmax; height: 130vmax; transform-origin: 50% 100%; transform: translateX(-50%) rotate(-38deg);
+  background: linear-gradient(to top, #ff4fa3aa, #ff4fa333 45%, #ff4fa300 80%); clip-path: polygon(46% 100%, 54% 100%, 100% 0, 0 0); filter: blur(18px); mix-blend-mode: screen; opacity: 0;
+  animation: beam-sweep 1.6s cubic-bezier(.45, 0, .2, 1) .05s forwards; }
+@keyframes beam-sweep { 15% { opacity: 1; } 80% { opacity: .9; } to { transform: translateX(-50%) rotate(38deg); opacity: 0; } }
+body.intro-on .float-top, body.intro-on .mode-toggle, body.intro-on .hot-chips, body.intro-on .fab-col, body.intro-on .bottom-sheet, body.intro-on .sos-fab, body.intro-on .lu-fab { opacity: 0; }
+/* interfața intră din margini, cu întârzieri mici (total < 0,5 s) */
+@keyframes from-top { from { opacity: 0; transform: translateY(-14px); } }
+@keyframes from-right { from { opacity: 0; transform: translateX(16px); } }
+@keyframes from-bottom { from { opacity: 0; transform: translateY(24px); } }
+@keyframes from-left { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes pop-in { from { opacity: 0; transform: scale(.6); } }
+body.ui-enter .float-top { animation: from-top .6s cubic-bezier(.16, 1, .3, 1) .15s both; }
+body.ui-enter .mode-toggle { animation: from-top .6s cubic-bezier(.16, 1, .3, 1) .22s both; }
+body.ui-enter .hot-chips { animation: from-top .6s cubic-bezier(.16, 1, .3, 1) .29s both; }
+body.ui-enter .fab-col { animation: from-right .6s cubic-bezier(.16, 1, .3, 1) .25s both; }
+body.ui-enter .bottom-sheet { animation: from-bottom .7s cubic-bezier(.16, 1, .3, 1) .2s both; }
+body.ui-enter .sos-fab { animation: pop-in .5s cubic-bezier(.16, 1, .3, 1) .45s both; }
+@media (min-width: 900px) { body.ui-enter .bottom-sheet { animation-name: from-left; } }
+
+/* lumină care urmărește cursorul pe carduri și butoane (doar mouse) */
+@media (hover: hover) and (pointer: fine) {
+  .qa, .wrap-card, .pact-card, .mypin, .live-panel, .gc-row, .friend-card, .group-card { background-image: radial-gradient(180px circle at var(--mx, -200px) var(--my, -200px), #ffffff16, transparent 60%); }
+  .qa.qa-main { background-image: radial-gradient(160px circle at var(--mx, -200px) var(--my, -200px), #ffffff38, transparent 60%), linear-gradient(135deg, #ff4fa3, #b14bff); }
+  .wrap-card { background-image: radial-gradient(180px circle at var(--mx, -200px) var(--my, -200px), #ffffff30, transparent 60%), linear-gradient(120deg, #ff4fa3, #b14bff 55%, #36a0ff); }
+  .pact-card { background-image: radial-gradient(180px circle at var(--mx, -200px) var(--my, -200px), #7cf7c522, transparent 60%), linear-gradient(120deg, #0f3b30, #14263f); }
+}
+/* acțiunea principală: o sclipire de lumină o singură dată, după intro */
+.qa.qa-main { position: relative; overflow: hidden; }
+.qa.qa-main::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, #ffffff55 50%, transparent 65%); transform: translateX(-120%); pointer-events: none; }
+body.ui-enter .qa.qa-main::after { animation: sheen 1s cubic-bezier(.4, 0, .2, 1) .9s; }
+@keyframes sheen { to { transform: translateX(120%); } }
+@media (min-width: 900px) { .moment-chip { left: 412px; right: auto; max-width: 440px; top: calc(150px + env(safe-area-inset-top)); } body.sheet-hidden .moment-chip { left: 16px; } }

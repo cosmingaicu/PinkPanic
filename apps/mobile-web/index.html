@@ -19,6 +19,13 @@
   </script>
 </head>
 <body class="snap">
+  <!-- ✨ intro: „se aprind luminile” (o singură dată pe sesiune, atinge ca să sari) -->
+  <div class="intro" id="intro" aria-hidden="true">
+    <div class="intro-beam"></div>
+    <div class="intro-word"><span class="iw-a">PINK</span><span class="iw-b">PANIC</span></div>
+    <div class="intro-sub">festivalul tău, live</div>
+  </div>
+  <script src="./intro.js"></script>
   <!-- hartă pe tot ecranul (stil Snap Map), controale plutitoare -->
   <div class="stage" id="stage">
     <div id="map3d" class="map3d hidden"></div>
@@ -118,9 +125,16 @@
       <span class="wc-txt"><b>📲 Instalează aplicația</b><small></small></span>
       <button class="ic-x" aria-label="Nu acum">✕</button>
     </div>
+    <div class="sec-title">Gașca ta <small id="crew-online"></small><button class="crew-real-btn" id="crew-real-btn" type="button">👥 Gașcă reală</button></div>
+    <div class="friends-row" id="friends-row" aria-label="Prietenii tăi"></div>
+
+    <div class="sec-title">📌 Locurile mele</div>
+    <div class="mypins" id="mypins"></div>
+
+    <div class="extras">
     <button class="wrap-card" id="wrap-card">
       <span class="wc-ico">🎁</span>
-      <span class="wc-txt"><b>Festival Wrapped</b><small>Noaptea ta în povești: km, scena ta, artistul tău, gașca</small></span>
+      <span class="wc-txt"><b>Festival Wrapped</b><small>Noaptea ta</small></span>
       <span class="wc-go">▶</span>
     </button>
     <button class="pact-card" id="pact-card">
@@ -128,16 +142,10 @@
       <span class="wc-txt"><b id="pact-title">Pactul gașcii</b><small id="pact-sub">Dacă ne pierdem fără semnal: ne vedem la… la ora…</small></span>
       <span class="wc-go">›</span>
     </button>
-    <div class="sec-title">Gașca ta <small id="crew-online"></small><button class="crew-real-btn" id="crew-real-btn" type="button">👥 Gașcă reală</button></div>
-    <div class="friends-row" id="friends-row" aria-label="Prietenii tăi"></div>
-
-    <div class="sec-title">📌 Locurile mele <small>cortul, mașina</small></div>
-    <div class="mypins" id="mypins"></div>
-
+    </div>
     <div class="live-panel">
       <div class="lp-head">👥 Mulțimea, live <small id="lp-sub"></small></div>
-      <p class="lp-text">Bulinele gri sunt oamenii din festival, anonimi. Aglomerația se calculează singură din ele, iar rutele ocolesc zonele pline.</p>
-      <label class="lp-share"><input type="checkbox" id="share-anon" checked /> 📡 Trimit anonim unde sunt (fără nume, uitat după 90 s)</label>
+      <label class="lp-share" title="Fără nume. Poziția e uitată după 90 de secunde."><input type="checkbox" id="share-anon" checked /> Trimit anonim unde sunt</label>
     </div>
 
     <div class="sheet-more">

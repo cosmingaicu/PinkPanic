@@ -52,6 +52,23 @@ export const ageText = (p) => (!p ? '' : p.ageSec > 20 ? `poziție veche de ${p.
 
 /** Urmărește GPS-ul. onError(mesaj) primește '' când revine. @returns stop() */
 export function watchGps(onPosition, onError) {
+  // 📱 aplicația nativă (Capacitor): GPS-ul vine din pluginul nativ, merge și pe http://IP
+  const cap = window.Capacitor;
+  if (cap?.isNativePlatform?.()) {
+    const G = cap.registerPlugin('Geolocation');
+    let id = null;
+    let stopped = false;
+    (async () => {
+      try { await G.requestPermissions?.(); } catch { /* întreabă oricum la prima citire */ }
+      id = await G.watchPosition({ enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 }, (pos, err) => {
+        if (stopped) return;
+        if (err || !pos) { onError(String(err?.message ?? '').includes('denied') ? 'Locația e blocată. Permite-o din Setări > PINK PANIC.' : 'Caut încă semnal GPS. Încearcă afară sau lângă o fereastră.'); return; }
+        onError('');
+        onPosition({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy });
+      });
+    })().catch(() => onError('Nu pot porni GPS-ul pe telefon.'));
+    return () => { stopped = true; if (id != null) G.clearWatch({ id }).catch?.(() => {}); };
+  }
   if (!window.isSecureContext || !navigator.geolocation) {
     onError('GPS-ul merge doar pe adresa https sau pe localhost.');
     return () => {};

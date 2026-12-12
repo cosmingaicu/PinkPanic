@@ -344,7 +344,7 @@ function drawLivePanel() {
       return b;
     }),
   );
-  $('lp-sub').textContent = `${h.real} telefon(oane) reale${h.simulated ? ` + ${h.simulated.toLocaleString('ro-RO')} simulate (demo)` : ''}`;
+  $('lp-sub').textContent = `${h.real} reali${h.simulated ? ` + ${h.simulated.toLocaleString('ro-RO')} demo` : ''}`;
 }
 
 // card pentru o zonă: câtă lume e, cum evoluează, „Du-mă” / ocolește
@@ -591,7 +591,8 @@ function drawMyPins() {
         del.addEventListener('click', () => { const p = myPins(); delete p[t.id]; localStorage.setItem(PIN_KEY, JSON.stringify(p)); drawMyPins(); drawMap(); syncAccount({ places: p }); });
         row.append(go, del);
       } else {
-        row.innerHTML = `<span class="ico">${t.ico}</span><span class="txt">+ Salvează ${t.name.toLowerCase()} <small>atinge apoi locul pe hartă (ex. ${t.hint})</small></span>`;
+        row.innerHTML = `<span class="ico">${t.ico}</span><span class="txt">+ ${t.name}</span>`;
+        row.title = `Atinge apoi locul pe hartă (ex. ${t.hint})`;
         row.addEventListener('click', () => startPinMode(t.id));
       }
       return row;
@@ -1002,7 +1003,7 @@ function drawPact() {
   if (!pact || !node(pact.nodeId)) {
     chip.classList.add('hidden');
     $('pact-title').textContent = 'Pactul gașcii';
-    $('pact-sub').textContent = 'Dacă ne pierdem fără semnal: ne vedem la… la ora…';
+    $('pact-sub').textContent = 'Loc de întâlnire offline';
     return;
   }
   const at = pactTime(pact);
@@ -1019,7 +1020,7 @@ function drawPact() {
     ? `🤝 Pornește spre ${label}! ~${walk} min de mers · întâlnire ${when}`
     : `🤝 ${label} · ${pact.time} (${when})`;
   $('pact-title').textContent = `🤝 ${label} la ${pact.time}`;
-  $('pact-sub').textContent = walk == null ? 'Salvat pe telefon, merge și fără semnal' : `~${walk} min de mers de unde ești · salvat offline`;
+  $('pact-sub').textContent = walk == null ? 'Merge și fără semnal' : `~${walk} min de mers`;
   // o singură alertă: cu ~5 min înainte să trebuiască să pleci
   if (leaveIn != null && leaveIn <= 5 && mins > -10 && !pact.warned) {
     pact.warned = true;
