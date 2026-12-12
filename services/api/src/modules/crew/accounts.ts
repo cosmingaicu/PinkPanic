@@ -1,0 +1,94 @@
+import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import type { CollectionLike } from './groups';
+
+/**
+ * 🔐 Cont simplu cu email + PIN (fără parole, fără email trimis): ca să nu-ți pierzi gașca, numele și
+ * avatarul când schimbi telefonul / tab-ul incognito. PIN-ul se păstrează doar ca hash scrypt cu sare.
+ * NOTĂ: e identitatea participantului pentru demo; Ana o poate muta oricând în autentificarea centrală.
+ */
+export interface Account {
+  email: string;
+  salt: string;
+  pinHash: string;
+  crewId: string;
+  profile: { name?: string; emoji?: string; color?: string };
+  crewCode: string | null;
+  tokens: string[];
+  createdAt: number;
+  fails?: { n: number; at: number };
+}
+
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;
+const PIN_RE = /^\d{4,6}$/;
+const MAX_FAILS = 5, LOCK_MS = 10 * 60_000;
+
+const hash = (pin: string, salt: string) => scryptSync(pin, salt, 32).toString('hex');
+const cleanProfile = (p: unknown) => {
+  const o = (p ?? {}) as Record<string, unknown>;
+  const s = (v: unknown, n: number) => (typeof v === 'string' ? v.trim().slice(0, n) : undefined);
+  const color = s(o.color, 9);
+  return { name: s(o.name, 20) || undefined, emoji: s(o.emoji, 8) || undefined, color: color && /^#[0-9a-f]{3,8}$/i.test(color) ? color : undefined };
+};
+const view = (a: Account, token: string) => ({ email: a.email, crewId: a.crewId, profile: a.profile, crewCode: a.crewCode, token });
+
+export class Accounts {
+  private mem = new Map<string, Account>();
+  private byToken = new Map<string, string>();
+  constructor(private readonly col?: CollectionLike<Account>) {}
+  private load(email: string) { return this.col ? this.col.get(email) : this.mem.get(email); }
+  private save(a: Account) { if (this.col) this.col.set(a.email, a); else this.mem.set(a.email, a); a.tokens.forEach((t) => this.byToken.set(t, a.email)); return a; }
+
+  /** Intră sau își face cont (prima dată). deviceCrewId = id-ul telefonului de acum (îl păstrăm pentru cont nou). */
+  login(body: unknown, now = Date.now()) {
+    const b = (body ?? {}) as Record<string, unknown>;
+    const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
+    const pin = typeof b.pin === 'string' ? b.pin.trim() : '';
+    if (!EMAIL_RE.test(email)) return { ok: false as const, status: 400, error: 'Email invalid' };
+    if (!PIN_RE.test(pin)) return { ok: false as const, status: 400, error: 'PIN-ul are 4-6 cifre' };
+    const token = randomBytes(18).toString('hex');
+    const a = this.load(email);
+    if (!a) {
+      const salt = randomBytes(12).toString('hex');
+      const deviceId = typeof b.deviceCrewId === 'string' && /^crew-[0-9a-f]{6,40}$/.test(b.deviceCrewId) ? b.deviceCrewId : 'crew-' + randomBytes(9).toString('hex');
+      const crewCode = typeof b.crewCode === 'string' && /^PINK-[A-Z0-9]{4}$/.test(b.crewCode) ? b.crewCode : null;
+      const acc: Account = { email, salt, pinHash: hash(pin, salt), crewId: deviceId, profile: cleanProfile(b.profile), crewCode, tokens: [token], createdAt: now };
+      return { ok: true as const, created: true, account: view(this.save(acc), token) };
+    }
+    if (a.fails && a.fails.n >= MAX_FAILS && now - a.fails.at < LOCK_MS) return { ok: false as const, status: 429, error: 'Prea multe încercări. Mai încearcă peste 10 minute.' };
+    const good = timingSafeEqual(Buffer.from(hash(pin, a.salt), 'hex'), Buffer.from(a.pinHash, 'hex'));
+    if (!good) {
+      a.fails = { n: (a.fails && now - a.fails.at < LOCK_MS ? a.fails.n : 0) + 1, at: now };
+      this.save(a);
+      return { ok: false as const, status: 401, error: 'PIN greșit pentru acest email' };
+    }
+    a.fails = undefined;
+    a.tokens = [...a.tokens, token].slice(-10); // max 10 telefoane/tab-uri conectate
+    return { ok: true as const, created: false, account: view(this.save(a), token) };
+  }
+
+  /** Telefonul ține contul la zi: gașca curentă și profilul. */
+  update(token: string, body: unknown) {
+    const email = this.byToken.get(token) ?? this.findByToken(token);
+    const a = email ? this.load(email) : undefined;
+    if (!a || !a.tokens.includes(token)) return { ok: false as const, status: 401, error: 'Sesiune expirată: intră din nou' };
+    const b = (body ?? {}) as Record<string, unknown>;
+    if (b.crewCode === null || (typeof b.crewCode === 'string' && /^PINK-[A-Z0-9]{4}$/.test(b.crewCode))) a.crewCode = b.crewCode as string | null;
+    if (b.profile) a.profile = { ...a.profile, ...Object.fromEntries(Object.entries(cleanProfile(b.profile)).filter(([, v]) => v !== undefined)) };
+    return { ok: true as const, account: view(this.save(a), token) };
+  }
+
+  logout(token: string) {
+    const email = this.byToken.get(token) ?? this.findByToken(token);
+    const a = email ? this.load(email) : undefined;
+    if (a) { a.tokens = a.tokens.filter((t) => t !== token); this.save(a); }
+    this.byToken.delete(token);
+  }
+
+  private findByToken(token: string) {
+    // după repornirea serverului harta token->email e goală: căutăm în colecție (dacă știe să listeze)
+    const list = (this.col as unknown as { list?: () => Account[] })?.list?.() ?? [...this.mem.values()];
+    const a = list.find((x) => x?.tokens?.includes(token));
+    if (a) this.byToken.set(token, a.email);
+    return a?.email;
+  }
+}

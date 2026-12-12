@@ -1166,11 +1166,74 @@ async function pushMe(force = false) {
 async function createCrew(name) {
   applyGroup(await crewReq('POST', '/api/crew/groups', { name, member: meForCrew() }));
   setMsg(`👥 Gașca ta reală: ${realCrew.code}. Trimite codul prietenilor!`, 'ok');
+  syncAccount({ crewCode: realCrew.code });
 }
 async function joinCrew(code) {
   applyGroup(await crewReq('POST', `/api/crew/groups/${encodeURIComponent(code.trim())}/join`, { member: meForCrew() }));
   setMsg(`👥 Ai intrat în ${realCrew.name} (${realCrew.code}).`, 'ok');
+  syncAccount({ crewCode: realCrew.code });
 }
+// ---------- 🔐 cont cu email + PIN (gașca + profilul te urmează pe orice telefon) ----------
+const ACCT_KEY = 'festivalos.account.v1';
+let account = null;
+try { account = JSON.parse(localStorage.getItem(ACCT_KEY) ?? 'null'); } catch {}
+async function acctReq(method, path, body) {
+  const res = await fetch(path, { method, headers: { 'content-type': 'application/json', ...(account?.token ? { 'x-account-token': account.token } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error ?? `HTTP ${res.status}`), { status: res.status });
+  return data;
+}
+function drawAccount() {
+  $('acct-out')?.classList.toggle('hidden', !!account);
+  $('acct-in')?.classList.toggle('hidden', !account);
+  if (account) $('acct-who').textContent = `🔐 ${account.email}`;
+}
+async function syncAccount(patch) {
+  if (!account) return;
+  try { await acctReq('PUT', '/api/crew/account', patch); }
+  catch (e) { if (e.status === 401) { account = null; localStorage.removeItem(ACCT_KEY); drawAccount(); } }
+}
+async function loginAccount() {
+  const email = $('acct-email').value.trim(), pin = $('acct-pin').value.trim();
+  $('crew-err').textContent = '';
+  if (!email.includes('@')) { $('crew-err').textContent = 'Scrie emailul tău.'; return; }
+  if (!/^\d{4,6}$/.test(pin)) { $('crew-err').textContent = 'PIN-ul are 4-6 cifre.'; return; }
+  const m = me();
+  const nm = $('crew-me')?.value.trim();
+  if (nm && nm !== m.name) { m.avatar.nickname = nm; saveAvatars(demoCrew); }
+  try {
+    const a = await acctReq('POST', '/api/crew/account/login', {
+      email, pin, deviceCrewId: crewId(), crewCode: realCrew?.code ?? null,
+      profile: { name: m.name === 'Eu' ? undefined : m.name, emoji: m.avatar.emoji, color: m.color },
+    });
+    account = { email: a.email, token: a.token };
+    localStorage.setItem(ACCT_KEY, JSON.stringify(account));
+    // același „tu” pe orice telefon: id-ul din gașcă + numele + avatarul vin din cont
+    const switched = a.crewId !== crewId();
+    localStorage.setItem(CREW_ID_KEY, a.crewId);
+    if (a.profile?.name) m.avatar.nickname = a.profile.name;
+    if (a.profile?.emoji) m.avatar.emoji = a.profile.emoji;
+    if (a.profile?.color) m.avatar.accentColor = a.profile.color;
+    saveAvatars(demoCrew);
+    $('acct-pin').value = '';
+    if (a.crewCode && (switched || realCrew?.code !== a.crewCode)) {
+      try { await joinCrew(a.crewCode); } catch { /* gașca a expirat: rămâi fără */ }
+    } else if (!a.crewCode && realCrew) syncAccount({ crewCode: realCrew.code });
+    drawAccount();
+    openCrewDlg();
+    refresh();
+    showBanner(a.created ? `🔐 Cont creat: ${a.email}. Pe alt telefon intri cu același PIN.` : `👋 Bine ai revenit, ${me().name}!${a.crewCode ? ' Gașca ta e înapoi.' : ''}`);
+  } catch (e) {
+    $('crew-err').textContent = e.message === 'Failed to fetch' ? 'Fără net: încearcă când ai semnal.' : e.message;
+  }
+}
+async function logoutAccount() {
+  await acctReq('POST', '/api/crew/account/logout').catch(() => {});
+  account = null;
+  localStorage.removeItem(ACCT_KEY);
+  drawAccount();
+}
+
 function leaveCrewLocal() {
   realCrew = null;
   localStorage.removeItem(CREW_KEY);
@@ -1181,6 +1244,7 @@ function leaveCrewLocal() {
 async function leaveCrew() {
   if (realCrew) await crewReq('DELETE', `/api/crew/groups/${realCrew.code}/members/${crewId()}`).catch(() => {});
   leaveCrewLocal();
+  syncAccount({ crewCode: null });
 }
 function drawCrewReal() {
   const b = $('crew-real-btn');
@@ -1202,7 +1266,7 @@ function openCrewDlg() {
     $('crew-name').value = $('crew-name').value || (me().name === 'Eu' ? 'Pink Panic' : `Gașca lui ${me().name}`);
   }
   $('crew-err').textContent = '';
-  d.showModal();
+  if (!d.open) d.showModal();
 }
 async function crewDlgAction(fn) {
   // numele tău real (prietenii te văd după el); se salvează în profil
@@ -1769,6 +1833,7 @@ function openProfile(memberId) {
     saveAvatars(state.members);
     dlg.close();
     refresh();
+    if (m.id === 'me') syncAccount({ profile: { name: m.avatar.nickname, emoji: m.avatar.emoji, color: m.avatar.accentColor } });
   };
   $('pf-cancel').onclick = () => dlg.close();
   render();
@@ -1987,6 +2052,10 @@ async function main() {
   $('crew-create').addEventListener('click', () => crewDlgAction(() => createCrew($('crew-name').value)));
   $('crew-join').addEventListener('click', () => crewDlgAction(() => joinCrew($('crew-codein').value)));
   $('crew-leave').addEventListener('click', () => crewDlgAction(leaveCrew));
+  $('acct-login').addEventListener('click', loginAccount);
+  $('acct-pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') loginAccount(); });
+  $('acct-logout').addEventListener('click', logoutAccount);
+  drawAccount();
   $('crew-close').addEventListener('click', () => $('crew-dlg').close());
   $('crew-close2').addEventListener('click', () => $('crew-dlg').close());
   $('crew-invite').addEventListener('click', async () => {

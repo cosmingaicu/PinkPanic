@@ -588,3 +588,12 @@ body.sheet-hidden .gps-chip { bottom: calc(76px + env(safe-area-inset-bottom)); 
 .pick .fr.on .tick { background: #ff4fa3; border-color: #fff; color: #fff; }
 #pick-all { margin: 0 0 8px; }
 #pick-go:disabled { opacity: .5; }
+/* 🔐 cont email + PIN */
+.acct { margin: 6px 0 10px; padding: 10px; border-radius: 14px; background: #ffffff0d; border: 1px solid #ffffff1f; display: flex; flex-direction: column; gap: 6px; }
+.acct-t { font-weight: 800; font-size: 13px; }
+.acct-row { display: flex; gap: 6px; }
+.acct-row input { min-width: 0; font: inherit; font-size: 16px; color: #fff; background: #0b0a12; border: 1px solid #ffffff2a; border-radius: 10px; padding: 8px 10px; }
+.acct-row #acct-email { flex: 1 1 auto; }
+.acct-row #acct-pin { flex: 0 0 72px; text-align: center; letter-spacing: 3px; }
+.acct small { opacity: .7; font-size: 11px; line-height: 1.35; }
+.acct.in { flex-direction: row; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700; }

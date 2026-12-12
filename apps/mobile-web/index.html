@@ -170,6 +170,17 @@
 
   <dialog id="crew-dlg" class="sheet pick">
     <h3>👥 Gașca ta reală</h3>
+    <!-- 🔐 cont: email + PIN -> gașca, numele și avatarul te urmează pe orice telefon / tab incognito -->
+    <div class="acct" id="acct-out">
+      <div class="acct-t">🔐 Intră cu email, ca să nu-ți pierzi gașca</div>
+      <div class="acct-row">
+        <input id="acct-email" type="email" inputmode="email" autocomplete="email" placeholder="email@exemplu.ro" />
+        <input id="acct-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" placeholder="PIN" />
+        <button class="btn small primary" id="acct-login" type="button">Intră</button>
+      </div>
+      <small>Prima dată îți alegi un PIN de 4 cifre. Pe alt telefon sau în incognito intri cu același email și PIN.</small>
+    </div>
+    <div class="acct in hidden" id="acct-in"><span id="acct-who"></span><button class="btn small ghost" id="acct-logout" type="button">Ieși din cont</button></div>
     <div id="crew-in">
       <p class="pf-note">Prietenii tăi adevărați, live pe hartă. Unul creează gașca, ceilalți intră cu codul. Poziția ta o văd doar ei (și poți intra oricând în 👻 mod fantomă).</p>
       <label class="pact-row">Numele tău <input id="crew-me" maxlength="20" placeholder="ex. Eve" /></label>
