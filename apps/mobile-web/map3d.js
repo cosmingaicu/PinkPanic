@@ -874,7 +874,8 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
     for (const m of state.members.filter((x) => x.status === 'sharing_on' || x.status === 'stale')) {
       const k = (perNode[m.nodeId] = (perNode[m.nodeId] ?? -1) + 1);
       const ang = 0.6 + k * 0.9, rad = 4.5 + Math.floor(k / 7) * 2.6; // inel în jurul locului
-      const home = P(byId[m.nodeId]).add(new THREE.Vector3(Math.cos(ang) * rad, 0, Math.sin(ang) * rad));
+      // 📍 cu GPS: stă exact unde e (și se mișcă pe hartă); fără GPS: în cerc lângă loc
+      const home = m.live ? P(m.live) : P(byId[m.nodeId]).add(new THREE.Vector3(Math.cos(ang) * rad, 0, Math.sin(ang) * rad));
       const curve = curves[m.id];
       const slot = arrived.indexOf(m.id);
       const person = buildPerson(m.avatar, m.status === 'stale');
@@ -927,6 +928,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
     friendPicks.length = 0;
     const vis = state.members.filter((x) => x.status === 'sharing_on' || x.status === 'stale');
     const addPin = (nodeId, ms, visibleFn) => {
+      const liveAt = nodeId.startsWith('L:') ? ms[0].live : null; // prieten cu GPS: pin-ul îl urmează
       if (!ms.length) return;
       ms.sort((a, b) => (a.id === 'me' ? -1 : b.id === 'me' ? 1 : 0));
       const lead = ms.find((x) => x.id === state.selected) ?? ms[0];
@@ -941,7 +943,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
       pin.scale.set(sc, sc * (tex.image.height / tex.image.width), 1);
       pin.renderOrder = 12;
       // avatarul stă în fața locului (spre cameră), pe pământ; ceilalți au pin-ul plutind
-      pin.position.copy(P(byId[nodeId])).setY(standee ? 9.5 : 3);
+      pin.position.copy(liveAt ? P(liveAt) : P(byId[nodeId])).setY(standee ? 9.5 : 3);
       pin.userData.memberIds = ms.map((x) => x.id);
       dynGroup.add(pin);
       friendPicks.push(pin);
@@ -954,7 +956,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
     };
     const groupBy = (list, key) => list.reduce((acc, x) => ((acc[key(x)] ??= []).push(x), acc), {});
     if (!mp) {
-      for (const [nid, ms] of Object.entries(groupBy(vis, (x) => x.nodeId))) addPin(nid, ms, () => true);
+      for (const [nid, ms] of Object.entries(groupBy(vis, (x) => (x.live ? 'L:' + x.id : x.nodeId)))) addPin(nid, ms, () => true);
     } else {
       const moving = vis.filter((x) => curves[x.id]);
       const staying = vis.filter((x) => !curves[x.id]);
