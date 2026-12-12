@@ -13,7 +13,7 @@ export interface Account {
   crewId: string;
   profile: { name?: string; emoji?: string; color?: string };
   crewCode: string | null;
-  places?: Record<string, string>; // 📌 Locurile mele: cort / mașină / locker -> id-ul locului de pe hartă
+  places?: Record<string, string>; // 📌 Locurile mele: cort / mașină -> id-ul locului de pe hartă
   tokens: string[];
   createdAt: number;
   fails?: { n: number; at: number };
@@ -34,7 +34,7 @@ const cleanProfile = (p: unknown) => {
 };
 export const VERIFY_TTL_MS = 15 * 60_000;
 const newCode = () => String(100000 + (randomBytes(4).readUInt32BE(0) % 900000));
-const PLACE_KEYS = new Set(['tent', 'car', 'locker']);
+const PLACE_KEYS = new Set(['tent', 'car']);
 const cleanPlaces = (p: unknown) => {
   const out: Record<string, string> = {};
   if (p && typeof p === 'object') for (const [k, v] of Object.entries(p)) if (PLACE_KEYS.has(k) && typeof v === 'string' && /^[a-z0-9-]{1,40}$/i.test(v)) out[k] = v;

@@ -555,14 +555,13 @@ async function findNearest(cat) {
   map3d?.focusNode(best.id);
 }
 
-// ---------- 📌 Locurile mele: cortul, mașina, locker-ul (salvate pe telefon) ----------
+// ---------- 📌 Locurile mele: cortul și mașina (salvate pe telefon + în cont) ----------
 const PIN_KEY = 'festivalos.mypins.v1';
 const PIN_TYPES = [
   { id: 'tent', ico: '⛺', name: 'Cortul meu', hint: 'camping' },
   { id: 'car', ico: '🚗', name: 'Mașina mea', hint: 'parcare' },
-  { id: 'locker', ico: '🎒', name: 'Locker-ul meu', hint: 'vestiare' },
 ];
-const myPins = () => JSON.parse(localStorage.getItem(PIN_KEY) ?? '{}');
+const myPins = () => { const p = JSON.parse(localStorage.getItem(PIN_KEY) ?? '{}'); delete p.locker; return p; };
 let pinMode = null;
 function drawMyPins() {
   const pins = myPins();

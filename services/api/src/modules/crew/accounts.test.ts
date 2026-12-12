@@ -62,14 +62,14 @@ describe('🔐 cont cu email + PIN + cod de confirmare', () => {
   it('🔑 am uitat PIN-ul: cod pe email -> PIN nou; vechiul PIN și vechile sesiuni nu mai merg; locurile mele rămân în cont', () => {
     const a = new Accounts();
     const acc = signup(a, { email: 'ion@x.ro', pin: '1234' });
-    a.update(acc.token, { places: { tent: 'camping', car: 'parking', hack: 'x' } });
+    a.update(acc.token, { places: { tent: 'camping', car: 'parking', locker: 'lockers', hack: 'x' } });
     const f = a.forgot({ email: 'ion@x.ro' }, 100_000);
     expect(f.ok && f.code).toMatch(/^\d{6}$/);
     expect(a.forgot({ email: 'nimeni@x.ro' })).toMatchObject({ ok: true, code: null }); // nu dezvăluie dacă există
     expect(a.reset({ email: 'ion@x.ro', code: '000000', pin: '5555' }, 100_001)).toMatchObject({ status: 401 });
     const r = a.reset({ email: 'ion@x.ro', code: f.ok ? f.code : '', pin: '5555' }, 100_002);
     expect(r).toMatchObject({ ok: true, account: { places: { tent: 'camping', car: 'parking' } } });
-    expect(r.ok && 'hack' in r.account.places).toBe(false);
+    expect(r.ok && ('hack' in r.account.places || 'locker' in r.account.places)).toBe(false);
     expect(a.login({ email: 'ion@x.ro', pin: '1234' }, 100_003)).toMatchObject({ status: 401 });
     expect(a.update(acc.token, {}).ok).toBe(false);
     expect(a.login({ email: 'ion@x.ro', pin: '5555' }, 100_004)).toMatchObject({ ok: true, created: false });

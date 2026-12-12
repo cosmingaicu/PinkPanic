@@ -174,7 +174,7 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - Panoul de jos refăcut: 4 acțiuni rapide (✨ Reunește gașca, 🔦 Lanternă, 📍 Aproape, 👻 Mod fantomă), secțiuni „Gașca ta” și „Locurile mele”. Pe laptop (≥900px) panoul devine coloană în stânga.
 - 🔦 Lanterna se pornește din butonul strălucitor de pe hartă, din panou sau din cardul prietenului (alegi pe cine cauți).
 - 📍 Aproape: cea mai bună toaletă / apă / mâncare / bar / medical / încărcare, după rută ȘI coadă (sare peste cea plină chiar dacă e mai aproape).
-- 📌 Locurile mele: salvezi ⛺ cortul, 🚗 mașina, 🎒 locker-ul (tap pe hartă), apar ca steaguri în 2D/3D, „Du-mă” oricând. Tap pe un loc de pe hartă = cardul locului.
+- 📌 Locurile mele: salvezi ⛺ cortul, 🚗 mașina (tap pe hartă), apar ca steaguri în 2D/3D, „Du-mă” oricând. Tap pe un loc de pe hartă = cardul locului.
 
 ## Command Center v3 · Festival Ops (pas 6)
 - **Bandă KPI live**: oameni pe teren, cea mai aglomerată zonă (cu ▲/▼), zone cu risc în 15 min (roșu când >0), SOS active, ETA mediu echipaje.
