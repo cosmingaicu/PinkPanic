@@ -45,7 +45,7 @@
       <p class="sos-err" id="err-message"></p>
 
       <label class="sos-check"><input type="checkbox" id="contact" checked /> Echipa mă poate contacta</label>
-      <label class="sos-check"><input type="checkbox" id="crew" /> Anunță și prietenii din Crew</label>
+      <label class="sos-check"><input type="checkbox" id="crew" /> <span id="crew-lbl-text">Anunță și prietenii din Crew</span></label>
 
       <p class="sos-warn">⚠️ Alertele false țin echipajele departe de urgențele reale și pot duce la eliminarea din festival.</p>
       <div class="sos-slide" id="slide" role="slider" aria-label="Glisează ca să trimiți SOS" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
@@ -99,6 +99,7 @@
         <svg id="live-map" class="sos-map" viewBox="-4 -4 108 108" aria-label="Harta: echipajul vine spre tine"></svg>
         <p class="sos-hint">Te-ai mutat? Atinge harta unde ești acum, echipajul își schimbă traseul.</p>
       </div>
+      <p class="sos-crew-sent hidden" id="crew-sent">👥 Gașca ta a fost anunțată și vede unde ești.</p>
       <div class="gps-live hidden" id="gps-card">
         <small>📡 GPS real</small>
         <b id="gps-title"></b>
