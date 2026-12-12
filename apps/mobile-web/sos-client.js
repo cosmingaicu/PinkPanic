@@ -14,20 +14,59 @@ export const SOS_CATEGORIES = {
   other: { label: 'Altă problemă', icon: '💬' },
 };
 
-export const SOS_STEPS = ['new', 'acknowledged', 'assigned', 'resolved'];
+export const SOS_STEPS = ['new', 'acknowledged', 'assigned', 'on_scene', 'resolved'];
 export const SOS_STATUS_LABEL = {
   sending: 'Se trimite…',
   new: 'Trimis',
   acknowledged: 'Primit de echipă',
   assigned: 'Echipă pe drum',
+  on_scene: 'Echipa a ajuns lângă tine',
   resolved: 'Rezolvat',
   cancelled: 'Anulat',
 };
 
 const MOCK_TIMELINE = [
-  { afterMs: 3000, status: 'acknowledged', note: 'Operatorul a văzut cererea (simulare).' },
-  { afterMs: 8000, status: 'assigned', assignedTeam: 'Echipa medicală 2 (simulare)', note: 'O echipă vine spre tine (simulare).' },
+  { afterMs: 2500, status: 'acknowledged', note: 'Operatorul a văzut cererea (simulare).' },
+  { afterMs: 5000, status: 'assigned', note: 'O echipă vine spre tine (simulare).' },
 ];
+
+// ---------- anti-apăsare din greșeală / la mișto ----------
+// Pe telefon (UX): glisare + numărătoare 5 s cu Anulează. Aici: limite pe dispozitiv.
+// Limitele reale trebuie puse și pe server de Cosmin (per reporterId / IP).
+export const SOS_LIMITS = {
+  countdownSec: 5, // timp de anulare după glisare
+  maxPerWindow: 3, // cel mult 3 SOS-uri…
+  windowMs: 15 * 60_000, // …în 15 minute
+  cooldownAfterCancelMs: 60_000, // după o anulare, 1 minut pauză
+};
+
+/**
+ * history: [{ at: ms, cancelled?: boolean }], active: SOS activ sau null.
+ * @returns {{ ok: true } | { ok: false, reason: string, retryInSec?: number }}
+ */
+export function checkSosAllowed(history, active, nowMs, limits = SOS_LIMITS) {
+  if (active && !['resolved', 'cancelled'].includes(active.record?.status)) {
+    return { ok: false, reason: 'active', message: 'Ai deja un SOS activ. Echipa a fost anunțată.' };
+  }
+  const recent = history.filter((h) => nowMs - h.at < limits.windowMs);
+  if (recent.length >= limits.maxPerWindow) {
+    const retry = Math.ceil((recent[0].at + limits.windowMs - nowMs) / 1000);
+    return { ok: false, reason: 'rate', retryInSec: retry, message: `Prea multe cereri SOS de pe acest telefon. Mai poți trimite în ${Math.ceil(retry / 60)} min. Urgență reală: 112 sau cel mai apropiat steward.` };
+  }
+  const lastCancel = [...history].reverse().find((h) => h.cancelled);
+  if (lastCancel && nowMs - lastCancel.cancelledAt < limits.cooldownAfterCancelMs) {
+    const retry = Math.ceil((lastCancel.cancelledAt + limits.cooldownAfterCancelMs - nowMs) / 1000);
+    return { ok: false, reason: 'cooldown', retryInSec: retry, message: `Ai anulat un SOS adineauri. Poți trimite din nou în ${retry} s.` };
+  }
+  return { ok: true };
+}
+
+/** Id pseudonim al dispozitivului (pentru limitare pe server), fără date personale. */
+export function deviceId(storage, uuid = () => crypto.randomUUID()) {
+  let id = storage.getItem('festivalos.device');
+  if (!id) storage.setItem('festivalos.device', (id = `dev-${uuid()}`));
+  return id;
+}
 
 export function validateSos(form) {
   const errors = {};
@@ -155,5 +194,21 @@ export function createSosClient({
     return { stop: () => { stopped = true; clearIntervalFn(timer); } };
   }
 
-  return { send, watch };
+  /** Anulare de către participant: PATCH /api/sos/:id (Cosmin). Best effort în modul demo. */
+  async function cancel({ mode, record }) {
+    if (mode === 'mock') return { ...record, status: 'cancelled' };
+    try {
+      const res = await fetchFn(`${base}/api/sos/${encodeURIComponent(record.id)}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ status: 'cancelled', by: 'reporter' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      return res.ok ? { ...record, ...data, status: data.status ?? 'cancelled' } : { ...record, status: 'cancelled' };
+    } catch {
+      return { ...record, status: 'cancelled' };
+    }
+  }
+
+  return { send, watch, cancel };
 }

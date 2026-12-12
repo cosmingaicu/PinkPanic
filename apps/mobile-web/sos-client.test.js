@@ -93,3 +93,50 @@ describe('SOS mobil · status', () => {
     expect(seen).toEqual(['assigned']);
   });
 });
+
+import { checkSosAllowed, SOS_LIMITS, deviceId } from './sos-client.js';
+import { positionAt as clientPos, missionLive } from './responders-layer.js';
+import { positionAt as serverPos } from '../../services/api/src/modules/routing/responders';
+
+describe('SOS mobil · anti-abuz', () => {
+  const now = 10_000_000;
+  it('permite primul SOS', () => {
+    expect(checkSosAllowed([], null, now)).toEqual({ ok: true });
+  });
+  it('blochează al doilea SOS cât timp unul e activ', () => {
+    expect(checkSosAllowed([], { record: { status: 'assigned' } }, now).reason).toBe('active');
+    expect(checkSosAllowed([], { record: { status: 'resolved' } }, now).ok).toBe(true);
+  });
+  it('maxim 3 în 15 minute', () => {
+    const h = [{ at: now - 60_000 }, { at: now - 50_000 }, { at: now - 40_000 }];
+    const r = checkSosAllowed(h, null, now);
+    expect(r.reason).toBe('rate');
+    expect(r.retryInSec).toBeGreaterThan(0);
+    expect(checkSosAllowed(h, null, now + SOS_LIMITS.windowMs).ok).toBe(true);
+  });
+  it('pauză de 1 minut după anulare', () => {
+    const h = [{ at: now - 20_000, cancelled: true, cancelledAt: now - 10_000 }];
+    expect(checkSosAllowed(h, null, now)).toMatchObject({ ok: false, reason: 'cooldown', retryInSec: 50 });
+    expect(checkSosAllowed(h, null, now + 51_000).ok).toBe(true);
+  });
+  it('deviceId e stabil', () => {
+    const mem = new Map();
+    const storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+    expect(deviceId(storage, () => 'x')).toBe('dev-x');
+    expect(deviceId(storage, () => 'y')).toBe('dev-x');
+  });
+});
+
+describe('Strat echipaje · aceeași poziție ca serverul', () => {
+  const wps = [{ x: 18, y: 84, at: 0 }, { x: 50, y: 94, at: 95 }, { x: 82, y: 86, at: 205 }];
+  it('positionAt client == server', () => {
+    for (const d of [0, 10, 94.9, 95, 150, 205, 300]) expect(clientPos(wps, d)).toEqual(serverPos(wps, d));
+  });
+  it('missionLive: ETA și traseul rămas', () => {
+    const m = { legStartedAt: new Date(0).toISOString(), speed: 5, waypoints: wps };
+    const live = missionLive(m, 20_000); // 100 m parcurși
+    expect(live.remainingMeters).toBe(105);
+    expect(live.etaSeconds).toBe(21);
+    expect(live.rest).toHaveLength(2);
+  });
+});

@@ -3,6 +3,7 @@
 // prin POST /api/routes/publish -> route.published. Sliderele de aglomerație folosesc
 // POST /api/routes/crowd. Totul e schematic și demonstrativ (date sintetice).
 import { previewPath, zonesForEdges, diffClosed } from './graph-preview.js';
+import { createRespondersLayer, TEAM_STYLE, fmtEta } from '../responders-layer.js';
 
 const BASE = window.FESTIVAL_API ?? '';
 const SVG = 'http://www.w3.org/2000/svg';
@@ -24,7 +25,10 @@ const state = {
   selected: null, // { type: 'edge' | 'node', id }
   events: [],
   online: false,
+  responders: null, // ultimul snapshot GET /api/responders
+  knownMissions: null, // Set de sosId (pentru alarmă la SOS nou)
 };
+let layer = null;
 
 async function req(method, path, body) {
   const res = await fetch(BASE + path, {
@@ -158,10 +162,11 @@ function renderMap() {
 
   // trasee: publicat (fantomă) vs ciornă (cyan)
   const points = (ids) => ids.map((id) => `${node(id).x},${node(id).y}`).join(' ');
-  if (from && to && from !== to) {
+  // traseul previzualizat apare doar cât ai o ciornă (harta rămâne curată pentru echipaje)
+  if (from && to && from !== to && dirty()) {
     const now = previewPath(map, from, to, state.published);
     const next = previewPath(map, from, to, state.draft);
-    if (dirty() && now.found) el('polyline', { points: points(now.nodes), class: 'route-old' }, svg);
+    if (now.found) el('polyline', { points: points(now.nodes), class: 'route-old' }, svg);
     if (next.found) {
       el('polyline', { points: points(next.nodes), class: 'route-glow' }, svg);
       el('polyline', { points: points(next.nodes), class: 'route' }, svg);
@@ -186,6 +191,122 @@ function renderMap() {
     const t = el('text', { x: n.x, y: n.y + (n.y > 88 || n.y < 15 ? -4.6 : 6.4), 'text-anchor': 'middle', class: 'node-label' }, svg);
     t.textContent = n.label;
   }
+}
+
+function renderResponders() {
+  if (!layer) layer = createRespondersLayer($('map'), { showIdle: true, onFrame: onMissionFrame });
+  if (state.responders) layer.update(state.responders);
+}
+
+function onMissionFrame(sosId, live) {
+  const li = document.querySelector(`[data-sos="${CSS.escape(sosId)}"]`);
+  if (!li) return;
+  li.classList.toggle('arrived', live.arrived);
+  li.querySelector('.eta').textContent = live.arrived ? 'pe loc' : fmtEta(live.etaSeconds);
+  li.querySelector('.dist').textContent = live.arrived ? 'echipajul a ajuns' : `${live.remainingMeters} m rămași`;
+}
+
+function renderMissions() {
+  const box = $('missions');
+  const ms = state.responders?.missions ?? [];
+  box.replaceChildren();
+  if (!ms.length) {
+    const li = document.createElement('li');
+    li.className = 'muted';
+    li.textContent = 'Niciun SOS activ. Echipajele așteaptă la bază.';
+    box.appendChild(li);
+    return;
+  }
+  for (const m of ms) {
+    const st = TEAM_STYLE[m.team.kind] ?? TEAM_STYLE.steward;
+    const li = document.createElement('li');
+    li.className = 'm';
+    li.dataset.sos = m.sosId;
+    const ico = document.createElement('span');
+    ico.className = 'ico';
+    ico.style.background = st.color;
+    ico.textContent = st.icon;
+    const mid = document.createElement('div');
+    const b = document.createElement('b');
+    b.textContent = `SOS la ${node(m.targetNodeId)?.label ?? m.targetNodeId}`;
+    const s1 = document.createElement('small');
+    s1.textContent = m.team.label;
+    const s2 = document.createElement('small');
+    s2.className = 'dist';
+    mid.append(b, s1, s2);
+    if (m.note) {
+      const n = document.createElement('small');
+      n.className = 'note';
+      n.textContent = `↪ ${m.note}${m.reroutes ? ` (×${m.reroutes})` : ''}`;
+      mid.appendChild(n);
+    }
+    const right = document.createElement('div');
+    const eta = document.createElement('div');
+    eta.className = 'eta';
+    const done = document.createElement('button');
+    done.className = 'done';
+    done.textContent = 'Rezolvat';
+    done.addEventListener('click', () => finishMission(m.sosId));
+    right.append(eta, done);
+    li.append(ico, mid, right);
+    box.appendChild(li);
+  }
+}
+
+// bip scurt de alarmă (Web Audio, fără fișiere)
+function beep() {
+  try {
+    const ctx = (beep.ctx ??= new AudioContext());
+    [0, 0.22].forEach((t) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'square';
+      o.frequency.value = 880;
+      g.gain.setValueAtTime(0.08, ctx.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.18);
+      o.connect(g).connect(ctx.destination);
+      o.start(ctx.currentTime + t);
+      o.stop(ctx.currentTime + t + 0.2);
+    });
+  } catch { /* fără audio */ }
+}
+
+async function loadResponders() {
+  try {
+    state.responders = await req('GET', '/api/responders');
+  } catch {
+    return; // server fără motor de echipaje
+  }
+  const ids = new Set(state.responders.missions.map((m) => m.sosId));
+  if (state.knownMissions) {
+    const fresh = state.responders.missions.filter((m) => !state.knownMissions.has(m.sosId));
+    for (const m of fresh) {
+      beep();
+      toast(`🚨 SOS nou la ${node(m.targetNodeId)?.label} · ${m.team.label} trimisă`, true);
+      $('dispatch-card').classList.remove('flash');
+      void $('dispatch-card').offsetWidth;
+      $('dispatch-card').classList.add('flash');
+    }
+  }
+  state.knownMissions = ids;
+  renderMissions();
+  renderResponders();
+}
+
+async function simulateSos() {
+  try {
+    await req('POST', '/api/responders/dispatch', {
+      sosId: `demo-${Date.now()}`, category: $('sim-cat').value, nodeId: $('sim-where').value,
+    });
+    await loadResponders();
+  } catch (err) {
+    toast(`Nu am putut trimite echipaj: ${err.message}`, true);
+  }
+}
+
+async function finishMission(sosId) {
+  await req('POST', `/api/responders/${encodeURIComponent(sosId)}/finish`).catch(() => {});
+  await loadResponders();
 }
 
 function renderDraft() {
@@ -330,6 +451,7 @@ function renderLog() {
 
 function renderAll() {
   renderMap();
+  renderResponders();
   renderDraft();
   renderCompare();
   renderInspector();
@@ -391,6 +513,7 @@ async function publish() {
     });
     pushEvent(evt);
     await loadMap({ keepDraft: false });
+    await loadResponders(); // echipajele ocolesc imediat aleile închise
     $('reason').value = '';
     msg(`Publicat v${evt.payload.routeVersion}. Telefoanele recalculează traseul.`, 'ok');
     toast(`✓ route.published v${evt.payload.routeVersion} trimis`);
@@ -463,6 +586,7 @@ async function main() {
   $('btn-publish').addEventListener('click', publish);
   $('btn-discard').addEventListener('click', () => { state.draft = new Set(state.published); msg(''); renderAll(); });
   $('btn-crowd-reset').addEventListener('click', resetCrowd);
+  $('btn-sim-sos').addEventListener('click', simulateSos);
   for (const b of document.querySelectorAll('[data-preset]')) {
     b.addEventListener('click', () => {
       const ids = b.dataset.preset ? b.dataset.preset.split(',') : [];
@@ -476,13 +600,18 @@ async function main() {
     await loadMap();
     await loadEvents();
     fillSelects();
+    const simWhere = $('sim-where');
+    simWhere.replaceChildren(...state.map.nodes.filter((n) => n.kind === 'location').map((n) => new Option(n.label, n.id)));
+    simWhere.value = 'bar';
     renderAll();
+    await loadResponders();
   } catch (err) {
     setLive(false);
     msg('Nu găsesc API-ul. Pornește `npm run dev:eve` și deschide http://localhost:4100/command-center/', 'error');
     return;
   }
   setInterval(poll, 2500);
+  setInterval(loadResponders, 1500);
 }
 
 main();

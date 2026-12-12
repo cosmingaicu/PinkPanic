@@ -114,3 +114,20 @@ body { min-height: 100vh; }
 .halo { opacity: .25; pointer-events: none; }
 .halo.high { animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .5; } }
+
+/* dispecerat SOS */
+.dispatch { border-color: #4a1a2a; }
+.dispatch.flash { animation: cc-alarm .5s ease-in-out 4; }
+@keyframes cc-alarm { 50% { border-color: #ff2d55; box-shadow: 0 0 0 4px rgba(255,45,85,.35); } }
+.missions { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; }
+.missions li.m { display: grid; grid-template-columns: 28px 1fr auto; gap: 8px; align-items: center; background: var(--bg); border-radius: 12px; padding: 8px 10px; border-left: 3px solid #ff2d55; }
+.missions li.m.arrived { border-left-color: var(--ok); }
+.missions .ico { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 14px; }
+.missions b { display: block; font-size: 13px; }
+.missions small { color: var(--muted); font-size: 11px; display: block; }
+.missions .note { color: #8fd3ff; }
+.missions .eta { font-weight: 900; font-variant-numeric: tabular-nums; font-size: 16px; text-align: right; }
+.missions .done { margin-top: 4px; font-size: 11px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); padding: 3px 8px; cursor: pointer; }
+.sim-sos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sim-sos .btn { grid-column: 1 / -1; min-height: 40px; }
+.btn.sos-sim { background: #3a1118; border-color: #ff2d55; color: #ff8aa3; }

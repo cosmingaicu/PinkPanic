@@ -99,3 +99,28 @@ Butonul roșu **SOS** de pe hartă → `apps/mobile-web/sos.html` (sos.js, sos-c
 - 3D: numele doar pentru „Eu” și membrul selectat; rutele celorlalți mai subțiri.
 - Show: artificii, 160 de drone (inimă → stea → „FOS” → cerc), ring de dans, intro cinematic al camerei.
 - Straturi extra: `window.FestivalMap.registerLayer({ id, draw2d, init3d, update3d })` (vezi comentariul din app.js).
+
+## SOS v2 · anti-greșeală + echipaje live (pas 4)
+**Anti-apăsare din greșeală / la mișto** (`sos.js`, `sos-client.js`):
+- Glisezi butonul SOS până la capăt (o atingere nu trimite nimic), apoi **numărătoare 5 s** pe tot ecranul cu „Anulează”.
+- Pe telefon: maxim **1 SOS activ**, **3 SOS / 15 min**, **1 min pauză** după o anulare. Avertisment despre alertele false. `reporterId` pseudonim per dispozitiv, ca să poată limita și Cosmin pe server.
+- „Anulează SOS-ul” cere confirmare, trimite `PATCH /api/sos/:id {status:"cancelled"}` (Cosmin) și eliberează echipajul.
+
+**Echipaje live** (Eve, rutare pe graf; contract `packages/contracts/src/responders.ts`, cod `routing/responders.ts`):
+- 5 echipaje simulate (2 medicale, 2 securitate, 1 steward). Se alege cel mai apropiat de tipul potrivit (Dijkstra, fără alei închise).
+- Poziția = f(timp, viteză, traseu) → aceeași pe server, telefon și panou; animație fluidă (requestAnimationFrame).
+- Persoana atinge harta „m-am mutat” → echipajul recalculează din poziția curentă. Operatorul închide o alee de pe traseu → echipajul **ocolește** automat.
+- `RESPONDER_SPEED=4 npm run dev:eve` schimbă viteza (implicit 5 m/s, accelerat pentru demo).
+
+| Metodă | Rută | Body |
+|---|---|---|
+| GET | /api/responders | – (echipaje + misiuni + serverTime) |
+| GET | /api/responders/:sosId | – |
+| POST | /api/responders/dispatch | `{sosId, category?, nodeId \| x,y, teamId?, speed?}` (201 nou, 200 deja trimis, 409 niciun echipaj liber) |
+| POST | /api/responders/:sosId/target | `{nodeId \| x,y}` |
+| POST | /api/responders/:sosId/finish | – |
+
+Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: când inbox-ul lui pune un SOS pe `assigned`, cheamă `dispatch`. Până atunci telefonul îl cheamă singur.
+
+**Pe telefon**: după „Echipă pe drum” apare cardul cu ETA (0:32 · 160 m) + harta live cu echipajul care vine spre tine. **În panou**: card „🚨 Dispecerat SOS” (bip + flash la SOS nou, ETA live, „Rezolvat”), echipajele libere stau la bază pe hartă, buton „Simulează SOS” pentru demo fără telefon.
+**Harta principală** poate afișa același strat: `import { createRespondersLayer } from './responders-layer.js'` → `createRespondersLayer(svg).update(await (await fetch('/api/responders')).json())`.

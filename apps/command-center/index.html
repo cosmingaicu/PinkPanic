@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>FestivalOS · Command Center · Route Publisher</title>
+  <link rel="stylesheet" href="../sos.css" />
   <link rel="stylesheet" href="./cc.css" />
 </head>
 <body>
@@ -37,6 +38,19 @@
     </section>
 
     <aside class="side">
+      <div class="card dispatch" id="dispatch-card">
+        <h2>🚨 Dispecerat SOS <small>echipaje simulate</small></h2>
+        <ul class="missions" id="missions"><li class="muted">Niciun SOS activ. Echipajele așteaptă la bază.</li></ul>
+        <div class="sim-sos">
+          <select id="sim-where" class="input" aria-label="Loc SOS simulat"></select>
+          <select id="sim-cat" class="input" aria-label="Tip SOS simulat">
+            <option value="medical">🩺 Medical</option>
+            <option value="security">🛡️ Siguranță</option>
+            <option value="lost">🧭 Pierdut</option>
+          </select>
+          <button class="btn sos-sim" id="btn-sim-sos">Simulează SOS</button>
+        </div>
+      </div>
       <div class="card">
         <h2>Publică rută alternativă</h2>
         <div class="draft" id="draft"></div>

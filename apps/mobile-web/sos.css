@@ -61,3 +61,65 @@
 .sos-meta dt { color: var(--muted); }
 .sos-meta dd { margin: 0; word-break: break-all; }
 .sos-status .btn { display: grid; place-items: center; text-decoration: none; }
+
+/* strat echipaje live (responders-layer.js) — folosit și de Command Center */
+.resp-layer { pointer-events: none; }
+.resp-idle { pointer-events: auto; }
+.resp-route { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 2.2 1.6; animation: resp-dash .7s linear infinite; }
+.resp-route-glow { fill: none; opacity: .25; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes resp-dash { to { stroke-dashoffset: -3.8; } }
+.resp-unit-halo { opacity: .35; animation: resp-halo 1.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes resp-halo { from { transform: scale(.6); opacity: .6; } to { transform: scale(1.6); opacity: 0; } }
+.resp-unit-icon { fill: #fff; font-weight: 900; pointer-events: none; font-family: system-ui, sans-serif; }
+.resp-sos-ring { fill: none; stroke: #ff2d55; stroke-width: .6; animation: resp-ring 1.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes resp-ring { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+.resp-sos-dot { fill: #ff2d55; stroke: #fff; stroke-width: .5; }
+.resp-mission.arrived .resp-route, .resp-mission.arrived .resp-route-glow { display: none; }
+.resp-mission.arrived .resp-sos-ring { stroke: #3ddc97; }
+.resp-mission.arrived .resp-sos-dot { fill: #3ddc97; }
+
+/* v2: glisare + numărătoare + hartă live */
+.sos-warn { font-size: 12px; color: var(--warn); background: #2a2000; border-radius: 12px; padding: 8px 12px; margin: 14px 0 0; }
+.sos-slide { position: relative; height: 72px; margin-top: 12px; border-radius: 999px; background: #2a0f1a; border: 2px solid var(--sos); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.sos-slide-fill { position: absolute; inset: 0 auto 0 0; width: 72px; background: linear-gradient(90deg, rgba(255,45,85,.55), rgba(255,45,85,.25)); border-radius: 999px; }
+.sos-slide-text { position: absolute; inset: 0; display: grid; place-items: center; padding-left: 60px; font-weight: 800; color: #ffb3c4; letter-spacing: .3px;
+  background: linear-gradient(90deg, #ffb3c4 0%, #fff 50%, #ffb3c4 100%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sos-shine 2.4s linear infinite; }
+@keyframes sos-shine { to { background-position: -200% 0; } }
+.sos-thumb { position: absolute; left: 4px; top: 4px; width: 60px; height: 60px; border-radius: 50%; background: var(--sos); color: #fff; font-weight: 900; display: grid; place-items: center;
+  box-shadow: 0 4px 14px rgba(255,45,85,.6); cursor: grab; touch-action: none; }
+.sos-slide.back .sos-thumb, .sos-slide.back .sos-slide-fill { transition: transform .25s, width .25s; }
+.sos-slide.disabled { opacity: .5; pointer-events: none; }
+
+.sos-countdown { position: fixed; inset: 0; z-index: 100; background: rgba(15,11,26,.92); backdrop-filter: blur(6px); display: grid; place-items: center; padding: 24px; }
+.sos-cd-box { text-align: center; width: 100%; max-width: 360px; position: relative; }
+.sos-cd-ring { width: 180px; height: 180px; transform: rotate(-90deg); }
+.sos-cd-ring circle { fill: none; stroke-width: 8; }
+.sos-cd-ring .bg { stroke: #2a2244; }
+.sos-cd-ring .fg { stroke: var(--sos); stroke-linecap: round; stroke-dasharray: 326.7; stroke-dashoffset: 0; }
+.sos-cd-num { position: absolute; top: 0; left: 0; right: 0; height: 180px; display: grid; place-items: center; font-size: 72px; font-weight: 900; }
+.sos-cd-box h2 { margin: 12px 0 4px; }
+.sos-cd-box p { color: var(--muted); margin: 0 0 20px; }
+.sos-cd-cancel { width: 100%; min-height: 64px; border-radius: 18px; border: 2px solid #fff; background: transparent; color: #fff; font-size: 20px; font-weight: 900; cursor: pointer; }
+
+.sos-live { margin: 0 0 12px; text-align: left; }
+.sos-eta { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 16px; padding: 12px; border: 1px solid #3a2244; }
+.sos-eta-ico { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; font-weight: 900; color: #fff; background: var(--sos); flex: none; }
+.sos-eta div { flex: 1; min-width: 0; }
+.sos-eta b { display: block; }
+.sos-eta small { color: var(--muted); }
+.sos-eta-time { font-size: 28px; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--ink); }
+.sos-eta.arrived { border-color: var(--ok); }
+.sos-eta.arrived .sos-eta-time { color: var(--ok); font-size: 18px; }
+.sos-reroute { background: #10263a; color: #8fd3ff; border-radius: 12px; padding: 8px 12px; font-size: 13px; margin: 8px 0 0; animation: sos-pop .4s ease-out; }
+@keyframes sos-pop { from { transform: scale(.95); opacity: 0; } }
+.sos-map { width: 100%; aspect-ratio: 1 / 1; display: block; margin-top: 8px; background: var(--card); border-radius: 16px; touch-action: manipulation; cursor: crosshair; }
+.sos-map .edge { stroke: #3a3158; stroke-width: 1.8; stroke-linecap: round; }
+.sos-map .edge.closed { stroke: var(--closed); stroke-dasharray: 2 1.5; }
+.sos-map .loc { fill: #4a3f6b; }
+.sos-map .lbl { font-size: 2.8px; fill: var(--muted); pointer-events: none; }
+.sos-me-ring { fill: none; stroke: var(--pink); stroke-width: .6; animation: resp-ring 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.sos-me { fill: var(--pink); stroke: #fff; stroke-width: .6; }
+.sos-cancel { width: 100%; margin-top: 10px; min-height: 40px; background: transparent; border: 0; color: var(--muted); text-decoration: underline; font-size: 13px; cursor: pointer; }
+.sos-confirm { background: #3a1118; border-radius: 14px; padding: 12px; margin-top: 8px; }
+.sos-confirm p { margin: 0 0 10px; }
+.sos-danger { background: var(--sos) !important; border-color: var(--sos) !important; color: #fff; }
