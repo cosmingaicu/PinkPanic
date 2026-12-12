@@ -496,3 +496,21 @@ body:not(.vibe-mode) .vibe2d { display: none; }
 #gps2d { pointer-events: none; transition: transform .6s ease-out; }
 @keyframes gps-pulse { from { transform: scale(1); opacity: .9; } to { transform: scale(3.2); opacity: 0; } }
 @media (min-width: 900px) { .gps-chip { left: calc(var(--panel-w, 380px) + 28px); bottom: 16px; } }
+
+/* ---------- 🤝 Pactul gașcii ---------- */
+.pact-card { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 8px; padding: 10px 12px; border: 1px solid #7cf7c555; border-radius: 16px; cursor: pointer; color: #eafff6; text-align: left; font: inherit; background: linear-gradient(120deg, #0f3b30, #14263f); }
+.pact-card .wc-txt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.pact-card small { color: #a7d9c6; font-size: 12px; }
+.pact-chip { position: absolute; left: 12px; top: calc(146px + env(safe-area-inset-top)); z-index: 7; font: inherit; font-size: 12px; font-weight: 800; color: #062a1f; background: #7cf7c5; border: 0; border-radius: 999px; padding: 7px 12px; box-shadow: 0 0 16px #7cf7c588; cursor: pointer; max-width: calc(100% - 90px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.moment-chip:not(.hidden) ~ .pact-chip { top: calc(196px + env(safe-area-inset-top)); }
+.pact-chip.urgent { background: #ffd34d; color: #3a2400; animation: bc-chip .6s infinite; white-space: normal; }
+.pact2d { fill: none; stroke: #7cf7c5; stroke-width: .7; stroke-dasharray: 1.6 1; animation: ev2d 1.4s infinite; pointer-events: none; }
+.pact3d { background: #7cf7c5 !important; color: #062a1f !important; box-shadow: 0 0 16px #7cf7c5 !important; }
+.pact-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0; font-weight: 700; }
+.pact-row select, .pact-row input { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid #ffffff2a; background: #0f0b1a; color: #fff; max-width: 60%; }
+.pact-quick { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 12px; }
+@media (max-width: 600px) {
+  .pact-chip { top: calc(128px + env(safe-area-inset-top)); }
+  .moment-chip:not(.hidden) ~ .pact-chip { top: calc(168px + env(safe-area-inset-top)); }
+}
+.pact-quick .chip { font: inherit; font-size: 12px; font-weight: 700; color: #fff; background: #ffffff14; border: 1px solid #ffffff2a; border-radius: 999px; padding: 6px 12px; cursor: pointer; }

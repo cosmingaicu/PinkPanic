@@ -33,6 +33,7 @@
     <div class="hot-chips" id="hot-chips" aria-label="Unde e lume acum"></div>
     <button class="beacon-chip hidden" id="beacon-chip"></button>
     <button class="moment-chip hidden" id="moment-chip"></button>
+    <button class="pact-chip hidden" id="pact-chip"></button>
     <div class="banner hidden" id="banner" role="status"></div>
 
     <div class="fab-col">
@@ -102,6 +103,11 @@
       <span class="wc-txt"><b>Festival Wrapped</b><small>Noaptea ta în povești: km, scena ta, artistul tău, gașca</small></span>
       <span class="wc-go">▶</span>
     </button>
+    <button class="pact-card" id="pact-card">
+      <span class="wc-ico">🤝</span>
+      <span class="wc-txt"><b id="pact-title">Pactul gașcii</b><small id="pact-sub">Dacă ne pierdem fără semnal: ne vedem la… la ora…</small></span>
+      <span class="wc-go">›</span>
+    </button>
     <div class="sec-title">Gașca ta <small id="crew-online"></small></div>
     <div class="friends-row" id="friends-row" aria-label="Prietenii tăi"></div>
 
@@ -141,6 +147,19 @@
       </ul>
     </div>
   </section>
+
+  <dialog id="pact-dlg" class="sheet pick">
+    <h3>🤝 Pactul gașcii</h3>
+    <p class="pf-note">Stabiliți-l cât sunteți împreună. Dacă vă pierdeți și pică rețeaua, fiecare telefon știe unde și când, cu ruta offline până acolo.</p>
+    <label class="pact-row">📍 Ne vedem la <select id="pact-place"></select></label>
+    <label class="pact-row">🕘 la ora <input type="time" id="pact-time" /></label>
+    <div class="pact-quick" id="pact-quick"></div>
+    <div class="row">
+      <button class="btn" id="pact-clear" type="button">Șterge pactul</button>
+      <button class="btn" id="pact-share" type="button">📤 Trimite gașcii</button>
+      <button class="btn primary" id="pact-save" type="button">Salvează</button>
+    </div>
+  </dialog>
 
   <dialog id="find-pick" class="sheet pick">
     <h3>🔦 Pe cine cauți în mulțime?</h3>

@@ -2,6 +2,7 @@ import { api, net } from './api.js';
 import { createVibeMeter } from './vibe.js';
 import { toMap, snapToPaths, nearestLocation, smooth } from './gps-core.js';
 import { createStepDetector, headingFrom, stepOnMap } from './pdr-core.js';
+import { planOffline } from './offline-route.js';
 import { subscribeRoutes } from './realtime.js';
 import { defaultAvatar, loadSaved, saveAvatars, ACCENTS, HAIR_COLORS, EMOJIS, HAIR, OUTFITS } from './avatar.js';
 
@@ -145,7 +146,7 @@ function declutter2d() {
   const svg = $('map');
   if (state.view === '3d' || !svg.isConnected) return;
   const box = svg.getBoundingClientRect();
-  const placed = [...document.querySelectorAll('.fab-col, .mode-toggle, .hot-chips, .sos-fab, .lu-fab, .moment-chip, .float-top, .bottom-sheet')]
+  const placed = [...document.querySelectorAll('.fab-col, .mode-toggle, .hot-chips, .sos-fab, .lu-fab, .moment-chip, .pact-chip, .gps-chip, .float-top, .bottom-sheet')]
     .map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
   const items = [...svg.querySelectorAll('.node-label, .area-label')].map((e) => (e.classList.remove('lbl-off'), { e, r: e.getBoundingClientRect(), p: Number(e.dataset.prio ?? 3) }));
   items.sort((a, b) => a.p - b.p);
@@ -867,6 +868,133 @@ window.addEventListener('online', () => { gps.unsent = false; sendPresence(); up
 net.listeners.add((off) => { document.body.classList.toggle('net-off', off); gps.unsent = off || gps.unsent; updateGpsChip(); });
 window.addEventListener('offline', updateGpsChip);
 
+// ---------- 🤝 PACTUL GAȘCII (merge fără semnal) ----------
+// Salvat pe telefon; se trimite prietenilor ca link (?pact=nod@HH:MM) cât încă e net.
+const PACT_KEY = 'festivalos.pact.v1';
+const WALK_M_PER_MIN = 65; // prin mulțime, mai încet decât pe stradă
+let pact = null;
+try { pact = JSON.parse(localStorage.getItem(PACT_KEY) ?? 'null'); } catch {}
+function pactTime(p) {
+  // ora „HH:MM” -> următoarea apariție (azi sau după miezul nopții)
+  const [h, m] = p.time.split(':').map(Number);
+  const d = new Date(p.setAt ?? Date.now());
+  d.setHours(h, m, 0, 0);
+  if (d.getTime() < (p.setAt ?? Date.now()) - 5 * 60_000) d.setDate(d.getDate() + 1);
+  return d.getTime();
+}
+function savePact(p) {
+  pact = p;
+  if (p) localStorage.setItem(PACT_KEY, JSON.stringify(p));
+  else localStorage.removeItem(PACT_KEY);
+  pact && (pact.warned = false);
+  drawPact();
+  drawMap();
+}
+function openPact() {
+  const sel = $('pact-place');
+  sel.replaceChildren(
+    ...state.map.nodes
+      .filter((n) => n.meetable)
+      .map((n) => Object.assign(document.createElement('option'), { value: n.id, textContent: n.label })),
+  );
+  const rec = state.result?.meetingPoint?.nodeId;
+  sel.value = pact?.nodeId ?? rec ?? 'info';
+  const in1h = new Date(Date.now() + 60 * 60_000);
+  $('pact-time').value = pact?.time ?? `${String(in1h.getHours()).padStart(2, '0')}:${in1h.getMinutes() < 30 ? '00' : '30'}`;
+  // scurtături: „după headliner”, „la miezul nopții” etc.
+  $('pact-quick').replaceChildren(
+    ...[['+30 min', 30], ['+1 oră', 60], ['+2 ore', 120], ['00:00', null]].map(([t, add]) => {
+      const b = Object.assign(document.createElement('button'), { type: 'button', className: 'chip', textContent: t });
+      b.addEventListener('click', () => {
+        const d = add == null ? new Date(new Date().setHours(24, 0, 0, 0)) : new Date(Date.now() + add * 60_000);
+        $('pact-time').value = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      });
+      return b;
+    }),
+  );
+  $('pact-dlg').showModal();
+}
+function pactShareUrl(p) {
+  return `${location.origin}${location.pathname}?pact=${encodeURIComponent(p.nodeId + '@' + p.time)}`;
+}
+async function sharePact() {
+  const p = { nodeId: $('pact-place').value, time: $('pact-time').value, setAt: Date.now() };
+  savePact(p);
+  const text = `🤝 Pactul gașcii: dacă ne pierdem, ne vedem la ${node(p.nodeId).label} la ${p.time}.`;
+  const url = pactShareUrl(p);
+  try {
+    if (navigator.share) await navigator.share({ title: 'Pactul gașcii', text, url });
+    else { await navigator.clipboard.writeText(`${text} ${url}`); setMsg('📋 Link copiat: trimite-l pe grupul gașcii.', 'ok'); }
+  } catch {}
+  $('pact-dlg').close();
+}
+function drawPact() {
+  const chip = $('pact-chip');
+  if (!pact || !node(pact.nodeId)) {
+    chip.classList.add('hidden');
+    $('pact-title').textContent = 'Pactul gașcii';
+    $('pact-sub').textContent = 'Dacă ne pierdem fără semnal: ne vedem la… la ora…';
+    return;
+  }
+  const at = pactTime(pact);
+  const mins = Math.round((at - Date.now()) / 60_000);
+  if (mins < -30) return savePact(null); // a trecut demult -> îl ștergem
+  const label = node(pact.nodeId).label.replace(' · Pink', '');
+  const r = planOfflineMeters(me().nodeId, pact.nodeId);
+  const walk = r == null ? null : Math.max(1, Math.round(r / WALK_M_PER_MIN));
+  const leaveIn = walk == null ? null : mins - walk;
+  const when = mins > 0 ? `în ${mins >= 60 ? Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min' : mins + ' min'}` : mins === 0 ? 'ACUM' : `de ${-mins} min`;
+  chip.classList.remove('hidden');
+  chip.classList.toggle('urgent', leaveIn != null && leaveIn <= 5);
+  chip.textContent = leaveIn != null && leaveIn <= 5 && mins > -10
+    ? `🤝 Pornește spre ${label}! ~${walk} min de mers · întâlnire ${when}`
+    : `🤝 ${label} · ${pact.time} (${when})`;
+  $('pact-title').textContent = `🤝 ${label} la ${pact.time}`;
+  $('pact-sub').textContent = walk == null ? 'Salvat pe telefon, merge și fără semnal' : `~${walk} min de mers de unde ești · salvat offline`;
+  // o singură alertă: cu ~5 min înainte să trebuiască să pleci
+  if (leaveIn != null && leaveIn <= 5 && mins > -10 && !pact.warned) {
+    pact.warned = true;
+    localStorage.setItem(PACT_KEY, JSON.stringify(pact));
+    navigator.vibrate?.([200, 100, 200, 100, 400]);
+    showBanner(`🤝 E timpul! Pornește spre ${label}: ~${walk} min de mers.`);
+  }
+}
+function planOfflineMeters(from, to) {
+  try { const r = planOffline(state.map, from, to); return r.status === 'ok' ? r.meters : null; } catch { return null; }
+}
+// steagul pactului pe hartă (2D + 3D)
+window.FestivalMap.registerLayer({
+  id: 'pact',
+  draw2d(svg, { node: nd, el: mk }) {
+    const n = pact && nd(pact.nodeId);
+    if (!n) return;
+    svg.append(mk('circle', { cx: n.x, cy: n.y, r: 4.2, class: 'pact2d' }));
+    svg.append(mk('text', { x: n.x + 3.6, y: n.y - 3.2, class: 'mypin2d', 'text-anchor': 'middle' }, '🤝'));
+  },
+  init3d({ THREE, scene, P, animate, label }) {
+    const g = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(6, 0.35, 8, 48), new THREE.MeshBasicMaterial({ color: 0x7cf7c5 }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.6;
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 60, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0x7cf7c5, transparent: true, opacity: 0.35, depthWrite: false }));
+    beam.position.y = 30;
+    const tag = label('🤝 Pactul gașcii', 'label3d meet3d pact3d');
+    tag.position.y = 22;
+    g.add(ring, beam, tag);
+    scene.add(g);
+    animate((t) => {
+      const n = pact && state.map.nodes.find((x) => x.id === pact.nodeId);
+      g.visible = !!n;
+      tag.element.style.display = n ? '' : 'none';
+      if (!n) return;
+      g.position.copy(P(n));
+      ring.scale.setScalar(1 + 0.12 * Math.sin(t * 3));
+      tag.element.textContent = `🤝 ${pact.time}`;
+    });
+  },
+});
+setInterval(drawPact, 20_000);
+
 // ---------- 🔊 VIBE RADAR ----------
 let vibe = null, vibeUi = 0, vibeSend = 0;
 function vibeMeter() {
@@ -1480,6 +1608,18 @@ async function main() {
   $('gc-close').addEventListener('click', closeFriend);
   $('btn-recenter').addEventListener('click', () => map3d?.recenter());
   $('fab-gps').addEventListener('click', toggleGps);
+  $('pact-card').addEventListener('click', openPact);
+  $('pact-chip').addEventListener('click', () => pact && routeToNode(pact.nodeId, `🤝 Spre pactul gașcii: ${node(pact.nodeId).label} la ${pact.time}`).then(() => map3d?.focusNode(pact.nodeId)));
+  $('pact-save').addEventListener('click', () => { savePact({ nodeId: $('pact-place').value, time: $('pact-time').value, setAt: Date.now() }); $('pact-dlg').close(); setMsg('🤝 Pact salvat pe telefon. Trimite-l și gașcii!', 'ok'); });
+  $('pact-share').addEventListener('click', sharePact);
+  $('pact-clear').addEventListener('click', () => { savePact(null); $('pact-dlg').close(); });
+  // link primit de la un prieten: ?pact=nod@HH:MM
+  const pq = new URLSearchParams(location.search).get('pact');
+  if (pq) {
+    const [nid, tm] = pq.split('@');
+    if (node(nid) && /^\d{2}:\d{2}$/.test(tm)) { savePact({ nodeId: nid, time: tm, setAt: Date.now() }); setMsg(`🤝 Pact primit: ${node(nid).label} la ${tm}. Salvat, merge și fără semnal.`, 'ok'); }
+  }
+  drawPact();
   $('gps-cal').addEventListener('click', () => { gps.calibrating = !gps.calibrating; updateGpsChip(); });
   $('gps-mode').addEventListener('click', () => { gps.mode = gps.mode === 'steps' ? 'auto' : 'steps'; saveGps(); updateGpsChip(); });
   $('gps-scale').addEventListener('click', () => {

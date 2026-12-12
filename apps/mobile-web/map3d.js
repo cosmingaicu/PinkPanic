@@ -1090,7 +1090,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
     const els = [...labels.domElement.querySelectorAll('.label3d')].filter((el) => el.style.display !== 'none');
     const items = els.map((el) => ({ el, r: el.getBoundingClientRect(), p: LBL_PRIO(el) })).sort((a, b) => a.p - b.p || a.r.top - b.r.top);
     // butoanele de peste hartă contează ca „ocupat” (eticheta de sub ele se ascunde)
-    const placed = [...document.querySelectorAll('.fab-col, .mode-toggle, .hot-chips, .sos-fab, .lu-fab, .moment-chip, .float-top, .bottom-sheet')]
+    const placed = [...document.querySelectorAll('.fab-col, .mode-toggle, .hot-chips, .sos-fab, .lu-fab, .moment-chip, .pact-chip, .gps-chip, .float-top, .bottom-sheet')]
       .filter((el) => el.offsetParent !== null || getComputedStyle(el).position === 'fixed')
       .map((el) => el.getBoundingClientRect())
       .filter((r) => r.width > 0 && r.height > 0);
