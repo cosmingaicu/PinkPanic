@@ -1206,26 +1206,53 @@ async function loginAccount() {
       email, pin, deviceCrewId: crewId(), crewCode: realCrew?.code ?? null,
       profile: { name: m.name === 'Eu' ? undefined : m.name, emoji: m.avatar.emoji, color: m.color },
     });
-    account = { email: a.email, token: a.token };
-    localStorage.setItem(ACCT_KEY, JSON.stringify(account));
-    // același „tu” pe orice telefon: id-ul din gașcă + numele + avatarul vin din cont
-    const switched = a.crewId !== crewId();
-    localStorage.setItem(CREW_ID_KEY, a.crewId);
-    if (a.profile?.name) m.avatar.nickname = a.profile.name;
-    if (a.profile?.emoji) m.avatar.emoji = a.profile.emoji;
-    if (a.profile?.color) m.avatar.accentColor = a.profile.color;
-    saveAvatars(demoCrew);
-    $('acct-pin').value = '';
-    if (a.crewCode && (switched || realCrew?.code !== a.crewCode)) {
-      try { await joinCrew(a.crewCode); } catch { /* gașca a expirat: rămâi fără */ }
-    } else if (!a.crewCode && realCrew) syncAccount({ crewCode: realCrew.code });
-    drawAccount();
-    openCrewDlg();
-    refresh();
-    showBanner(a.created ? `🔐 Cont creat: ${a.email}. Pe alt telefon intri cu același PIN.` : `👋 Bine ai revenit, ${me().name}!${a.crewCode ? ' Gașca ta e înapoi.' : ''}`);
+    if (a.needsVerify) {
+      // cont nou (sau neconfirmat): codul de 6 cifre a plecat pe email
+      pendingVerify = a.email;
+      $('acct-verify').classList.remove('hidden');
+      $('acct-help').textContent = a.sentBy === 'email'
+        ? `✉️ Ți-am trimis un cod pe ${a.email} (verifică și Spam). Scrie-l aici:`
+        : a.sentBy === 'already' ? `✉️ Codul a plecat deja pe ${a.email}. Scrie-l aici:` : `✉️ Codul de confirmare a apărut în terminalul serverului (mod demo, fără server de mail). Scrie-l aici:`;
+      $('acct-code').focus();
+      return;
+    }
+    await applyAccount(a);
   } catch (e) {
     $('crew-err').textContent = e.message === 'Failed to fetch' ? 'Fără net: încearcă când ai semnal.' : e.message;
   }
+}
+let pendingVerify = null;
+async function confirmAccount() {
+  const code = $('acct-code').value.replace(/\s/g, '');
+  $('crew-err').textContent = '';
+  if (!/^\d{6}$/.test(code)) { $('crew-err').textContent = 'Codul are 6 cifre.'; return; }
+  try {
+    const a = await acctReq('POST', '/api/crew/account/verify', { email: pendingVerify ?? $('acct-email').value.trim(), code });
+    pendingVerify = null;
+    $('acct-verify').classList.add('hidden');
+    $('acct-code').value = '';
+    await applyAccount(a);
+  } catch (e) { $('crew-err').textContent = e.message === 'Failed to fetch' ? 'Fără net: încearcă când ai semnal.' : e.message; }
+}
+async function applyAccount(a) {
+  const m = me();
+  account = { email: a.email, token: a.token };
+  localStorage.setItem(ACCT_KEY, JSON.stringify(account));
+  // același „tu” pe orice telefon: id-ul din gașcă + numele + avatarul vin din cont
+  const switched = a.crewId !== crewId();
+  localStorage.setItem(CREW_ID_KEY, a.crewId);
+  if (a.profile?.name) m.avatar.nickname = a.profile.name;
+  if (a.profile?.emoji) m.avatar.emoji = a.profile.emoji;
+  if (a.profile?.color) m.avatar.accentColor = a.profile.color;
+  saveAvatars(demoCrew);
+  $('acct-pin').value = '';
+  if (a.crewCode && (switched || realCrew?.code !== a.crewCode)) {
+    try { await joinCrew(a.crewCode); } catch { /* gașca a expirat: rămâi fără */ }
+  } else if (!a.crewCode && realCrew) syncAccount({ crewCode: realCrew.code });
+  drawAccount();
+  openCrewDlg();
+  refresh();
+  showBanner(a.created ? `🔐 Cont confirmat: ${a.email}. Pe alt telefon intri cu același PIN.` : `👋 Bine ai revenit, ${me().name}!${a.crewCode ? ' Gașca ta e înapoi.' : ''}`);
 }
 async function logoutAccount() {
   await acctReq('POST', '/api/crew/account/logout').catch(() => {});
@@ -2055,6 +2082,8 @@ async function main() {
   $('acct-login').addEventListener('click', loginAccount);
   $('acct-pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') loginAccount(); });
   $('acct-logout').addEventListener('click', logoutAccount);
+  $('acct-confirm').addEventListener('click', confirmAccount);
+  $('acct-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') confirmAccount(); });
   drawAccount();
   $('crew-close').addEventListener('click', () => $('crew-dlg').close());
   $('crew-close2').addEventListener('click', () => $('crew-dlg').close());

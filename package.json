@@ -13,7 +13,9 @@
     "test:all": "vitest run && npm --prefix services/api test"
   },
   "dependencies": {
+    "@types/nodemailer": "^8.0.2",
     "express": "^4.21.2",
+    "nodemailer": "^10.6.6",
     "three": "^0.171.0"
   },
   "devDependencies": {

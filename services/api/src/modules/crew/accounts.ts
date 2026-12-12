@@ -16,6 +16,8 @@ export interface Account {
   tokens: string[];
   createdAt: number;
   fails?: { n: number; at: number };
+  verified?: boolean; // conturile vechi (fără câmp) contează ca verificate
+  verify?: { hash: string; exp: number; tries: number; sentAt: number };
 }
 
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;
@@ -29,6 +31,8 @@ const cleanProfile = (p: unknown) => {
   const color = s(o.color, 9);
   return { name: s(o.name, 20) || undefined, emoji: s(o.emoji, 8) || undefined, color: color && /^#[0-9a-f]{3,8}$/i.test(color) ? color : undefined };
 };
+export const VERIFY_TTL_MS = 15 * 60_000;
+const newCode = () => String(100000 + (randomBytes(4).readUInt32BE(0) % 900000));
 const view = (a: Account, token: string) => ({ email: a.email, crewId: a.crewId, profile: a.profile, crewCode: a.crewCode, token });
 
 export class Accounts {
@@ -51,8 +55,10 @@ export class Accounts {
       const salt = randomBytes(12).toString('hex');
       const deviceId = typeof b.deviceCrewId === 'string' && /^crew-[0-9a-f]{6,40}$/.test(b.deviceCrewId) ? b.deviceCrewId : 'crew-' + randomBytes(9).toString('hex');
       const crewCode = typeof b.crewCode === 'string' && /^PINK-[A-Z0-9]{4}$/.test(b.crewCode) ? b.crewCode : null;
-      const acc: Account = { email, salt, pinHash: hash(pin, salt), crewId: deviceId, profile: cleanProfile(b.profile), crewCode, tokens: [token], createdAt: now };
-      return { ok: true as const, created: true, account: view(this.save(acc), token) };
+      const acc: Account = { email, salt, pinHash: hash(pin, salt), crewId: deviceId, profile: cleanProfile(b.profile), crewCode, tokens: [], createdAt: now, verified: false };
+      const code = this.startVerify(acc, now);
+      this.save(acc);
+      return { ok: true as const, created: true, needsVerify: true as const, email, code };
     }
     if (a.fails && a.fails.n >= MAX_FAILS && now - a.fails.at < LOCK_MS) return { ok: false as const, status: 429, error: 'Prea multe încercări. Mai încearcă peste 10 minute.' };
     const good = timingSafeEqual(Buffer.from(hash(pin, a.salt), 'hex'), Buffer.from(a.pinHash, 'hex'));
@@ -62,8 +68,44 @@ export class Accounts {
       return { ok: false as const, status: 401, error: 'PIN greșit pentru acest email' };
     }
     a.fails = undefined;
+    if (a.verified === false) {
+      // contul nu e confirmat încă: retrimitem codul (cel mult o dată la 30 s)
+      const code = a.verify && now - a.verify.sentAt < 30_000 ? null : this.startVerify(a, now);
+      this.save(a);
+      return { ok: true as const, created: false, needsVerify: true as const, email, code };
+    }
     a.tokens = [...a.tokens, token].slice(-10); // max 10 telefoane/tab-uri conectate
     return { ok: true as const, created: false, account: view(this.save(a), token) };
+  }
+
+  private startVerify(a: Account, now: number) {
+    const code = newCode();
+    const salt = a.salt;
+    a.verify = { hash: hash(code, salt + ':v'), exp: now + VERIFY_TTL_MS, tries: 0, sentAt: now };
+    return code;
+  }
+
+  /** Confirmă emailul cu codul de 6 cifre primit pe mail (sau afișat în terminal în modul demo). */
+  verify(body: unknown, now = Date.now()) {
+    const b = (body ?? {}) as Record<string, unknown>;
+    const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
+    const code = typeof b.code === 'string' ? b.code.replace(/\s/g, '') : '';
+    const a = this.load(email);
+    if (!a) return { ok: false as const, status: 404, error: 'Nu există cont cu acest email' };
+    if (a.verified !== false) return { ok: false as const, status: 409, error: 'Contul e deja confirmat: intră cu PIN-ul' };
+    const v = a.verify;
+    if (!v || now > v.exp) return { ok: false as const, status: 410, error: 'Codul a expirat: apasă din nou „Intră” ca să primești altul' };
+    if (v.tries >= 5) return { ok: false as const, status: 429, error: 'Prea multe coduri greșite: cere un cod nou' };
+    if (!/^\d{6}$/.test(code) || !timingSafeEqual(Buffer.from(hash(code, a.salt + ':v'), 'hex'), Buffer.from(v.hash, 'hex'))) {
+      v.tries++;
+      this.save(a);
+      return { ok: false as const, status: 401, error: 'Cod greșit' };
+    }
+    const token = randomBytes(18).toString('hex');
+    a.verified = true;
+    a.verify = undefined;
+    a.tokens = [token];
+    return { ok: true as const, account: view(this.save(a), token) };
   }
 
   /** Telefonul ține contul la zi: gașca curentă și profilul. */

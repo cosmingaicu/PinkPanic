@@ -253,3 +253,8 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - Buton ◎ „Unde sunt eu”.
 - **🔦 Lanterna sincronizată** (gașca reală): când pornești lanterna pe un prieten, telefonul lui se deschide singur pe ecranul „X te caută!” și clipește în **exact aceleași culori** (codul e calculat din id-urile reale ale amândurora). „Ne-am găsit!” pe oricare telefon oprește lanterna la amândoi, cu confetti. `PUT /api/crew/groups/:code/beacon {me, to|null, found?}`.
 - Reparat: lanterna închisă imediat după pornire lăsa raza pe hartă (pornirea asincronă continua după închidere).
+
+## 🔐 Cont email + PIN + cod de confirmare
+- `POST /api/crew/account/login {email, pin}`: cont nou -> 202 `{needsVerify, sentBy: 'email'|'terminal'}`; cont confirmat -> 200 + token.
+- `POST /api/crew/account/verify {email, code}` -> 201 + token. Cod de 6 cifre, valabil 15 min, maxim 5 încercări.
+- Email real: `SMTP_USER` / `SMTP_PASS` în `.env` din rădăcină (vezi `.env.example`). Fără ele, codul se afișează în terminalul `npm run dev:full`.

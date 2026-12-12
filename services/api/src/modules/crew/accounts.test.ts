@@ -1,22 +1,40 @@
 import { describe, it, expect } from 'vitest';
+import express from 'express';
 import request from 'supertest';
-import { createDevApp } from '../routing/dev-server';
-import { RoutingStore } from '../routing/store';
 import { Accounts } from './accounts';
+import { mountAccountRoutes } from './accounts.router';
 
-describe('🔐 cont cu email + PIN', () => {
-  it('prima dată creează contul, apoi îl recuperezi pe alt telefon cu același PIN', () => {
+const signup = (a: Accounts, body: object, now = 0) => {
+  const r = a.login(body, now);
+  if (!r.ok || !('needsVerify' in r) || !r.code) throw new Error('fără cod');
+  const v = a.verify({ email: r.email, code: r.code }, now + 1);
+  if (!v.ok) throw new Error(v.error);
+  return v.account;
+};
+
+describe('🔐 cont cu email + PIN + cod de confirmare', () => {
+  it('cont nou -> cod pe email -> confirmat; apoi îl recuperezi pe alt telefon cu același PIN', () => {
     const a = new Accounts();
-    const c = a.login({ email: ' Eve@Mail.ro ', pin: '1234', deviceCrewId: 'crew-abc123', profile: { name: 'Eve', emoji: '🦄', color: '#ff4fa3' } });
-    expect(c).toMatchObject({ ok: true, created: true, account: { email: 'eve@mail.ro', crewId: 'crew-abc123', profile: { name: 'Eve' } } });
-    const tok = c.ok ? c.account.token : '';
-    expect(a.update(tok, { crewCode: 'PINK-AB12' }).ok).toBe(true);
+    const first = a.login({ email: ' Eve@Mail.ro ', pin: '1234', deviceCrewId: 'crew-abc123', profile: { name: 'Eve' } });
+    expect(first).toMatchObject({ ok: true, needsVerify: true, email: 'eve@mail.ro' });
+    expect(first.ok && 'code' in first && first.code).toMatch(/^\d{6}$/);
+    expect(a.verify({ email: 'eve@mail.ro', code: '000000' })).toMatchObject({ ok: false, status: 401 });
+    const acc = a.verify({ email: 'eve@mail.ro', code: first.ok && 'code' in first ? first.code : '' });
+    expect(acc).toMatchObject({ ok: true, account: { crewId: 'crew-abc123', profile: { name: 'Eve' } } });
+    expect(a.update(acc.ok ? acc.account.token : '', { crewCode: 'PINK-AB12' }).ok).toBe(true);
     const again = a.login({ email: 'eve@mail.ro', pin: '1234', deviceCrewId: 'crew-other99' });
     expect(again).toMatchObject({ ok: true, created: false, account: { crewId: 'crew-abc123', crewCode: 'PINK-AB12' } });
   });
+  it('fără confirmare nu primești token; codul expiră după 15 min', () => {
+    const a = new Accounts();
+    const r = a.login({ email: 'x@y.ro', pin: '1111' }, 0);
+    expect(r.ok && 'account' in r).toBe(false);
+    expect(a.login({ email: 'x@y.ro', pin: '1111' }, 1000)).toMatchObject({ needsVerify: true, code: null }); // prea repede: nu retrimite
+    expect(a.verify({ email: 'x@y.ro', code: r.ok && 'code' in r ? r.code : '' }, 16 * 60_000)).toMatchObject({ status: 410 });
+  });
   it('PIN greșit -> 401; după 5 greșeli -> blocat 10 min; email/PIN invalid -> 400', () => {
     const a = new Accounts();
-    a.login({ email: 'ana@x.ro', pin: '0000' }, 0);
+    signup(a, { email: 'ana@x.ro', pin: '0000' });
     expect(a.login({ email: 'ana@x.ro', pin: '1111' }, 1)).toMatchObject({ ok: false, status: 401 });
     for (let i = 0; i < 5; i++) a.login({ email: 'ana@x.ro', pin: '1111' }, 2);
     expect(a.login({ email: 'ana@x.ro', pin: '0000' }, 3)).toMatchObject({ ok: false, status: 429 });
@@ -24,14 +42,21 @@ describe('🔐 cont cu email + PIN', () => {
     expect(a.login({ email: 'nu-e-email', pin: '1234' })).toMatchObject({ status: 400 });
     expect(a.login({ email: 'a@b.ro', pin: '12' })).toMatchObject({ status: 400 });
   });
-  it('API: login -> PUT cu token -> logout invalidează tokenul', async () => {
-    const { app } = createDevApp(new RoutingStore());
+  it('API: login -> 202 + cod trimis -> verify -> token -> logout îl invalidează', async () => {
+    const app = express(); app.use(express.json());
+    const router = express.Router();
+    const sent: string[] = [];
+    mountAccountRoutes(router, new Accounts(), async (_e, code) => { sent.push(code); return 'terminal'; });
+    app.use(router);
     const r = await request(app).post('/api/crew/account/login').send({ email: 'm@x.ro', pin: '4321' });
-    expect(r.status).toBe(201);
-    expect(r.body).not.toHaveProperty('pinHash');
-    const u = await request(app).put('/api/crew/account').set('x-account-token', r.body.token).send({ crewCode: 'PINK-ZZ22' });
+    expect(r.status).toBe(202);
+    expect(r.body).toMatchObject({ needsVerify: true, sentBy: 'terminal' });
+    expect(JSON.stringify(r.body)).not.toContain(sent[0]); // codul NU vine în răspuns
+    const v = await request(app).post('/api/crew/account/verify').send({ email: 'm@x.ro', code: sent[0] });
+    expect(v.status).toBe(201);
+    const u = await request(app).put('/api/crew/account').set('x-account-token', v.body.token).send({ crewCode: 'PINK-ZZ22' });
     expect(u.body.crewCode).toBe('PINK-ZZ22');
-    await request(app).post('/api/crew/account/logout').set('x-account-token', r.body.token);
-    expect((await request(app).put('/api/crew/account').set('x-account-token', r.body.token).send({})).status).toBe(401);
+    await request(app).post('/api/crew/account/logout').set('x-account-token', v.body.token);
+    expect((await request(app).put('/api/crew/account').set('x-account-token', v.body.token).send({})).status).toBe(401);
   });
 });

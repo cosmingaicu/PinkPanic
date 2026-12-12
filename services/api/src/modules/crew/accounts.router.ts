@@ -1,15 +1,26 @@
 import type { Router, Request, Response } from 'express';
 import type { Accounts } from './accounts';
+import { createMailer, type SendCode } from './mailer';
 
 // POST /api/crew/account/login {email, pin, deviceCrewId?, profile?, crewCode?} -> {email, crewId, profile, crewCode, token}
 // PUT  /api/crew/account  (X-Account-Token) {crewCode?, profile?}               -> contul la zi
 // POST /api/crew/account/logout (X-Account-Token)
-export function mountAccountRoutes(router: Router, accounts: Accounts) {
+// POST /api/crew/account/verify {email, code}                                   -> confirmă emailul, primești tokenul
+export function mountAccountRoutes(router: Router, accounts: Accounts, sendCode: SendCode = createMailer()) {
   const tok = (req: Request) => String(req.header('x-account-token') ?? '');
-  router.post('/api/crew/account/login', (req: Request, res: Response) => {
+  router.post('/api/crew/account/login', async (req: Request, res: Response) => {
     const r = accounts.login(req.body);
     if (!r.ok) return res.status(r.status).json({ error: r.error });
-    res.status(r.created ? 201 : 200).json({ ...r.account, created: r.created });
+    if ('needsVerify' in r) {
+      const sentBy = r.code ? await sendCode(r.email, r.code) : 'already';
+      return res.status(202).json({ needsVerify: true, email: r.email, created: r.created, sentBy });
+    }
+    res.status(200).json({ ...r.account, created: false });
+  });
+  router.post('/api/crew/account/verify', (req: Request, res: Response) => {
+    const r = accounts.verify(req.body);
+    if (!r.ok) return res.status(r.status).json({ error: r.error });
+    res.status(201).json({ ...r.account, created: true });
   });
   router.put('/api/crew/account', (req: Request, res: Response) => {
     const r = accounts.update(tok(req), req.body);

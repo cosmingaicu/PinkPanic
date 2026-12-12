@@ -178,7 +178,11 @@
         <input id="acct-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" placeholder="PIN" />
         <button class="btn small primary" id="acct-login" type="button">Intră</button>
       </div>
-      <small>Prima dată îți alegi un PIN de 4 cifre. Pe alt telefon sau în incognito intri cu același email și PIN.</small>
+      <small id="acct-help">Prima dată îți alegi un PIN de 4 cifre și primești un cod pe email. Pe alt telefon sau în incognito intri cu același email și PIN.</small>
+      <div class="acct-row hidden" id="acct-verify">
+        <input id="acct-code" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="Codul de 6 cifre" />
+        <button class="btn small primary" id="acct-confirm" type="button">Confirmă</button>
+      </div>
     </div>
     <div class="acct in hidden" id="acct-in"><span id="acct-who"></span><button class="btn small ghost" id="acct-logout" type="button">Ieși din cont</button></div>
     <div id="crew-in">
