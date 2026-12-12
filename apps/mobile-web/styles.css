@@ -568,3 +568,11 @@ body.sheet-hidden .gps-chip { bottom: calc(76px + env(safe-area-inset-bottom)); 
 .pf-batt .batt-pick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .pf-batt .chip { font: inherit; font-size: 13px; font-weight: 800; color: #fff; background: #ffffff14; border: 1px solid #ffffff2a; border-radius: 999px; padding: 6px 11px; cursor: pointer; }
 .pf-batt .chip.on { background: #ff4fa3; border-color: #fff; }
+/* 📲 aplicație instalabilă */
+.install-card { display: flex; align-items: center; gap: 10px; width: 100%; margin: 4px 0 6px; padding: 8px 10px; border-radius: 16px; cursor: pointer; color: #fff; background: #ffffff10; border: 1px solid #ff4fa366; box-sizing: border-box; }
+.install-card img { width: 40px; height: 40px; border-radius: 10px; flex: none; }
+.install-card .wc-txt { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.install-card small { opacity: .8; font-size: 12px; }
+.install-card .ic-x { flex: none; background: none; border: 0; color: #fff9; font-size: 16px; cursor: pointer; padding: 6px; }
+.install-ios ol { padding-left: 20px; line-height: 1.7; }
+.install-ios p { opacity: .8; font-size: 13px; }

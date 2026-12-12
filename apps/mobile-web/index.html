@@ -3,7 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>FestivalOS · Connect</title>
+  <title>PINK PANIC · FestivalOS</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#0b0614" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PINK PANIC" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="./sos.css" />
   <script type="importmap">
@@ -104,6 +112,11 @@
     <div class="options hidden" id="options">
       <div class="options-title">Alte puncte de întâlnire</div>
       <div class="options-list" id="options-list"></div>
+    </div>
+    <div class="install-card hidden" id="install-card" role="button" tabindex="0">
+      <img src="/icons/icon-192.png" alt="" />
+      <span class="wc-txt"><b>📲 Instalează aplicația</b><small></small></span>
+      <button class="ic-x" aria-label="Nu acum">✕</button>
     </div>
     <button class="wrap-card" id="wrap-card">
       <span class="wc-ico">🎁</span>
@@ -280,5 +293,16 @@
   <script type="module" src="./app.js"></script>
   <script type="module" src="./offline.js"></script>
   <script type="module" src="./advisories.js"></script>
+  <dialog id="install-ios" class="sheet install-ios">
+    <h3>📲 PINK PANIC pe ecranul tău</h3>
+    <ol>
+      <li>Apasă butonul <b>Distribuie</b> ⬆️ din Safari (jos)</li>
+      <li>Alege <b>„Adaugă pe ecranul principal”</b></li>
+      <li>Apasă <b>Adaugă</b>: apare iconița PINK PANIC</li>
+    </ol>
+    <p>Se deschide full-screen, fără bara Safari, și merge și fără semnal.</p>
+    <form method="dialog"><button class="btn primary">Am înțeles</button></form>
+  </dialog>
+  <script type="module" src="./install.js"></script>
 </body>
 </html>
