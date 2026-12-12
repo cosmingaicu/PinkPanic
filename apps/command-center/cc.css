@@ -256,3 +256,8 @@ body { -webkit-font-smoothing: antialiased; line-height: 1.4; }
 .node-label { font-size: 2.2px; font-weight: 650; stroke-width: 1px; stroke: #0f0b1a; stroke-linejoin: round; }
 .edge-id { font-size: 1.9px; opacity: .45; }
 svg g:hover > .edge-id { opacity: 1; fill: var(--ink); }
+/* simplificare: subtitlurile tehnice din titluri dispar, cardurile respiră */
+.card h2 small { display: none; }
+.card h2 .badge { display: inline-grid; }
+/* prognoză: o singură recomandare pe zonă, primul card le arată pe toate */
+#fc-list > li:not(:first-child) .fc-recs .rec:not(:first-child) { display: none; }

@@ -473,8 +473,8 @@ function setMode(mode) {
   $('mode-close').setAttribute('aria-pressed', String(mode === 'close'));
   $('mode-crowd').setAttribute('aria-pressed', String(mode === 'crowd'));
   $('map-hint').textContent = mode === 'close'
-    ? 'Click pe o alee ca s-o închizi sau s-o redeschizi (ciornă). Apoi „Publică”.'
-    : 'Click pe o alee sau un loc, apoi mută sliderul. Telefoanele se actualizează imediat.';
+    ? 'Click pe o alee ca s-o închizi, apoi „Publică”.'
+    : 'Click pe un loc, apoi mută sliderul.';
   if (mode === 'close' && state.selected?.type === 'node') state.selected = null;
   renderAll();
 }

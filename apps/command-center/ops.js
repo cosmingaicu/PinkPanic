@@ -116,7 +116,7 @@ export function initOps(ctx) {
     if (!box || !map || !st.heat) return;
     st.forecast = forecast({ heat: st.heat, lineup: st.lineup, map, nowMs: Date.now() });
     box.replaceChildren();
-    const top = st.forecast.slice(0, 4);
+    const top = st.forecast.slice(0, 3);
     if (!top.length || st.heat.total === 0) {
       box.innerHTML = '<li class="muted">Nicio mulțime pe hartă. Pornește simularea sau deschide aplicația pe telefoane.</li>';
       return;
