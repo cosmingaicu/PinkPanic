@@ -1,0 +1,41 @@
+{
+  "festivalId": "hackstage-demo",
+  "graphVersion": 1,
+  "units": "schematic: x,y in 0-100, meters estimated",
+  "nodes": [
+    { "id": "gate",         "label": "Intrare",         "x": 50, "y": 94, "kind": "location", "meetable": true,  "crowd": 40 },
+    { "id": "medical",      "label": "Punct medical",   "x": 18, "y": 84, "kind": "location", "meetable": false },
+    { "id": "j-south",      "label": "Intersecție sud", "x": 50, "y": 76, "kind": "junction" },
+    { "id": "j-west",       "label": "Intersecție vest","x": 25, "y": 60, "kind": "junction" },
+    { "id": "j-east",       "label": "Intersecție est", "x": 75, "y": 60, "kind": "junction" },
+    { "id": "info",         "label": "Info Point",      "x": 50, "y": 50, "kind": "location", "meetable": true,  "crowd": 0 },
+    { "id": "j-north",      "label": "Intersecție nord","x": 50, "y": 26, "kind": "junction" },
+    { "id": "stage-main",   "label": "Scena principală","x": 50, "y": 8,  "kind": "location", "meetable": true,  "crowd": 120 },
+    { "id": "stage-second", "label": "Scena 2",         "x": 12, "y": 34, "kind": "location", "meetable": true,  "crowd": 60 },
+    { "id": "food",         "label": "Food court",      "x": 88, "y": 34, "kind": "location", "meetable": true,  "crowd": 30 }
+  ],
+  "edges": [
+    { "id": "e1",  "from": "gate",       "to": "j-south",      "meters": 60,  "oneWay": false, "closed": false, "crowdPenalty": 1.0 },
+    { "id": "e2",  "from": "j-south",    "to": "info",         "meters": 75,  "oneWay": false, "closed": false, "crowdPenalty": 1.0 },
+    { "id": "e3",  "from": "j-south",    "to": "j-west",       "meters": 85,  "oneWay": false, "closed": false, "crowdPenalty": 1.0 },
+    { "id": "e4",  "from": "j-south",    "to": "j-east",       "meters": 85,  "oneWay": false, "closed": false, "crowdPenalty": 1.0 },
+    { "id": "e5",  "from": "j-west",     "to": "info",         "meters": 80,  "oneWay": false, "closed": false, "crowdPenalty": 1.0 },
+    { "id": "e6",  "from": "j-east",     "to": "info",         "meters": 80,  "oneWay": false, "closed": false, "crowdPenalty": 1.0 },
+    { "id": "e7",  "from": "info",       "to": "j-north",      "meters": 75,  "oneWay": false, "closed": false, "crowdPenalty": 1.2 },
+    { "id": "e8",  "from": "j-north",    "to": "stage-main",   "meters": 55,  "oneWay": false, "closed": false, "crowdPenalty": 1.5 },
+    { "id": "e9",  "from": "j-west",     "to": "stage-second", "meters": 85,  "oneWay": false, "closed": false, "crowdPenalty": 1.0 },
+    { "id": "e10", "from": "j-east",     "to": "food",         "meters": 85,  "oneWay": false, "closed": false, "crowdPenalty": 1.0 },
+    { "id": "e11", "from": "stage-second","to": "j-north",     "meters": 125, "oneWay": false, "closed": false, "crowdPenalty": 1.0 },
+    { "id": "e12", "from": "food",       "to": "j-north",      "meters": 125, "oneWay": false, "closed": false, "crowdPenalty": 1.0 },
+    { "id": "e13", "from": "medical",    "to": "j-west",       "meters": 75,  "oneWay": false, "closed": false, "crowdPenalty": 1.0 },
+    { "id": "e14", "from": "medical",    "to": "gate",         "meters": 95,  "oneWay": false, "closed": false, "crowdPenalty": 1.0 }
+  ],
+  "zones": [
+    { "id": "entrance", "type": "entrance",  "label": "Intrare",          "nodeId": "gate" },
+    { "id": "main",     "type": "stage",     "label": "Scena principală", "nodeId": "stage-main" },
+    { "id": "second",   "type": "stage",     "label": "Scena 2",          "nodeId": "stage-second" },
+    { "id": "food",     "type": "food",      "label": "Food court",       "nodeId": "food" },
+    { "id": "medical",  "type": "medical",   "label": "Punct medical",    "nodeId": "medical" },
+    { "id": "info",     "type": "info",      "label": "Info Point",       "nodeId": "info" }
+  ]
+}
