@@ -1,5 +1,6 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import type { CollectionLike } from './groups';
+import { cleanSpec } from './groups';
 
 /**
  * 🔐 Cont simplu cu email + PIN (fără parole, fără email trimis): ca să nu-ți pierzi gașca, numele și
@@ -11,7 +12,7 @@ export interface Account {
   salt: string;
   pinHash: string;
   crewId: string;
-  profile: { name?: string; emoji?: string; color?: string };
+  profile: { name?: string; emoji?: string; color?: string; avatarSpec?: Record<string, unknown> };
   crewCode: string | null;
   places?: Record<string, string>; // 📌 Locurile mele: cort / mașină -> id-ul locului de pe hartă
   tokens: string[];
@@ -32,7 +33,7 @@ const cleanProfile = (p: unknown) => {
   const o = (p ?? {}) as Record<string, unknown>;
   const s = (v: unknown, n: number) => (typeof v === 'string' ? v.trim().slice(0, n) : undefined);
   const color = s(o.color, 9);
-  return { name: s(o.name, 20) || undefined, emoji: s(o.emoji, 8) || undefined, color: color && /^#[0-9a-f]{3,8}$/i.test(color) ? color : undefined };
+  return { name: s(o.name, 20) || undefined, emoji: s(o.emoji, 8) || undefined, color: color && /^#[0-9a-f]{3,8}$/i.test(color) ? color : undefined, avatarSpec: cleanSpec(o.avatarSpec) };
 };
 export const VERIFY_TTL_MS = 15 * 60_000;
 const newCode = () => String(100000 + (randomBytes(4).readUInt32BE(0) % 900000));

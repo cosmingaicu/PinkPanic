@@ -915,8 +915,8 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
       tex.colorSpace = THREE.SRGBColorSpace;
       const pin = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, opacity: lead.status === 'stale' ? 0.55 : 1 }));
       pin.center.set(0.5, 0.08);
-      const sc = hl ? 11 : 9;
-      pin.scale.set(sc, sc * (210 / 256), 1);
+      const sc = (hl ? 11 : 9) * (tex.image.height > 250 ? 1.6 : 1); // avatarul întreg: cartonaș mai mare
+      pin.scale.set(sc, sc * (tex.image.height / tex.image.width), 1); // cu avatar: cartonaș mai înalt
       pin.renderOrder = 12;
       pin.position.copy(P(byId[nodeId])).setY(3);
       pin.userData.memberIds = ms.map((x) => x.id);

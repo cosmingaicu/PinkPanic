@@ -132,3 +132,23 @@ describe('🔦 lanterna sincronizată', () => {
     expect(v.ok && v.group.owner).toBe(ana.id);
   });
 });
+
+describe('🧑‍🎤 avatarul din Avatar Mode în gașcă', () => {
+  it('spec-ul mic ajunge la prieteni; cel prea mare sau cu „<” e ignorat', async () => {
+    const { cleanSpec } = await import('./groups');
+    const g = new CrewGroups(new RoutingStore());
+    const spec = { schemaVersion: 2, hairId: 'hair-short', accentColor: '#32F313', accessoryIds: [] };
+    const c = g.create('X', { ...eve, avatarSpec: spec } as typeof eve, T0);
+    const code = c.ok ? c.group.code : '';
+    g.join(code, ana, T0);
+    const v = g.get(code, ana.id, T0);
+    expect(v.ok && v.group.members.find((m) => m.id === eve.id)?.avatarSpec).toEqual(spec);
+    // heartbeat fără spec nu îl șterge (update păstrează ce era)
+    g.update(code, eve.id, { nodeId: 'food' }, T0 + 1000);
+    const v2 = g.get(code, ana.id, T0 + 1000);
+    expect(v2.ok && v2.group.members.find((m) => m.id === eve.id)?.avatarSpec).toEqual(spec);
+    expect(cleanSpec({ x: 'a'.repeat(5000) })).toBeUndefined();
+    expect(cleanSpec({ x: '<script>' })).toBeUndefined();
+    expect(cleanSpec([1, 2])).toBeUndefined();
+  });
+});

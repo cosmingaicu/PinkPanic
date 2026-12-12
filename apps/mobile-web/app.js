@@ -5,6 +5,7 @@ import { createStepDetector, headingFrom, stepOnMap } from './pdr-core.js';
 import { planOffline } from './offline-route.js';
 import { queueMinutes, queueWord, matchStand, pinCanvas, WALK_M_PER_MIN as EX_WALK } from './explore.js';
 import { subscribeRoutes } from './realtime.js';
+import { mySpec, apply as applyMaria, faceHtml, render as renderMaria } from './avatar-maria.js';
 import { defaultAvatar, loadSaved, saveAvatars, ACCENTS, HAIR_COLORS, EMOJIS, HAIR, OUTFITS } from './avatar.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -238,8 +239,17 @@ function drawMap() {
     const lead = ms.find((m) => m.id === state.selected) ?? ms[0];
     const cx = n.x + 3.2, cy = n.y - 3.2;
     const g = el('g', { class: 'bubble2d' + (lead.status === 'stale' ? ' stale' : ''), transform: `translate(${cx} ${cy})` });
-    g.append(el('circle', { r: 2.6, fill: lead.color, stroke: lead.id === 'me' ? '#ff4fa3' : '#fff', 'stroke-width': 0.55 }));
-    g.append(el('text', { y: 0.95, 'text-anchor': 'middle', class: 'member-emoji big' }, lead.avatar.emoji || lead.name[0]));
+    if (lead.avatar.figureUrl) {
+      // tot avatarul din Avatar Mode: cartonaș cu figurina, cu vârf spre loc (mai mare decât bulele)
+      g.setAttribute('transform', `translate(${n.x + 4.2} ${n.y - 6.2}) scale(1.7)`);
+      const stroke = lead.id === 'me' ? '#ff4fa3' : '#fff';
+      g.append(el('path', { d: 'M-0.9 2.4 L0 3.6 L0.9 2.4 Z', fill: stroke }));
+      g.append(el('rect', { x: -2.7, y: -3.6, width: 5.4, height: 6.1, rx: 0.9, fill: lead.color, stroke, 'stroke-width': 0.4 }));
+      g.append(el('image', { href: lead.avatar.figureUrl, x: -2.5, y: -3.4, width: 5, height: 5.6, preserveAspectRatio: 'xMidYMax meet' }));
+    } else {
+      g.append(el('circle', { r: 2.6, fill: lead.color, stroke: lead.id === 'me' ? '#ff4fa3' : '#fff', 'stroke-width': 0.55 }));
+      g.append(el('text', { y: 0.95, 'text-anchor': 'middle', class: 'member-emoji big' }, lead.avatar.emoji || lead.name[0]));
+    }
     if (ms.length > 1) {
       g.append(el('circle', { cx: 2.2, cy: 1.9, r: 1.25, fill: '#15112a', stroke: '#fff', 'stroke-width': 0.25 }));
       g.append(el('text', { x: 2.2, y: 2.45, 'text-anchor': 'middle', class: 'bubble-count' }, '+' + (ms.length - 1)));
@@ -261,6 +271,8 @@ function drawMap() {
   for (const l of layers) {
     try { l.draw2d?.(svg, { state, node, el }); } catch (err) { console.warn('layer', l.id, err); }
   }
+  // prietenii (cu avatarul) stau deasupra pin-urilor de standuri
+  for (const g of svg.querySelectorAll('.bubble2d')) svg.append(g);
 }
 
 // ---------- mulțimea LIVE (toți participanții, anonim) ----------
@@ -350,7 +362,7 @@ function openZone(id) {
       ? friends.map((m) => {
           const b = document.createElement('button');
           b.className = 'gc-row';
-          b.innerHTML = `<span class="bub" style="background:${m.color}">${m.avatar.emoji}<i style="background:${STATUS_DOT[m.status]}"></i></span>
+          b.innerHTML = `<span class="bub" style="background:${m.color}">${faceHtml(m.avatar)}<i style="background:${STATUS_DOT[m.status]}"></i></span>
             <b>${m.id === 'me' ? `${m.name} (tu)` : m.name}</b><small>${ago(m)}</small><span class="chev">›</span>`;
           b.addEventListener('click', () => openFriend(m.id, hereWith(m)));
           return b;
@@ -663,7 +675,7 @@ function openFindPicker() {
       const b = document.createElement('button');
       b.className = 'fr';
       b.dataset.id = m.id;
-      b.innerHTML = `<span class="bub" style="background:${m.color}">${m.avatar.emoji}</span><span class="nm">${m.name}</span><span class="ago">${node(m.nodeId).label.replace(' · Pink', '')}</span><span class="tick">✓</span>`;
+      b.innerHTML = `<span class="bub" style="background:${m.color}">${faceHtml(m.avatar)}</span><span class="nm">${m.name}</span><span class="ago">${node(m.nodeId).label.replace(' · Pink', '')}</span><span class="tick">✓</span>`;
       b.addEventListener('click', () => { sel.has(m.id) ? sel.delete(m.id) : sel.add(m.id); upd(); });
       return b;
     }),
@@ -1089,7 +1101,7 @@ navigator.getBattery?.().then((b) => {
 function meForCrew() {
   const m = me();
   const live = gps.pos && Date.now() - gps.pos.at < 60_000 ? { x: +gps.pos.x.toFixed(2), y: +gps.pos.y.toFixed(2) } : {};
-  return { id: crewId(), name: m.name, emoji: m.avatar.emoji || '🙂', color: m.color, nodeId: m.nodeId, ...live, sharing: m.status !== 'sharing_off', ...(vibe?.running ? { energy: vibe.value } : {}), ...(applyBatt(), m.battery != null ? { battery: m.battery, charging: !!m.charging, batteryManual: !!m.batteryManual, ...(m.batteryManual ? { batteryAgeMin: m.batteryAgeMin } : {}) } : {}) };
+  return { id: crewId(), name: m.name, emoji: m.avatar.emoji || '🙂', color: m.color, ...(m.avatar.mspec ? { avatarSpec: m.avatar.mspec } : {}), nodeId: m.nodeId, ...live, sharing: m.status !== 'sharing_off', ...(vibe?.running ? { energy: vibe.value } : {}), ...(applyBatt(), m.battery != null ? { battery: m.battery, charging: !!m.charging, batteryManual: !!m.batteryManual, ...(m.batteryManual ? { batteryAgeMin: m.batteryAgeMin } : {}) } : {}) };
 }
 const demoCrew = state.members;
 function applyGroup(g) {
@@ -1100,7 +1112,7 @@ function applyGroup(g) {
     .filter((m) => m.id !== crewId())
     .map((m, i) => {
       const nodeId = m.nodeId ?? (m.x != null ? nearestLocation(state.map, m.x, m.y)?.id : null) ?? prev[m.id]?.nodeId ?? me().nodeId;
-      const avatar = { ...defaultAvatar(m.name, i + 1), nickname: m.name, accentColor: m.color, emoji: m.emoji };
+      const avatar = applyMaria({ ...defaultAvatar(m.name, i + 1), nickname: m.name, accentColor: m.color, emoji: m.emoji }, m.avatarSpec, avatarsChanged);
       return { id: m.id, real: true, avatar, get name() { return this.avatar.nickname; }, get color() { return this.avatar.accentColor; }, status: m.status, nodeId, seenMin: m.seenMin, seenSec: m.seenSec, battery: m.battery, charging: m.charging, batteryManual: m.batteryManual, batteryAgeMin: m.batteryAgeMin, live: m.x != null ? { x: m.x, y: m.y } : null };
     });
   const before = JSON.stringify(state.members.map((m) => [m.id, m.nodeId, m.status]));
@@ -1308,6 +1320,8 @@ async function applyAccount(a) {
   if (a.profile?.name) m.avatar.nickname = a.profile.name;
   if (a.profile?.emoji) m.avatar.emoji = a.profile.emoji;
   if (a.profile?.color) m.avatar.accentColor = a.profile.color;
+  // avatarul din Avatar Mode vine și el din cont (telefon nou / incognito)
+  if (a.profile?.avatarSpec && !mySpec()) { try { localStorage.setItem('pinkpanic.saved', JSON.stringify(a.profile.avatarSpec)); } catch { /* */ } loadMyAvatar(); }
   saveAvatars(demoCrew);
   $('acct-pin').value = '';
   // 📌 locurile mele: ce e în cont câștigă; dacă contul nu are încă, urcăm ce e pe telefon
@@ -1355,7 +1369,7 @@ function drawCrewList() {
     const d = document.createElement('div');
     d.className = 'crew-m';
     const crown = (isMe ? crewId() : m.id) === realCrew?.owner ? ' 👑' : '';
-    d.innerHTML = `<span class="bub" style="background:${m.color}">${m.avatar.emoji}</span><span class="nm">${isMe ? m.name + ' (tu)' : m.name}${crown}<small>${isMe ? '' : m.status === 'sharing_on' ? '' : STATUS_LABEL[m.status]}</small></span>`;
+    d.innerHTML = `<span class="bub" style="background:${m.color}">${faceHtml(m.avatar)}</span><span class="nm">${isMe ? m.name + ' (tu)' : m.name}${crown}<small>${isMe ? '' : m.status === 'sharing_on' ? '' : STATUS_LABEL[m.status]}</small></span>`;
     if (boss && !isMe) {
       const x = Object.assign(document.createElement('button'), { className: 'btn small ghost', textContent: '✕ Scoate', title: `Scoate-l pe ${m.name} din gașcă` });
       x.addEventListener('click', () => kickMember(m));
@@ -1668,7 +1682,7 @@ function drawCrew() {
       const hidden = m.status === 'sharing_off' || m.status === 'offline';
       const where = hidden ? STATUS_LABEL[m.status] : node(m.nodeId)?.label + (m.status === 'stale' ? ' · veche' : '');
       li.innerHTML = `
-        <span class="dot" style="background:${m.color}">${m.avatar.emoji || m.name[0]}</span>
+        <span class="dot" style="background:${m.color}">${faceHtml(m.avatar, m.name[0])}</span>
         <span class="name">${m.name}<span class="where">${where}</span></span>`;
       li.addEventListener('click', () => {
         state.selected = state.selected === m.id ? null : m.id;
@@ -1737,7 +1751,7 @@ function drawFriendsRow() {
       const b = document.createElement('button');
       const hidden = m.status === 'sharing_off' || m.status === 'offline';
       b.className = 'fr' + (m.id === 'me' ? ' me' : '') + (hidden ? ' off' : '');
-      b.innerHTML = `<span class="bub" style="background:${m.color}">${m.avatar.emoji}<i style="background:${STATUS_DOT[m.status]}"></i></span>
+      b.innerHTML = `<span class="bub" style="background:${m.color}">${faceHtml(m.avatar)}<i style="background:${STATUS_DOT[m.status]}"></i></span>
         <span class="nm">${m.id === 'me' ? 'Eu' : m.name}</span><span class="ago">${ago(m)}</span>`;
       b.addEventListener('click', () => openFriend(m.id, hereWith(m)));
       return b;
@@ -1746,7 +1760,7 @@ function drawFriendsRow() {
     ...(state.members.length < 2 ? [Object.assign(document.createElement('button'), { className: 'fr add', innerHTML: '<span class="bub">➕</span><span class="nm">Adaugă</span><span class="ago">prieteni</span>', onclick: () => openCrewDlg() })] : []),
   );
   const mine = me();
-  $('btn-profile').textContent = mine.avatar.emoji;
+  $('btn-profile').innerHTML = faceHtml(mine.avatar);
   $('btn-profile').style.background = mine.color;
 }
 
@@ -1756,7 +1770,7 @@ function openFriendSilently() {
   const id = cardFor;
   const m = state.members.find((x) => x.id === id);
   if (!m) return;
-  $('fc-avatar').textContent = m.avatar.emoji;
+  $('fc-avatar').innerHTML = faceHtml(m.avatar);
   $('fc-avatar').style.background = m.color;
   $('fc-name').textContent = m.id === 'me' ? `${m.name} (tu)` : m.name;
 }
@@ -1766,7 +1780,7 @@ function openFriend(id, here = null) {
   cardFor = id;
   state.selected = id;
   const hidden = m.status === 'sharing_off' || m.status === 'offline';
-  $('fc-avatar').textContent = m.avatar.emoji;
+  $('fc-avatar').innerHTML = faceHtml(m.avatar);
   $('fc-avatar').style.background = m.color;
   $('fc-name').textContent = m.id === 'me' ? `${m.name} (tu)` : m.name;
   $('fc-meta').textContent = hidden
@@ -1778,7 +1792,7 @@ function openFriend(id, here = null) {
     ...others.map((o) => {
       const b = document.createElement('button');
       b.className = 'chip';
-      b.innerHTML = `<span style="background:${o.color}">${o.avatar.emoji}</span>${o.id === 'me' ? 'Tu' : o.name}`;
+      b.innerHTML = `<span style="background:${o.color}">${faceHtml(o.avatar)}</span>${o.id === 'me' ? 'Tu' : o.name}`;
       b.title = `Vezi ${o.name}`;
       b.addEventListener('click', () => openFriend(o.id, here));
       return b;
@@ -1827,7 +1841,7 @@ function openPlace(ids) {
     ...ms.map((m) => {
       const b = document.createElement('button');
       b.className = 'gc-row';
-      b.innerHTML = `<span class="bub" style="background:${m.color}">${m.avatar.emoji}<i style="background:${STATUS_DOT[m.status]}"></i></span>
+      b.innerHTML = `<span class="bub" style="background:${m.color}">${faceHtml(m.avatar)}<i style="background:${STATUS_DOT[m.status]}"></i></span>
         <b>${m.id === 'me' ? `${m.name} (tu)` : m.name}</b><small>${ago(m)}${battTxt(m) ? ' · ' + battTxt(m) : ''}</small><span class="chev">›</span>`;
       b.addEventListener('click', () => openFriend(m.id, ids));
       return b;
@@ -1934,7 +1948,7 @@ function openProfile(memberId) {
   const dlg = $('profile');
   const render = () => {
     $('pf-title').textContent = m.id === 'me' ? 'Profilul meu' : `Profil: ${m.name}`;
-    $('pf-preview').textContent = draft.emoji;
+    $('pf-preview').innerHTML = faceHtml(draft);
     $('pf-preview').style.background = draft.accentColor;
     $('pf-name').value = draft.nickname;
     // 🔋 iPhone: bateria se spune de aici (Safari nu o dă paginilor web)
@@ -1962,7 +1976,7 @@ function openProfile(memberId) {
     saveAvatars(state.members);
     dlg.close();
     refresh();
-    if (m.id === 'me') syncAccount({ profile: { name: m.avatar.nickname, emoji: m.avatar.emoji, color: m.avatar.accentColor } });
+    if (m.id === 'me') syncAccount({ profile: { name: m.avatar.nickname, emoji: m.avatar.emoji, color: m.avatar.accentColor, ...(m.avatar.mspec ? { avatarSpec: m.avatar.mspec } : {}) } });
   };
   $('pf-cancel').onclick = () => dlg.close();
   render();
@@ -2133,6 +2147,31 @@ async function reloadMap() {
   $('version').textContent = 'v' + state.map.routeVersion;
 }
 
+// ---------- 🧑‍🎤 avatarul din Avatar Mode = poza ta de profil + figurina ta pe hartă ----------
+var avTimer = null;
+function avatarsChanged() {
+  clearTimeout(avTimer);
+  avTimer = setTimeout(() => refresh(), 60);
+}
+var lastSpecKey = null;
+async function loadMyAvatar() {
+  const spec = mySpec();
+  const key = spec ? JSON.stringify(spec) : '';
+  if (key === lastSpecKey) return;
+  lastSpecKey = key;
+  const r = spec ? await renderMaria(spec) : null;
+  const m = me();
+  if (!m) return;
+  applyMaria(m.avatar, r ? r.spec : null);
+  if (r && m.avatar.nickname === 'Eu' && r.spec.nickname && r.spec.nickname !== 'NOVA') m.avatar.nickname = r.spec.nickname.slice(0, 16);
+  avatarsChanged();
+  if (r && account) syncAccount({ profile: { avatarSpec: r.spec } });
+}
+// când te întorci din Avatar Mode (alt tab sau „înapoi”), poza se actualizează singură
+window.addEventListener('pageshow', () => loadMyAvatar());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadMyAvatar(); });
+window.addEventListener('storage', (e) => { if (e.key?.startsWith('pinkpanic.')) loadMyAvatar(); });
+
 // ---------- pornire ----------
 async function main() {
   // serverul nu răspunde (oprit / alt IP / alt Wi-Fi) și nu avem hartă salvată: mesaj clar pe hartă + reîncercăm singuri
@@ -2152,6 +2191,7 @@ async function main() {
   drawLegend();
   updateSosLink();
   fillDestinations();
+  loadMyAvatar();
   drawCrew();
   drawMap();
 

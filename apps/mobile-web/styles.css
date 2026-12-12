@@ -608,3 +608,7 @@ body.sheet-hidden .gps-chip { bottom: calc(76px + env(safe-area-inset-bottom)); 
 .crew-m .bub { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 2px solid #fff; flex: none; }
 .crew-m .nm { flex: 1; font-weight: 700; display: flex; flex-direction: column; }
 .crew-m .nm small { font-weight: 500; opacity: .7; font-size: 11px; }
+/* 🧑‍🎤 avatarul din Avatar Mode în bule */
+.av-face { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.dot, .pf-preview, .fc-avatar, #btn-profile { overflow: hidden; }
+.pf-hint { display: block; opacity: .7; font-size: 12px; margin: -4px 0 8px; }

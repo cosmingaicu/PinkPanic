@@ -21,6 +21,7 @@ export interface CrewMemberLive {
   charging?: boolean;
   batteryManual?: boolean; // iPhone: procentul spus de om (Safari nu dă bateria)
   batteryAgeMin?: number;
+  avatarSpec?: Record<string, unknown>; // avatarul din Avatar Mode (Maria), desenat pe telefon
   lastSeen: number;
 }
 export interface CrewPact { nodeId: string; time: string; setAt: number; by: string }
@@ -147,7 +148,7 @@ export class CrewGroups {
     const members = Object.values(g.members).map((m) => {
       const age = now - m.lastSeen;
       const status: MemberStatus = !m.sharing ? 'sharing_off' : age > OFFLINE_MS ? 'offline' : age > STALE_MS ? 'stale' : 'sharing_on';
-      const base = { id: m.id, name: m.name, emoji: m.emoji, color: m.color, status, seenMin: Math.floor(age / 60_000), seenSec: Math.floor(age / 1000), battery: m.battery ?? null, charging: m.charging ?? false, batteryManual: m.batteryManual ?? false, batteryAgeMin: m.batteryAgeMin ?? null };
+      const base = { id: m.id, name: m.name, emoji: m.emoji, color: m.color, status, seenMin: Math.floor(age / 60_000), seenSec: Math.floor(age / 1000), battery: m.battery ?? null, charging: m.charging ?? false, batteryManual: m.batteryManual ?? false, batteryAgeMin: m.batteryAgeMin ?? null, avatarSpec: m.avatarSpec ?? null };
       return m.sharing && status !== 'offline' ? { ...base, nodeId: m.nodeId, x: m.x, y: m.y, energy: m.energy } : base;
     });
     // doar lanternele care te privesc (tu cauți / ești căutat / tocmai s-a oprit una a ta), cele recente
@@ -176,10 +177,21 @@ export class CrewGroups {
       ...(typeof b.charging === 'boolean' ? { charging: b.charging } : {}),
       ...(typeof b.batteryManual === 'boolean' ? { batteryManual: b.batteryManual } : {}),
       ...(typeof b.batteryAgeMin === 'number' && b.batteryAgeMin >= 0 && b.batteryAgeMin < 1440 ? { batteryAgeMin: Math.round(b.batteryAgeMin) } : {}),
+      ...(cleanSpec(b.avatarSpec) ? { avatarSpec: cleanSpec(b.avatarSpec) } : {}),
       lastSeen: now,
     };
     return { ok: true as const, member };
   }
+}
+
+/** Spec-ul de avatar: doar obiect JSON mic (<4 KB), fără „<>”; telefonul îl validează iar cu portable() al Mariei. */
+export function cleanSpec(v: unknown): Record<string, unknown> | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  try {
+    const json = JSON.stringify(v);
+    if (json.length > 4000 || /[<>]/.test(json)) return undefined;
+    return JSON.parse(json);
+  } catch { return undefined; }
 }
 
 function cleanText(v: unknown, max: number) {
