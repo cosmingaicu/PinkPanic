@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f0b1a" />
+  <title>FestivalOS · SOS</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./sos.css" />
+</head>
+<body class="sos-page">
+  <header class="top">
+    <a class="sos-back" href="./" aria-label="Înapoi la hartă">← Hartă</a>
+    <div class="brand">FestivalOS <span>SOS</span></div>
+    <span class="sos-mode hidden" id="mode"></span>
+  </header>
+
+  <main>
+    <p class="sos-112">Urgență cu pericol de viață? <a href="tel:112">Sună la 112</a>. Acest formular e un prototip demonstrativ.</p>
+
+    <!-- 1. formular -->
+    <form id="sos-form" class="sos-form" novalidate>
+      <h1 class="sos-h1">De ce ai nevoie?</h1>
+      <div class="sos-cats" id="cats" role="radiogroup" aria-label="Tip de problemă"></div>
+      <p class="sos-err" id="err-category"></p>
+
+      <label class="sos-lbl" for="where">Unde ești?</label>
+      <select id="where" class="select sos-select" required>
+        <option value="">Alege locul cel mai apropiat</option>
+      </select>
+      <p class="sos-err" id="err-location"></p>
+
+      <label class="sos-lbl" for="message">Detalii (opțional)</label>
+      <textarea id="message" class="sos-text" maxlength="280" rows="3" placeholder="ex. tricou roșu, lângă bar, prietena mea nu se simte bine"></textarea>
+      <div class="sos-count"><span id="count">0</span>/280</div>
+      <p class="sos-err" id="err-message"></p>
+
+      <label class="sos-check"><input type="checkbox" id="contact" checked /> Echipa mă poate contacta</label>
+      <label class="sos-check"><input type="checkbox" id="crew" /> Anunță și prietenii din Crew</label>
+
+      <p class="sos-warn">⚠️ Alertele false țin echipajele departe de urgențele reale și pot duce la eliminarea din festival.</p>
+      <div class="sos-slide" id="slide" role="slider" aria-label="Glisează ca să trimiți SOS" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+        <div class="sos-slide-fill" id="slide-fill"></div>
+        <span class="sos-slide-text" id="slide-text">Glisează ca să trimiți SOS  ›››</span>
+        <div class="sos-thumb" id="thumb">SOS</div>
+      </div>
+      <p class="sos-hint" id="hold-hint">Glisează până la capăt. Ai apoi 5 secunde să anulezi.</p>
+      <p class="sos-err big" id="err-send" role="alert"></p>
+      <!-- fără semnal: SOS-ul rămâne în coadă și pleacă singur când revine conexiunea -->
+      <div class="sos-offline hidden" id="offline-card" role="alert">
+        <div class="sos-off-tag">FĂRĂ SEMNAL · SOS ÎN AȘTEPTARE</div>
+        <div class="sos-off-big" id="off-big"></div>
+        <p id="off-sub">Îl trimitem automat când revine semnalul. Între timp arată ecranul ăsta unui steward sau cere ajutor celor din jur.</p>
+        <div class="row">
+          <button class="btn" type="button" id="off-retry">Reîncearcă acum</button>
+          <button class="btn sos-danger" type="button" id="off-strobe">💡 Ecran intermitent</button>
+        </div>
+        <a class="sos-off-112" href="tel:112">Urgență cu pericol de viață: sună la 112</a>
+      </div>
+    </form>
+
+    <div class="sos-strobe hidden" id="strobe" aria-hidden="true"><span>SOS</span><small>atinge ca să oprești</small></div>
+
+    <!-- 1b. numărătoare (anulare) -->
+    <div class="sos-countdown hidden" id="countdown" role="alertdialog" aria-labelledby="cd-title">
+      <div class="sos-cd-box">
+        <svg viewBox="0 0 120 120" class="sos-cd-ring"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg" id="cd-arc"/></svg>
+        <div class="sos-cd-num" id="cd-num">5</div>
+        <h2 id="cd-title">Trimit SOS…</h2>
+        <p id="cd-sub">Echipa va vedea locul și detaliile tale.</p>
+        <button class="sos-cd-cancel" id="cd-cancel">Anulează</button>
+      </div>
+    </div>
+
+    <!-- 2. status -->
+    <section id="sos-status" class="sos-status hidden" aria-live="polite">
+      <div class="sos-pulse" id="pulse"><span>SOS</span></div>
+      <h1 class="sos-h1" id="status-title">Trimis</h1>
+      <p class="sos-note" id="status-note"></p>
+      <div class="sos-demo hidden" id="demo-warn">
+        <b>MOD DEMO</b> · API-ul SOS nu e încă disponibil, deci cererea <u>nu</u> a ajuns la nicio echipă. Statusurile de mai jos sunt simulate.
+      </div>
+      <div class="sos-live hidden" id="live">
+        <div class="sos-eta" id="eta">
+          <span class="sos-eta-ico" id="eta-ico">✚</span>
+          <div><b id="eta-team">Echipaj</b><small id="eta-meta">calculez traseul…</small></div>
+          <span class="sos-eta-time" id="eta-time">–</span>
+        </div>
+        <p class="sos-reroute hidden" id="reroute"></p>
+        <svg id="live-map" class="sos-map" viewBox="-4 -4 108 108" aria-label="Harta: echipajul vine spre tine"></svg>
+        <p class="sos-hint">Te-ai mutat? Atinge harta unde ești acum, echipajul își schimbă traseul.</p>
+      </div>
+      <ol class="sos-steps" id="steps"></ol>
+      <dl class="sos-meta">
+        <dt>Cod</dt><dd id="sos-id">–</dd>
+        <dt>Tip</dt><dd id="sos-cat">–</dd>
+        <dt>Loc</dt><dd id="sos-where">–</dd>
+      </dl>
+      <div class="row">
+        <a class="btn" href="./">Înapoi la hartă</a>
+        <button class="btn" id="new">SOS nou</button>
+      </div>
+      <button class="sos-cancel" id="cancel-sos">Anulează SOS-ul</button>
+      <div class="sos-confirm hidden" id="confirm-cancel">
+        <p>Sigur anulezi? Echipajul se întoarce la bază.</p>
+        <div class="row"><button class="btn" id="cancel-no">Nu, păstrează</button><button class="btn sos-danger" id="cancel-yes">Da, anulează</button></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./sos.js"></script>
+  <script type="module" src="./offline.js"></script>
+  <script type="module" src="./advisories.js"></script>
+</body>
+</html>

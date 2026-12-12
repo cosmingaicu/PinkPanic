@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FestivalOS · Command Center · Route Publisher</title>
+  <link rel="stylesheet" href="../sos.css" />
+  <link rel="stylesheet" href="./cc.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">FestivalOS <span>Command Center</span></div>
+    <div class="title">Festival Ops</div>
+    <div class="top-right">
+      <span class="sim-badge" title="Date sintetice, demonstrative">SIMULARE</span>
+      <span class="live" id="live"><i></i><b id="live-text">conectare…</b></span>
+      <span class="ver" id="ver" title="routeVersion publicată">v–</span>
+      <button class="wall-btn" id="btn-wall" title="Mod Wall pentru proiector (tasta W)">⛶ Wall</button>
+    </div>
+  </header>
+
+  <section class="kpis" aria-label="Indicatori live">
+    <div class="kpi" id="k-people"><span class="kl">Oameni pe teren</span><b class="kv">–</b><span class="ks"></span></div>
+    <div class="kpi" id="k-hot"><span class="kl">Cea mai aglomerată zonă</span><b class="kv">–</b><span class="ks"></span></div>
+    <div class="kpi" id="k-risk"><span class="kl">Risc în 15 min</span><b class="kv">–</b><span class="ks"></span></div>
+    <div class="kpi" id="k-sos"><span class="kl">SOS active</span><b class="kv">–</b><span class="ks"></span></div>
+    <div class="kpi" id="k-eta"><span class="kl">Timp de răspuns</span><b class="kv">–</b><span class="ks"></span></div>
+  </section>
+
+  <main class="layout">
+    <section class="map-wrap">
+      <div class="map-toolbar">
+        <div class="seg-group" role="group" aria-label="Mod de editare">
+          <button class="seg active" id="mode-close" aria-pressed="true">⛔ Blocaje</button>
+          <button class="seg" id="mode-crowd" aria-pressed="false">👥 Aglomerație</button>
+        </div>
+        <button class="chip-btn active" id="btn-heat" aria-pressed="true">🔥 Mulțime live</button>
+        <p class="map-hint" id="map-hint">Click pe o alee ca s-o închizi sau s-o redeschizi (ciornă). Apoi „Publică”.</p>
+      </div>
+      <svg id="map" viewBox="-6 -6 112 112" preserveAspectRatio="xMidYMid meet" aria-label="Graful festivalului"></svg>
+      <ul class="legend">
+        <li><i class="lg-open"></i>Deschisă</li>
+        <li><i class="lg-closed"></i>Închisă (publicat)</li>
+        <li><i class="lg-draft"></i>Ciornă: de închis</li>
+        <li><i class="lg-reopen"></i>Ciornă: de redeschis</li>
+        <li><i class="lg-route"></i>Traseu previzualizat</li>
+      </ul>
+    </section>
+
+    <aside class="side">
+      <div class="card wall-keep forecast">
+        <h2>🔮 Prognoză 15 min <small>mulțime live + lineup</small></h2>
+        <ol class="fc-list" id="fc-list"><li class="muted">Se încarcă…</li></ol>
+      </div>
+      <div class="card dispatch wall-keep" id="dispatch-card">
+        <h2>🚨 Dispecerat SOS <small>echipaje simulate</small></h2>
+        <ul class="missions" id="missions"><li class="muted">Niciun SOS activ. Echipajele așteaptă la bază.</li></ul>
+        <div class="sim-sos">
+          <select id="sim-where" class="input" aria-label="Loc SOS simulat"></select>
+          <select id="sim-cat" class="input" aria-label="Tip SOS simulat">
+            <option value="medical">🩺 Medical</option>
+            <option value="security">🛡️ Siguranță</option>
+            <option value="lost">🧭 Pierdut</option>
+          </select>
+          <button class="btn sos-sim" id="btn-sim-sos">Simulează SOS</button>
+        </div>
+      </div>
+      <div class="card" id="adv-card">
+        <h2>📣 Anunț către public</h2>
+        <textarea id="adv-msg" class="input adv-msg" maxlength="140" rows="2" placeholder="ex. Scena 2 e plină. Încearcă Scena acustică, e liniște."></textarea>
+        <div class="row adv-row">
+          <select id="adv-node" class="input" aria-label="Zona"></select>
+          <select id="adv-level" class="input" aria-label="Nivel"><option value="info">ℹ️ Info</option><option value="warning">⚠️ Atenție</option></select>
+          <button class="btn primary small-btn" id="adv-send">Trimite</button>
+        </div>
+        <div class="adv-count" id="adv-count">0/140</div>
+        <ul class="adv-list" id="adv-list"></ul>
+      </div>
+
+      <div class="card sim-card">
+        <h2>🎛 Simulare mulțime <small>pentru demo</small></h2>
+        <div class="slider-row"><input type="range" id="sim-count" min="100" max="5000" step="100" value="1600" aria-label="Număr de oameni simulați" /><b id="sim-count-v">1.600</b></div>
+        <button class="btn" id="sim-toggle">▶ Pornește mulțimea</button>
+        <p class="muted" id="sim-head"></p>
+      </div>
+
+      <div class="card">
+        <h2>Publică rută alternativă</h2>
+        <div class="draft" id="draft"></div>
+        <div class="presets">
+          <button class="chip" data-preset="central">Coridor central blocat</button>
+          <button class="chip" data-preset="stage">Acces scenă</button>
+          <button class="chip" data-preset="entrance">Ieșire din intrare</button>
+          <button class="chip" data-preset="">Redeschide tot</button>
+        </div>
+        <label class="lbl" for="reason">Motiv (apare pe telefoane)</label>
+        <input id="reason" class="input" maxlength="120" placeholder="ex. Aglomerație la coridorul central" />
+        <div class="actions">
+          <button class="btn ghost" id="btn-discard">Renunță</button>
+          <button class="btn primary" id="btn-publish">Publică ruta</button>
+        </div>
+        <p class="msg" id="msg"></p>
+      </div>
+
+      <div class="card">
+        <h2>Previzualizare traseu</h2>
+        <div class="row">
+          <select id="from" class="input" aria-label="De la"></select>
+          <span class="arrow">→</span>
+          <select id="to" class="input" aria-label="Până la"></select>
+        </div>
+        <div class="compare" id="compare"></div>
+      </div>
+
+      <div class="card" id="crowd-card">
+        <h2>Aglomerație live <small>date sintetice</small></h2>
+        <div id="inspector" class="inspector"><p class="muted">Alege modul „Aglomerație” și dă click pe o alee sau un loc.</p></div>
+        <details class="places">
+          <summary>Toate locurile</summary>
+          <div id="places"></div>
+        </details>
+        <button class="btn ghost small" id="btn-crowd-reset">Resetează aglomerația</button>
+      </div>
+
+      <div class="card wall-keep">
+        <h2>⚡ Flux live <small>eventBus</small></h2>
+        <ol class="feed" id="feed"><li class="muted">Niciun eveniment încă.</li></ol>
+      </div>
+    </aside>
+  </main>
+
+  <div class="toast hidden" id="toast" role="status"></div>
+  <script type="module" src="./panel.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "types": ["node"],
+    "rootDir": "src",
+    "outDir": "dist",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["src/**/*"],
+  // modulele Evei rulează cu tsx din rădăcina repo-ului (ESM + fixture-uri JSON din packages/)
+  "exclude": ["src/modules/routing", "src/modules/crew"]
+}

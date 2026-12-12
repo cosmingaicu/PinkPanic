@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "festivalos/route.published/v1",
+  "title": "route.published (owner: Eve)",
+  "type": "object",
+  "required": ["eventId", "type", "occurredAt", "festivalId", "schemaVersion", "simulated", "payload"],
+  "properties": {
+    "eventId": { "type": "string", "minLength": 1 },
+    "type": { "const": "route.published" },
+    "occurredAt": { "type": "string", "format": "date-time", "description": "UTC, ex. 2026-12-12T12:00:00Z" },
+    "festivalId": { "type": "string" },
+    "schemaVersion": { "const": 1 },
+    "simulated": { "type": "boolean" },
+    "payload": {
+      "type": "object",
+      "required": ["routeVersion", "closedEdges"],
+      "properties": {
+        "routeVersion": { "type": "integer", "minimum": 1 },
+        "closedEdges": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+        "reason": { "type": "string" },
+        "affectedZones": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

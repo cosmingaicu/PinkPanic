@@ -1,0 +1,264 @@
+{
+ "festivalId": "hackstage-demo",
+ "timezone": "Europe/Bucharest",
+ "dayStartsAt": "06:00",
+ "note": "Artiști FICTIVI pentru demo. Orele sunt ancorate pe ziua curentă a festivalului.",
+ "sets": [
+  {
+   "id": "stage-main-1",
+   "stageNodeId": "stage-main",
+   "artist": "Neon Lotus",
+   "genre": "indie pop",
+   "start": "12:00",
+   "end": "13:00"
+  },
+  {
+   "id": "stage-main-2",
+   "stageNodeId": "stage-main",
+   "artist": "The Paper Comets",
+   "genre": "alt rock",
+   "start": "13:15",
+   "end": "14:30"
+  },
+  {
+   "id": "stage-main-3",
+   "stageNodeId": "stage-main",
+   "artist": "Mara Volt",
+   "genre": "electro pop",
+   "start": "14:45",
+   "end": "16:00"
+  },
+  {
+   "id": "stage-main-4",
+   "stageNodeId": "stage-main",
+   "artist": "Sunday Satellites",
+   "genre": "synthwave",
+   "start": "16:30",
+   "end": "18:00"
+  },
+  {
+   "id": "stage-main-5",
+   "stageNodeId": "stage-main",
+   "artist": "KORA & The Tides",
+   "genre": "pop",
+   "start": "18:30",
+   "end": "20:00"
+  },
+  {
+   "id": "stage-main-6",
+   "stageNodeId": "stage-main",
+   "artist": "Velvet Arcade",
+   "genre": "dance",
+   "start": "20:30",
+   "end": "22:00"
+  },
+  {
+   "id": "stage-main-7",
+   "stageNodeId": "stage-main",
+   "artist": "PINK PANIC (headliner)",
+   "genre": "live electronic",
+   "start": "22:30",
+   "end": "00:30"
+  },
+  {
+   "id": "stage-main-8",
+   "stageNodeId": "stage-main",
+   "artist": "Night Bloom",
+   "genre": "house",
+   "start": "00:45",
+   "end": "02:00"
+  },
+  {
+   "id": "stage-second-1",
+   "stageNodeId": "stage-second",
+   "artist": "Little Lighthouse",
+   "genre": "folk pop",
+   "start": "13:00",
+   "end": "14:00"
+  },
+  {
+   "id": "stage-second-2",
+   "stageNodeId": "stage-second",
+   "artist": "Static Garden",
+   "genre": "shoegaze",
+   "start": "14:15",
+   "end": "15:30"
+  },
+  {
+   "id": "stage-second-3",
+   "stageNodeId": "stage-second",
+   "artist": "Ola Breeze",
+   "genre": "r&b",
+   "start": "15:45",
+   "end": "17:00"
+  },
+  {
+   "id": "stage-second-4",
+   "stageNodeId": "stage-second",
+   "artist": "Copper Moths",
+   "genre": "indie",
+   "start": "17:30",
+   "end": "19:00"
+  },
+  {
+   "id": "stage-second-5",
+   "stageNodeId": "stage-second",
+   "artist": "Tidal Hearts",
+   "genre": "pop rock",
+   "start": "19:30",
+   "end": "21:00"
+  },
+  {
+   "id": "stage-second-6",
+   "stageNodeId": "stage-second",
+   "artist": "Glass Animals Club",
+   "genre": "electro",
+   "start": "21:30",
+   "end": "23:00"
+  },
+  {
+   "id": "stage-second-7",
+   "stageNodeId": "stage-second",
+   "artist": "Lunar Parade",
+   "genre": "disco",
+   "start": "23:15",
+   "end": "01:00"
+  },
+  {
+   "id": "techno-1",
+   "stageNodeId": "techno",
+   "artist": "Kinetik",
+   "genre": "minimal",
+   "start": "16:00",
+   "end": "18:00"
+  },
+  {
+   "id": "techno-2",
+   "stageNodeId": "techno",
+   "artist": "Echo Chamber",
+   "genre": "techno",
+   "start": "18:00",
+   "end": "20:00"
+  },
+  {
+   "id": "techno-3",
+   "stageNodeId": "techno",
+   "artist": "Subzero Ritual",
+   "genre": "techno",
+   "start": "20:00",
+   "end": "22:00"
+  },
+  {
+   "id": "techno-4",
+   "stageNodeId": "techno",
+   "artist": "Hexa",
+   "genre": "industrial",
+   "start": "22:00",
+   "end": "00:00"
+  },
+  {
+   "id": "techno-5",
+   "stageNodeId": "techno",
+   "artist": "Dawn Protocol",
+   "genre": "hard techno",
+   "start": "00:00",
+   "end": "02:30"
+  },
+  {
+   "id": "techno-6",
+   "stageNodeId": "techno",
+   "artist": "Afterglow b2b Vela",
+   "genre": "melodic",
+   "start": "02:30",
+   "end": "04:00"
+  },
+  {
+   "id": "acoustic-1",
+   "stageNodeId": "acoustic",
+   "artist": "Ana & Ukulele",
+   "genre": "acoustic",
+   "start": "12:30",
+   "end": "13:30"
+  },
+  {
+   "id": "acoustic-2",
+   "stageNodeId": "acoustic",
+   "artist": "Cerul de Vară",
+   "genre": "folk",
+   "start": "14:00",
+   "end": "15:00"
+  },
+  {
+   "id": "acoustic-3",
+   "stageNodeId": "acoustic",
+   "artist": "Two Chairs",
+   "genre": "acoustic duo",
+   "start": "15:30",
+   "end": "16:30"
+  },
+  {
+   "id": "acoustic-4",
+   "stageNodeId": "acoustic",
+   "artist": "Fata cu chitara",
+   "genre": "singer-songwriter",
+   "start": "17:00",
+   "end": "18:00"
+  },
+  {
+   "id": "acoustic-5",
+   "stageNodeId": "acoustic",
+   "artist": "Paper Boats",
+   "genre": "folk",
+   "start": "18:30",
+   "end": "19:30"
+  },
+  {
+   "id": "acoustic-6",
+   "stageNodeId": "acoustic",
+   "artist": "Quiet Fires",
+   "genre": "acoustic",
+   "start": "20:00",
+   "end": "21:00"
+  },
+  {
+   "id": "lake-stage-1",
+   "stageNodeId": "lake-stage",
+   "artist": "Sunrise Yoga Beats",
+   "genre": "downtempo",
+   "start": "11:00",
+   "end": "13:00"
+  },
+  {
+   "id": "lake-stage-2",
+   "stageNodeId": "lake-stage",
+   "artist": "Lake Sessions",
+   "genre": "chill house",
+   "start": "15:00",
+   "end": "17:00"
+  },
+  {
+   "id": "lake-stage-3",
+   "stageNodeId": "lake-stage",
+   "artist": "Golden Hour Strings",
+   "genre": "neo-classical",
+   "start": "19:00",
+   "end": "20:30"
+  },
+  {
+   "id": "lake-stage-4",
+   "stageNodeId": "lake-stage",
+   "artist": "Moon Over Water",
+   "genre": "ambient",
+   "start": "20:30",
+   "end": "22:00"
+  },
+  {
+   "id": "lake-stage-5",
+   "stageNodeId": "lake-stage",
+   "artist": "Pontoon Party",
+   "genre": "tropical house",
+   "start": "22:00",
+   "end": "23:30"
+  }
+ ]
+}

@@ -1,0 +1,605 @@
+{
+ "note": "Standuri FICTIVE create de echipa PINK PANIC pentru demo (nume inventate).",
+ "categories": {
+  "wc": {
+   "label": "Toalete",
+   "emoji": "🚻",
+   "color": "#2ec4d6"
+  },
+  "entrance": {
+   "label": "Intrări",
+   "emoji": "🚪",
+   "color": "#ffb547"
+  },
+  "medical": {
+   "label": "Medical",
+   "emoji": "➕",
+   "color": "#ff4d5e"
+  },
+  "food": {
+   "label": "Mâncare",
+   "emoji": "🍔",
+   "color": "#ff8a3d"
+  },
+  "coffee": {
+   "label": "Cafea",
+   "emoji": "☕",
+   "color": "#b07a4f"
+  },
+  "drinks": {
+   "label": "Băuturi",
+   "emoji": "🍸",
+   "color": "#ff4fa3"
+  },
+  "shopping": {
+   "label": "Shopping",
+   "emoji": "🛍️",
+   "color": "#a35cff"
+  },
+  "activities": {
+   "label": "Activități",
+   "emoji": "🎡",
+   "color": "#3ddc97"
+  },
+  "info": {
+   "label": "Info",
+   "emoji": "ℹ️",
+   "color": "#8f9bb3"
+  },
+  "water": {
+   "label": "Apă",
+   "emoji": "💧",
+   "color": "#36a0ff"
+  },
+  "charging": {
+   "label": "Încărcare",
+   "emoji": "🔋",
+   "color": "#ffd34d"
+  },
+  "lockers": {
+   "label": "Vestiare",
+   "emoji": "🔐",
+   "color": "#9a8cff"
+  }
+ },
+ "stands": [
+  {
+   "id": "s01",
+   "name": "Toalete Vest",
+   "category": "wc",
+   "nodeId": "wc",
+   "x": 28.1,
+   "y": 53.8,
+   "desc": "Toalete ecologice, igienizate din oră în oră",
+   "tags": [
+    "accesibil"
+   ]
+  },
+  {
+   "id": "s02",
+   "name": "Toalete Camping",
+   "category": "wc",
+   "nodeId": "wc2",
+   "x": 3.9,
+   "y": 55.5,
+   "desc": "Toalete ecologice, igienizate din oră în oră",
+   "tags": []
+  },
+  {
+   "id": "s03",
+   "name": "Toalete Food Street",
+   "category": "wc",
+   "nodeId": "foodstreet",
+   "x": 89.7,
+   "y": 43.5,
+   "desc": "Toalete ecologice, igienizate din oră în oră",
+   "tags": []
+  },
+  {
+   "id": "s04",
+   "name": "Toalete Scena Pink",
+   "category": "wc",
+   "nodeId": "stage-main",
+   "x": 52.3,
+   "y": 26.9,
+   "desc": "Toalete ecologice, igienizate din oră în oră",
+   "tags": []
+  },
+  {
+   "id": "s05",
+   "name": "Toalete Intrare",
+   "category": "wc",
+   "nodeId": "gate",
+   "x": 52.3,
+   "y": 69.6,
+   "desc": "Toalete ecologice, igienizate din oră în oră",
+   "tags": [
+    "accesibil"
+   ]
+  },
+  {
+   "id": "s06",
+   "name": "Toalete VIP",
+   "category": "wc",
+   "nodeId": "vip",
+   "x": 93.7,
+   "y": 24.8,
+   "desc": "Toalete ecologice, igienizate din oră în oră",
+   "tags": []
+  },
+  {
+   "id": "s07",
+   "name": "Intrarea principală",
+   "category": "entrance",
+   "nodeId": "gate",
+   "x": 50.0,
+   "y": 72.0,
+   "desc": "Control bilete și brățări · Poarta 1",
+   "tags": [
+    "brățări"
+   ]
+  },
+  {
+   "id": "s08",
+   "name": "Intrare Camping",
+   "category": "entrance",
+   "nodeId": "camping",
+   "x": 9.5,
+   "y": 73.5,
+   "desc": "Acces direct din camping",
+   "tags": []
+  },
+  {
+   "id": "s09",
+   "name": "Intrare Parcare",
+   "category": "entrance",
+   "nodeId": "parking",
+   "x": 23.8,
+   "y": 90.8,
+   "desc": "Din parcare spre festival",
+   "tags": []
+  },
+  {
+   "id": "s10",
+   "name": "Intrare VIP",
+   "category": "entrance",
+   "nodeId": "vip",
+   "x": 89.9,
+   "y": 22.9,
+   "desc": "Doar brățări VIP",
+   "tags": [
+    "VIP"
+   ]
+  },
+  {
+   "id": "s11",
+   "name": "Punct medical central",
+   "category": "medical",
+   "nodeId": "medical",
+   "x": 35.8,
+   "y": 63.7,
+   "desc": "Echipaj medical 24/7, apă, plasturi, odihnă",
+   "tags": [
+    "24/7"
+   ]
+  },
+  {
+   "id": "s12",
+   "name": "Punct medical Est",
+   "category": "medical",
+   "nodeId": "medical2",
+   "x": 77.4,
+   "y": 80.3,
+   "desc": "Echipaj medical + ambulanță",
+   "tags": [
+    "24/7"
+   ]
+  },
+  {
+   "id": "s13",
+   "name": "Cort prim ajutor Scena Pink",
+   "category": "medical",
+   "nodeId": "stage-main",
+   "x": 51.2,
+   "y": 27.5,
+   "desc": "Paramedici lângă scenă",
+   "tags": []
+  },
+  {
+   "id": "s14",
+   "name": "Burger Nebula",
+   "category": "food",
+   "nodeId": "food",
+   "x": 67.9,
+   "y": 41.7,
+   "desc": "🍔 burgeri smash, opțiune vegană",
+   "tags": [
+    "vegan"
+   ]
+  },
+  {
+   "id": "s15",
+   "name": "Pizza Orbit",
+   "category": "food",
+   "nodeId": "foodstreet",
+   "x": 93.1,
+   "y": 46.4,
+   "desc": "🍕 pizza la felie, gata în 3 min",
+   "tags": []
+  },
+  {
+   "id": "s16",
+   "name": "Taco Lunar",
+   "category": "food",
+   "nodeId": "food",
+   "x": 67.5,
+   "y": 37.2,
+   "desc": "🌮 tacos & nachos",
+   "tags": []
+  },
+  {
+   "id": "s17",
+   "name": "Langoș Galactic",
+   "category": "food",
+   "nodeId": "foodstreet",
+   "x": 90.2,
+   "y": 43.4,
+   "desc": "langoși cu brânză și usturoi",
+   "tags": []
+  },
+  {
+   "id": "s18",
+   "name": "Wok Comet",
+   "category": "food",
+   "nodeId": "food",
+   "x": 70.9,
+   "y": 39.8,
+   "desc": "noodles la wok, vegan",
+   "tags": [
+    "vegan"
+   ]
+  },
+  {
+   "id": "s19",
+   "name": "Shaorma Supernova",
+   "category": "food",
+   "nodeId": "foodstreet",
+   "x": 91.0,
+   "y": 41.8,
+   "desc": "shaorma de pui sau falafel",
+   "tags": []
+  },
+  {
+   "id": "s20",
+   "name": "Vegan Garden",
+   "category": "food",
+   "nodeId": "chill",
+   "x": 64.0,
+   "y": 30.4,
+   "desc": "bowl-uri vegane, smoothie",
+   "tags": [
+    "vegan"
+   ]
+  },
+  {
+   "id": "s21",
+   "name": "Clătite Stardust",
+   "category": "food",
+   "nodeId": "beach",
+   "x": 22.9,
+   "y": 30.6,
+   "desc": "clătite dulci și sărate",
+   "tags": []
+  },
+  {
+   "id": "s22",
+   "name": "Hot-dog Rocket",
+   "category": "food",
+   "nodeId": "gate",
+   "x": 50.8,
+   "y": 66.3,
+   "desc": "hot-dog rapid la intrare",
+   "tags": []
+  },
+  {
+   "id": "s23",
+   "name": "Covrigi Cosmici",
+   "category": "food",
+   "nodeId": "tickets",
+   "x": 66.1,
+   "y": 86.6,
+   "desc": "covrigi calzi",
+   "tags": []
+  },
+  {
+   "id": "s24",
+   "name": "Cafea Eclipsă",
+   "category": "coffee",
+   "nodeId": "info",
+   "x": 47.0,
+   "y": 46.5,
+   "desc": "cafea, ceai, cold brew",
+   "tags": []
+  },
+  {
+   "id": "s25",
+   "name": "Espresso Meteor",
+   "category": "coffee",
+   "nodeId": "chill",
+   "x": 64.7,
+   "y": 25.8,
+   "desc": "cafea, ceai, cold brew",
+   "tags": []
+  },
+  {
+   "id": "s26",
+   "name": "Cold Brew Lagună",
+   "category": "coffee",
+   "nodeId": "beach",
+   "x": 27.0,
+   "y": 29.8,
+   "desc": "cafea, ceai, cold brew",
+   "tags": []
+  },
+  {
+   "id": "s27",
+   "name": "Bar Pink Panic",
+   "category": "drinks",
+   "nodeId": "bar",
+   "x": 63.5,
+   "y": 66.4,
+   "desc": "bere, cocktailuri, apă",
+   "tags": []
+  },
+  {
+   "id": "s28",
+   "name": "Cocktail Aurora",
+   "category": "drinks",
+   "nodeId": "cocktail",
+   "x": 95.4,
+   "y": 66.0,
+   "desc": "cocktailuri semnătură",
+   "tags": []
+  },
+  {
+   "id": "s29",
+   "name": "Bar Scena 2",
+   "category": "drinks",
+   "nodeId": "stage-second",
+   "x": 33.7,
+   "y": 39.7,
+   "desc": "bere la draft",
+   "tags": []
+  },
+  {
+   "id": "s30",
+   "name": "Bar Techno",
+   "category": "drinks",
+   "nodeId": "techno",
+   "x": 10.2,
+   "y": 35.4,
+   "desc": "deschis până la 6:00",
+   "tags": []
+  },
+  {
+   "id": "s31",
+   "name": "Beach Bar",
+   "category": "drinks",
+   "nodeId": "beach",
+   "x": 26.6,
+   "y": 28.4,
+   "desc": "cocktailuri pe plajă",
+   "tags": []
+  },
+  {
+   "id": "s32",
+   "name": "Bar Scena Pink",
+   "category": "drinks",
+   "nodeId": "stage-main",
+   "x": 49.1,
+   "y": 23.5,
+   "desc": "bere, apă, sucuri",
+   "tags": []
+  },
+  {
+   "id": "s33",
+   "name": "Lounge VIP",
+   "category": "drinks",
+   "nodeId": "vip",
+   "x": 89.9,
+   "y": 22.8,
+   "desc": "doar VIP",
+   "tags": []
+  },
+  {
+   "id": "s34",
+   "name": "Mocktail Lab",
+   "category": "drinks",
+   "nodeId": "chill",
+   "x": 66.7,
+   "y": 25.4,
+   "desc": "fără alcool",
+   "tags": [
+    "fără alcool"
+   ]
+  },
+  {
+   "id": "s35",
+   "name": "Merch oficial PINK PANIC",
+   "category": "shopping",
+   "nodeId": "merch",
+   "x": 68.3,
+   "y": 52.4,
+   "desc": "tricouri, bucket hats, posters",
+   "tags": []
+  },
+  {
+   "id": "s36",
+   "name": "Glitter Station",
+   "category": "shopping",
+   "nodeId": "merch",
+   "x": 73.6,
+   "y": 53.0,
+   "desc": "glitter & face paint",
+   "tags": []
+  },
+  {
+   "id": "s37",
+   "name": "Accesorii festival",
+   "category": "shopping",
+   "nodeId": "tickets",
+   "x": 64.1,
+   "y": 81.5,
+   "desc": "pelerine, power bank, ochelari",
+   "tags": []
+  },
+  {
+   "id": "s38",
+   "name": "Flash Tattoo",
+   "category": "shopping",
+   "nodeId": "art",
+   "x": 41.0,
+   "y": 6.0,
+   "desc": "tatuaje temporare",
+   "tags": []
+  },
+  {
+   "id": "s39",
+   "name": "Roata panoramică",
+   "category": "activities",
+   "nodeId": "ferris",
+   "x": 77.9,
+   "y": 11.8,
+   "desc": "priveliște peste tot festivalul",
+   "tags": []
+  },
+  {
+   "id": "s40",
+   "name": "Instalația de artă",
+   "category": "activities",
+   "nodeId": "art",
+   "x": 42.4,
+   "y": 8.3,
+   "desc": "instalație luminoasă interactivă",
+   "tags": []
+  },
+  {
+   "id": "s41",
+   "name": "Silent Disco",
+   "category": "activities",
+   "nodeId": "chill",
+   "x": 66.0,
+   "y": 29.7,
+   "desc": "căști cu 3 canale",
+   "tags": []
+  },
+  {
+   "id": "s42",
+   "name": "Yoga la răsărit",
+   "category": "activities",
+   "nodeId": "beach",
+   "x": 27.7,
+   "y": 31.0,
+   "desc": "zilnic la 7:00",
+   "tags": []
+  },
+  {
+   "id": "s43",
+   "name": "Arcade Retro",
+   "category": "activities",
+   "nodeId": "vip",
+   "x": 93.5,
+   "y": 25.6,
+   "desc": "jocuri retro gratuite",
+   "tags": []
+  },
+  {
+   "id": "s44",
+   "name": "Hammock Zone",
+   "category": "activities",
+   "nodeId": "chill",
+   "x": 62.7,
+   "y": 29.9,
+   "desc": "hamace și umbră",
+   "tags": []
+  },
+  {
+   "id": "s45",
+   "name": "Info Point central",
+   "category": "info",
+   "nodeId": "info",
+   "x": 50.0,
+   "y": 44.5,
+   "desc": "hartă, obiecte pierdute, ajutor",
+   "tags": [
+    "obiecte pierdute"
+   ]
+  },
+  {
+   "id": "s46",
+   "name": "Apă gratuită Est",
+   "category": "water",
+   "nodeId": "water",
+   "x": 77.1,
+   "y": 41.1,
+   "desc": "reumple sticla gratuit",
+   "tags": [
+    "gratuit"
+   ]
+  },
+  {
+   "id": "s47",
+   "name": "Apă gratuită Vest",
+   "category": "water",
+   "nodeId": "wc",
+   "x": 30.3,
+   "y": 49.3,
+   "desc": "reumple sticla gratuit",
+   "tags": [
+    "gratuit"
+   ]
+  },
+  {
+   "id": "s48",
+   "name": "Apă gratuită Scena Pink",
+   "category": "water",
+   "nodeId": "stage-main",
+   "x": 49.6,
+   "y": 28.3,
+   "desc": "lângă scenă",
+   "tags": [
+    "gratuit"
+   ]
+  },
+  {
+   "id": "s49",
+   "name": "Încărcare telefoane",
+   "category": "charging",
+   "nodeId": "charging",
+   "x": 84.1,
+   "y": 78.4,
+   "desc": "prize și power bank-uri de închiriat",
+   "tags": []
+  },
+  {
+   "id": "s50",
+   "name": "Încărcare Camping",
+   "category": "charging",
+   "nodeId": "camping",
+   "x": 9.9,
+   "y": 71.5,
+   "desc": "prize solare",
+   "tags": []
+  },
+  {
+   "id": "s51",
+   "name": "Vestiare & lockere",
+   "category": "lockers",
+   "nodeId": "lockers",
+   "x": 21.0,
+   "y": 81.9,
+   "desc": "lockere cu cod",
+   "tags": []
+  }
+ ]
+}
