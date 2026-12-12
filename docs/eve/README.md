@@ -223,3 +223,8 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - **Rute fără net**: `offline-route.js` = același Dijkstra și același punct de întâlnire ca serverul (testat că dă aceleași rute), rulat pe ultima hartă salvată (localStorage + service worker). `api.js` trece singur pe varianta locală când nu e rețea; mesajul arată „📴 calculat pe telefon, fără net”.
 - **Fără GPS** (mulțime, cort, sală): `pdr-core.js` numără pașii din accelerometru (vârfuri, min. 280 ms între pași) și ia direcția din busolă (iPhone `webkitCompassHeading`, Android `deviceorientationabsolute`); fiecare pas mută punctul 0,7 m × scara, lipit de alei.
 - Chip-ul 📍: **📍 auto** = GPS când are precizie ≤30 m și e proaspăt, altfel pași; **👣 doar pași** = forțat (perfect pentru demo în sală). 🎯 Calibrează pune punctul unde atingi.
+
+## SOS fără semnal (pas 7)
+- Dacă trimiterea pică din lipsă de rețea, SOS-ul **rămâne în coadă**: card mare „FĂRĂ SEMNAL · SOS ÎN AȘTEPTARE” cu problema și locul (de arătat unui steward), apoi **reîncercare automată** la 5 s și la evenimentul `online`, cu același `clientRequestId` (nicio dublură).
+- „💡 Ecran intermitent”: ecranul clipește alb/roșu pe tot ecranul ca să te găsească echipa în mulțime (wake lock).
+- Testat cu Playwright: offline → card; online → SOS-ul pleacă singur și pornește echipajul.
