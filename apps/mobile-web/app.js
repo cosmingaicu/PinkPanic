@@ -2029,6 +2029,7 @@ const stageNote = $('avatar-stage-note');
 const stageBadge = $('avatar-stage-live');
 const stageMicButton = $('avatar-stage-mic');
 const stageAudioStatus = $('avatar-stage-audio-status');
+const stageProgressBar = $('avatar-stage-progress-bar');
 const avatarEditorFrame = $('avatar-studio-frame');
 let stageLoadStarted = false;
 let stageReady = false;
@@ -2063,6 +2064,19 @@ function stopPreviewMic() {
 }
 avatarStudioDialog.addEventListener('close', stopPreviewMic);
 stageFrame.addEventListener('load', () => {
+  const progressTimer = setInterval(() => {
+    if (stageReady) { clearInterval(progressTimer); return; }
+    try {
+      const progress = stageFrame.contentDocument.querySelector('#rave-loading > div');
+      const percent = Number.parseFloat(progress?.style.width || '0');
+      if (Number.isFinite(percent) && percent > 0) {
+        const rounded = Math.min(100, Math.round(percent));
+        stageProgressBar.style.width = `${rounded}%`;
+        stageBadge.textContent = `UNITY ${rounded}%`;
+        stageNote.textContent = `Se încarcă preview-ul Unity · ${rounded}%`;
+      }
+    } catch { /* iframe-ul trebuie să rămână pe același origin */ }
+  }, 400);
   stageFrame.contentWindow.addEventListener('raveavatar:mic', (event) => {
     const detail = event.detail || {};
     stageMicRunning = !!detail.running;
@@ -2102,13 +2116,14 @@ document.querySelectorAll('[data-avatar-page]').forEach((button) => button.addEv
   if (page !== 'stage') stopPreviewMic();
   if (page === 'stage' && !stageLoadStarted) {
     stageLoadStarted = true;
+    stageBadge.textContent = 'UNITY SE ÎNCARCĂ';
     stageNote.textContent = 'Se încarcă preview-ul Unity…';
     stageFrame.src = '/raveavatar/index.html?style=neon&bg=%230c0815';
     stageFrame.hidden = false;
     setTimeout(() => {
       if (!stageReady) stageNote.textContent = 'Preview-ul Unity nu s-a încărcat. Verifică suportul WebGL și reîncarcă pagina.';
       if (!stageReady) stageBadge.textContent = 'UNITY OFFLINE';
-    }, 45000);
+    }, 120000);
   }
 }));
 const switchAvatarPage = (page) => document.querySelector(`[data-avatar-page="${page}"]`)?.click();

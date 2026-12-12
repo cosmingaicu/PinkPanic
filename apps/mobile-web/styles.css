@@ -642,6 +642,8 @@ body.card-open .gps-chip:not(.cal) { display: none; }
 .avatar-stage-silhouette { width: clamp(86px, 16vw, 142px); height: auto; max-height: 42%; overflow: visible; fill: #ff4fa3; filter: drop-shadow(0 0 24px #ff4fa388); opacity: .9; }
 .avatar-stage-placeholder > span { color: #ffb6da; font-size: 11px; font-weight: 900; letter-spacing: 2px; }
 .avatar-stage-placeholder small { max-width: 300px; color: #e8def5cc; font-size: 13px; line-height: 1.5; }
+.avatar-stage-progress { width: min(280px, 76%); height: 5px; overflow: hidden; border-radius: 999px; background: #ffffff20; }
+.avatar-stage-progress > span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ff4fa3, #a967ff); transition: width .2s ease; }
 .avatar-stage-audio { width: min(760px, 94%); margin: 0 auto 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 #avatar-stage-mic { border: 1px solid #ff4fa388; border-radius: 999px; padding: 10px 16px; color: #fff; background: #ff4fa326; font: inherit; font-weight: 800; cursor: pointer; }
 #avatar-stage-mic:disabled { opacity: .5; cursor: wait; }
