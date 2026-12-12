@@ -169,3 +169,9 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - Comutator sus: „👯 Prieteni” (doar gașca, fără mulțime) / „🌍 Toată lumea” (bulinele gri, căldura, zonele pline). Se ține minte în localStorage.
 - 🔦 pe cardul unui prieten: ecranul clipește într-un cod de 3 culori unic pentru voi doi (ridici telefonul deasupra mulțimii), săgeată spre prieten (busola telefonului dacă există, altfel după hartă), distanță și minute, vibrație, ecranul nu se stinge (Wake Lock). Pe hartă apare un stâlp de lumină deasupra prietenului (3D) sau unde pulsatorii (2D). „Ne-am găsit!” = confetti.
 - Momentan lanterna e doar pe telefonul tău. Sincronizarea cu telefonul prietenului se poate face prin WS-ul Anei (eveniment crew.beacon).
+
+## Pas 8 — panou nou + 📍 Aproape + 📌 Locurile mele
+- Panoul de jos refăcut: 4 acțiuni rapide (✨ Reunește gașca, 🔦 Lanternă, 📍 Aproape, 👻 Mod fantomă), secțiuni „Gașca ta” și „Locurile mele”. Pe laptop (≥900px) panoul devine coloană în stânga.
+- 🔦 Lanterna se pornește din butonul strălucitor de pe hartă, din panou sau din cardul prietenului (alegi pe cine cauți).
+- 📍 Aproape: cea mai bună toaletă / apă / mâncare / bar / medical / încărcare, după rută ȘI coadă (sare peste cea plină chiar dacă e mai aproape).
+- 📌 Locurile mele: salvezi ⛺ cortul, 🚗 mașina, 🎒 locker-ul (tap pe hartă), apar ca steaguri în 2D/3D, „Du-mă” oricând. Tap pe un loc de pe hartă = cardul locului.

@@ -447,6 +447,137 @@ function stopBeacon(found = false) {
   }
 }
 
+
+// ---------- 📍 „Aproape de mine”: cea mai bună toaletă / apă / mâncare, ținând cont de coadă ----------
+const NEAR = {
+  wc: { word: 'toaleta', ico: '🚻' }, water: { word: 'apa', ico: '💧' }, food: { word: 'mâncarea', ico: '🍔' },
+  bar: { word: 'barul', ico: '🍹' }, medical: { word: 'punctul medical', ico: '⛑️' }, charging: { word: 'încărcarea', ico: '🔋' },
+};
+async function findNearest(cat) {
+  const ids = state.map.zones.filter((z) => z.type === cat).map((z) => z.nodeId);
+  if (!ids.length) return setMsg('Nu există așa ceva pe hartă.', 'error');
+  const from = me().nodeId;
+  const plans = await Promise.all(ids.map((id) => (id === from ? { id, res: { status: 'ok', cost: 0, meters: 0 } } : api.plan(from, id).then((res) => ({ id, res })).catch(() => null))));
+  const ok = plans.filter((p) => p?.res.status === 'ok').sort((a, b) => a.res.cost - b.res.cost);
+  if (!ok.length) return setMsg('Nu găsesc rută acum. Încearcă Info Point.', 'error');
+  const best = ok[0];
+  const nearestByMeters = [...ok].sort((a, b) => a.res.meters - b.res.meters)[0];
+  document.querySelectorAll('.near').forEach((b) => b.classList.toggle('active', b.dataset.cat === cat));
+  if (best.id === from) return setMsg(`${NEAR[cat].ico} Ești chiar lângă ${node(best.id).label}!`, 'ok');
+  const lvl = state.live?.nodes.find((n) => n.id === best.id);
+  const queue = lvl ? ` · ${lvl.count < 15 ? 'coadă mică' : lvl.count < 50 ? 'ceva lume' : 'aglomerat'}` : '';
+  const avoided = nearestByMeters.id !== best.id ? ` (am sărit peste ${node(nearestByMeters.id).label}: e mai aproape, dar plin)` : '';
+  await routeToNode(best.id, `${NEAR[cat].ico} ${node(best.id).label}: ~${Math.round(best.res.meters)} m · ~${Math.max(1, Math.round(best.res.meters / 70))} min${queue}${avoided}`);
+  map3d?.focusNode(best.id);
+}
+
+// ---------- 📌 Locurile mele: cortul, mașina, locker-ul (salvate pe telefon) ----------
+const PIN_KEY = 'festivalos.mypins.v1';
+const PIN_TYPES = [
+  { id: 'tent', ico: '⛺', name: 'Cortul meu', hint: 'camping' },
+  { id: 'car', ico: '🚗', name: 'Mașina mea', hint: 'parcare' },
+  { id: 'locker', ico: '🎒', name: 'Locker-ul meu', hint: 'vestiare' },
+];
+const myPins = () => JSON.parse(localStorage.getItem(PIN_KEY) ?? '{}');
+let pinMode = null;
+function drawMyPins() {
+  const pins = myPins();
+  $('mypins').replaceChildren(
+    ...PIN_TYPES.map((t) => {
+      const at = pins[t.id] && node(pins[t.id]);
+      const row = document.createElement('div');
+      row.className = 'mypin' + (at ? '' : ' empty');
+      if (at) {
+        row.innerHTML = `<span class="ico">${t.ico}</span><span class="txt">${t.name}<small>${at.label}</small></span>`;
+        const go = Object.assign(document.createElement('button'), { className: 'btn small primary', textContent: 'Du-mă' });
+        go.addEventListener('click', async () => { await routeToNode(at.id, `${t.ico} Spre ${t.name.toLowerCase()} (${at.label})`); map3d?.focusNode(at.id); });
+        const del = Object.assign(document.createElement('button'), { className: 'btn small ghost', textContent: '✕', title: 'Șterge' });
+        del.addEventListener('click', () => { const p = myPins(); delete p[t.id]; localStorage.setItem(PIN_KEY, JSON.stringify(p)); drawMyPins(); drawMap(); });
+        row.append(go, del);
+      } else {
+        row.innerHTML = `<span class="ico">${t.ico}</span><span class="txt">+ Salvează ${t.name.toLowerCase()} <small>atinge apoi locul pe hartă (ex. ${t.hint})</small></span>`;
+        row.addEventListener('click', () => startPinMode(t.id));
+      }
+      return row;
+    }),
+  );
+}
+function startPinMode(type) {
+  pinMode = type;
+  document.body.classList.add('pin-mode');
+  const t = PIN_TYPES.find((x) => x.id === type);
+  showBanner(`${t.ico} Atinge pe hartă locul unde e ${t.name.toLowerCase()}`);
+}
+function savePin(type, nodeId) {
+  const p = myPins();
+  p[type] = nodeId;
+  localStorage.setItem(PIN_KEY, JSON.stringify(p));
+  pinMode = null;
+  document.body.classList.remove('pin-mode');
+  const t = PIN_TYPES.find((x) => x.id === type);
+  showBanner(`${t.ico} Salvat: ${t.name} la ${node(nodeId).label}. Te duc oricând înapoi.`);
+  drawMyPins();
+  drawMap();
+}
+// pe hartă: steaguri cu emoji (2D + 3D), prin API-ul de straturi
+window.FestivalMap.registerLayer({
+  id: 'mypins',
+  draw2d(svg, { node: nd, el: mk }) {
+    for (const [type, id] of Object.entries(myPins())) {
+      const n = nd(id), t = PIN_TYPES.find((x) => x.id === type);
+      if (!n || !t) continue;
+      svg.append(mk('text', { x: n.x - 3.4, y: n.y - 2.6, class: 'mypin2d', 'text-anchor': 'middle' }, t.ico));
+    }
+  },
+  init3d({ THREE, scene, P, animate }) {
+    this.THREE = THREE; this.P = P;
+    this.group = new THREE.Group();
+    scene.add(this.group);
+    animate((t) => this.group.children.forEach((g, i) => (g.children[1].position.y = 9 + Math.sin(t * 2 + i) * 0.6)));
+  },
+  update3d(st) {
+    const { THREE, P, group } = this;
+    if (!group) return;
+    group.clear();
+    for (const [type, id] of Object.entries(myPins())) {
+      const n = st.map.nodes.find((x) => x.id === id), t = PIN_TYPES.find((x) => x.id === type);
+      if (!n || !t) continue;
+      const g = new THREE.Group();
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 9, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      pole.position.y = 4.5;
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const x = c.getContext('2d');
+      x.fillStyle = '#ff4fa3'; x.beginPath(); x.arc(64, 64, 58, 0, Math.PI * 2); x.fill();
+      x.lineWidth = 8; x.strokeStyle = '#fff'; x.stroke();
+      x.font = '64px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t.ico, 64, 70);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+      spr.scale.setScalar(5.5);
+      spr.position.y = 9;
+      spr.renderOrder = 5;
+      g.add(pole, spr);
+      g.position.copy(P(n)).add(new THREE.Vector3(-3, 0, -3));
+      group.add(g);
+    }
+  },
+});
+
+// 🔦 alegi pe cine cauți (buton mare pe hartă + în panou)
+function openFindPicker() {
+  const list = state.members.filter((m) => m.id !== 'me' && (m.status === 'sharing_on' || m.status === 'stale'));
+  $('pick-list').replaceChildren(
+    ...list.map((m) => {
+      const b = document.createElement('button');
+      b.className = 'fr';
+      b.innerHTML = `<span class="bub" style="background:${m.color}">${m.avatar.emoji}</span><span class="nm">${m.name}</span><span class="ago">${node(m.nodeId).label.replace(' · Pink', '')}</span>`;
+      b.addEventListener('click', () => { $('find-pick').close(); startBeacon(m.id); });
+      return b;
+    }),
+  );
+  $('find-pick').showModal();
+}
+
 let lastLevels = -1, lastRebuild = 0;
 async function pollLive() {
   try {
@@ -521,8 +652,14 @@ function drawCrew() {
   drawSelectionBar();
   $('btn-all-crew').textContent = state.showAllCrew ? 'Arată mai puțini' : `Arată toți (${state.members.length})`;
   const mine = me();
-  $('btn-share').textContent = mine.status === 'sharing_on' ? 'Nu mai partaja' : 'Partajează locația';
-  $('btn-share').setAttribute('aria-pressed', String(mine.status === 'sharing_on'));
+  // 👻 mod fantomă (ca pe Snap Map): prietenii nu te mai văd
+  const shown = mine.status === 'sharing_on';
+  $('share-ico').textContent = shown ? '👻' : '👀';
+  $('share-txt').textContent = shown ? 'Mod fantomă' : 'Arată-mă';
+  $('btn-share').title = shown ? 'Ascunde-mă de prieteni' : 'Ești ascuns. Apasă ca prietenii să te vadă din nou';
+  $('btn-share').setAttribute('aria-pressed', String(shown));
+  const online = state.members.filter((m) => m.id !== 'me' && m.status === 'sharing_on').length;
+  $('crew-online').textContent = `${online} pe hartă acum`;
 }
 
 // ---------- rândul de prieteni + cardul (stil Snap Map) ----------
@@ -638,7 +775,8 @@ function openPlace(ids) {
 }
 
 // selectează destinația și pornește „Du-mă acolo”
-function routeToNode(id) {
+function routeToNode(id, note = null) {
+  state.routeNote = note ? { dest: id, text: note } : null;
   if (![...$('dest').options].some((o) => o.value === id)) {
     $('dest').append(Object.assign(document.createElement('option'), { value: id, textContent: node(id).label }));
   }
@@ -771,8 +909,11 @@ function fillDestinations() {
 
 // ---------- acțiuni ----------
 function onNodeTap(nodeId) {
+  if (pinMode) return savePin(pinMode, nodeId);
   if (!state.selected) {
-    setMsg(`${node(nodeId).label}. Alege întâi un membru din listă ca să-l muți aici.`);
+    // tap pe un loc = cardul locului (câtă lume e, cine din gașcă e acolo, Du-mă)
+    if (node(nodeId)?.kind === 'location' && state.live) openZone(nodeId);
+    else setMsg(node(nodeId).label);
     return;
   }
   const m = state.members.find((x) => x.id === state.selected);
@@ -825,7 +966,9 @@ async function computeRoute() {
   const res = await api.plan(from, dest);
   if (res.status === 'ok') {
     state.result = { routes: [{ memberId: 'me', ...res }], meetingPoint: null };
-    setMsg(`Spre ${node(dest).label}: ~${Math.round(res.meters)} m (schematic)`, 'ok');
+    // „Aproape de mine” / „Locurile mele” își păstrează mesajul și după recalculări live
+    const note = state.routeNote?.dest === dest ? state.routeNote.text : null;
+    setMsg(note ?? `Spre ${node(dest).label}: ~${Math.round(res.meters)} m (schematic)`, 'ok');
   } else {
     state.result = null;
     setMsg(`${res.message}. Încearcă altă destinație sau Info Point.`, 'error');
@@ -925,6 +1068,16 @@ async function main() {
   setMapMode(localStorage.getItem(MODE_KEY) === 'friends' ? 'friends' : 'all');
   $('mode-friends').addEventListener('click', () => setMapMode('friends'));
   $('mode-all').addEventListener('click', () => setMapMode('all'));
+  // acțiuni rapide din panou
+  $('btn-find').addEventListener('click', openFindPicker);
+  $('fab-find').addEventListener('click', openFindPicker);
+  $('pick-cancel').addEventListener('click', () => $('find-pick').close());
+  $('btn-near').addEventListener('click', () => {
+    const open = $('near-row').classList.toggle('hidden') === false;
+    $('btn-near').setAttribute('aria-pressed', String(open));
+  });
+  document.querySelectorAll('.near').forEach((b) => b.addEventListener('click', () => findNearest(b.dataset.cat).catch((e) => setMsg(e.message, 'error'))));
+  drawMyPins();
   // 🔦 lanterna gașcii
   $('fc-find').addEventListener('click', () => cardFor && startBeacon(cardFor));
   $('bc-stop').addEventListener('click', () => stopBeacon());

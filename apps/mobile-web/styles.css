@@ -249,3 +249,50 @@ body.friends-only .live-dots { display: none; }
 @keyframes burst { to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; } }
 .beacon2d { fill: none; stroke-width: .7; transform-box: fill-box; transform-origin: center; animation: beacon2d 1.5s ease-out infinite; pointer-events: none; }
 @keyframes beacon2d { from { transform: scale(.4); opacity: 1; } to { transform: scale(4); opacity: 0; } }
+
+/* ---------- panoul de jos, v2: sticlă, acțiuni rapide, secțiuni ---------- */
+.bottom-sheet { background: linear-gradient(180deg, #1b1533f2, #120e24f7); backdrop-filter: blur(16px); border: 1px solid #ffffff14; border-bottom: 0; box-shadow: 0 -12px 40px #000a; }
+.sheet-handle:focus { outline: none; }
+.sheet-handle:focus-visible span { background: var(--pink); }
+.quick { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 8px; margin: 2px 0 8px; }
+.qa { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 64px; font: inherit; font-size: 12px; font-weight: 700; color: var(--ink); background: #ffffff0d; border: 1px solid #ffffff17; border-radius: 16px; cursor: pointer; padding: 6px 4px; transition: transform .12s, background .2s; }
+.qa span { font-size: 22px; line-height: 1; }
+.qa b { font-weight: 700; }
+.qa:active { transform: scale(.96); }
+.qa:hover { background: #ffffff17; }
+.qa-main { background: linear-gradient(135deg, #ff4fa3, #b14bff); border: 0; color: #fff; font-size: 14px; box-shadow: 0 6px 20px #ff4fa355; }
+.qa-main:hover { background: linear-gradient(135deg, #ff62ad, #bd5fff); }
+.qa[aria-pressed="true"]#btn-near { background: #ff4fa322; border-color: #ff4fa388; }
+.qa#btn-share[aria-pressed="false"] { background: #2b2440; border-color: #9a8cff; }
+.near-row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 8px; }
+.near-row::-webkit-scrollbar { display: none; }
+.near { flex: none; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); background: #ffffff10; border: 1px solid #ffffff1c; border-radius: 999px; padding: 8px 12px; cursor: pointer; }
+.near.active { background: #ff4fa3; border-color: #ff4fa3; color: #fff; }
+.sec-title { font-size: 13px; font-weight: 800; letter-spacing: .3px; margin: 8px 2px 6px; color: #e9e4ff; }
+.sec-title small { font-weight: 500; color: var(--muted); margin-left: 6px; }
+.mypins { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+.mypin { display: flex; align-items: center; gap: 10px; background: #ffffff0a; border: 1px solid #ffffff14; border-radius: 14px; padding: 8px 10px; }
+.mypin .ico { font-size: 22px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: #ffffff10; }
+.mypin .txt { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; }
+.mypin .txt small { display: block; font-weight: 500; color: var(--muted); font-size: 12px; }
+.mypin .btn.small { min-height: 32px; }
+.mypin.empty { border-style: dashed; cursor: pointer; color: var(--muted); }
+.mypin.empty .txt { font-weight: 600; color: var(--muted); }
+body.pin-mode #stage { outline: 3px solid #ff4fa3; outline-offset: -3px; }
+.fab-find { background: radial-gradient(circle at 50% 40%, #ffe98a55, #0f0b1acc 70%); border-color: #ffe98a88; animation: fab-glow 2.4s infinite; }
+@keyframes fab-glow { 50% { box-shadow: 0 0 18px #ffe98a88; } }
+.pick { max-width: 440px; }
+.pick-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0; max-height: 50vh; overflow-y: auto; }
+.pick-list .fr { width: auto; }
+
+/* ecran mare (laptop la prezentare): panoul devine coloană în stânga, ca la hărțile pe web */
+@media (min-width: 900px) {
+  .snap .bottom-sheet { left: 16px; right: auto; top: calc(150px + env(safe-area-inset-top)); bottom: 16px; width: 380px; height: auto !important; max-height: none; margin: 0; border-radius: 22px; border-bottom: 1px solid #ffffff14; overflow-y: auto; }
+  .snap .sheet-handle { display: none; }
+  .snap .sos-fab { bottom: 24px; }
+  .snap .lu-fab { bottom: 96px; }
+  .snap .friend-card, .snap .group-card { left: 412px; right: auto; bottom: 24px; width: 440px; margin: 0; }
+  .snap:has(.bottom-sheet.open) .sos-fab, .snap:has(.bottom-sheet.open) .lu-fab { display: grid; }
+  .snap #map { padding-bottom: 0; padding-left: 400px; }
+}
+.mypin2d { font-size: 4px; pointer-events: none; filter: drop-shadow(0 0 .6px #000); }

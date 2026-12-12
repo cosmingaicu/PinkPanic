@@ -39,6 +39,7 @@
       </div>
       <button class="fab" id="btn-crowd" aria-pressed="false" title="Aglomerație">🔥</button>
       <button class="fab" id="btn-recenter" title="Toată harta">🎯</button>
+      <button class="fab fab-find" id="fab-find" title="Lanterna gașcii: găsește un prieten în mulțime">🔦</button>
     </div>
 
     <div class="group-card hidden" id="group-card" role="dialog" aria-label="Prieteni aici">
@@ -58,7 +59,7 @@
       </div>
       <div class="fc-actions">
         <button class="btn small primary" id="fc-go">Du-mă</button>
-        <button class="btn small find" id="fc-find" title="Găsește-mă în mulțime">🔦</button>
+        <button class="btn small find" id="fc-find" title="Găsește-mă în mulțime">🔦 Lanternă</button>
         <button class="btn small" id="fc-edit">✏️</button>
         <button class="btn small ghost" id="fc-close" aria-label="Închide">✕</button>
       </div>
@@ -68,16 +69,30 @@
   <!-- panou care glisează de jos -->
   <section class="bottom-sheet" id="sheet">
     <button class="sheet-handle" id="sheet-handle" aria-label="Extinde panoul"><span></span></button>
-    <div class="row">
-      <button class="btn primary" id="btn-meet">✨ Reunește gașca</button>
-      <button class="btn" id="btn-share" aria-pressed="true">Nu mai partaja</button>
+    <div class="quick">
+      <button class="qa qa-main" id="btn-meet"><span>✨</span>Reunește gașca</button>
+      <button class="qa" id="btn-find"><span>🔦</span>Lanternă</button>
+      <button class="qa" id="btn-near" aria-pressed="false"><span>📍</span>Aproape</button>
+      <button class="qa" id="btn-share" aria-pressed="true"><span id="share-ico">👻</span><b id="share-txt">Mod fantomă</b></button>
+    </div>
+    <div class="near-row hidden" id="near-row" aria-label="Cel mai aproape de mine">
+      <button class="near" data-cat="wc">🚻 Toalete</button>
+      <button class="near" data-cat="water">💧 Apă</button>
+      <button class="near" data-cat="food">🍔 Mâncare</button>
+      <button class="near" data-cat="bar">🍹 Bar</button>
+      <button class="near" data-cat="medical">⛑️ Medical</button>
+      <button class="near" data-cat="charging">🔋 Încărcare</button>
     </div>
     <p class="msg" id="msg"></p>
     <div class="options hidden" id="options">
       <div class="options-title">Alte puncte de întâlnire</div>
       <div class="options-list" id="options-list"></div>
     </div>
+    <div class="sec-title">Gașca ta <small id="crew-online"></small></div>
     <div class="friends-row" id="friends-row" aria-label="Prietenii tăi"></div>
+
+    <div class="sec-title">📌 Locurile mele <small>cortul, mașina, locker-ul</small></div>
+    <div class="mypins" id="mypins"></div>
 
     <div class="live-panel">
       <div class="lp-head">👥 Mulțimea, live <small id="lp-sub"></small></div>
@@ -112,6 +127,13 @@
       </ul>
     </div>
   </section>
+
+  <dialog id="find-pick" class="sheet pick">
+    <h3>🔦 Pe cine cauți în mulțime?</h3>
+    <p class="pf-note">Ecranul tău va clipi într-un cod de culori unic pentru voi doi. Ridică telefonul sus.</p>
+    <div class="pick-list" id="pick-list"></div>
+    <div class="row"><button class="btn" id="pick-cancel" type="button">Renunță</button></div>
+  </dialog>
 
   <!-- 🔦 Lanterna gașcii: ecranul clipește în culorile voastre, ca să vă găsiți în mulțime -->
   <div class="beacon hidden" id="beacon" role="dialog" aria-label="Găsește-mă în mulțime">
