@@ -2,6 +2,7 @@
 // 📱 aplicație (sos.html) sau 📷 camere (Cosmin: POST /api/sos cu reporterId „cam-…”).
 // Operatorul preia, trimite echipaj (serverul pornește echipajul pe hartă) și închide.
 // Logica pură e exportată pentru teste.
+import { mountCamClip } from '../cam-clip.js';
 
 export const CATEGORY = {
   medical: { icon: '🩺', label: 'Medical' },
@@ -79,6 +80,7 @@ export function initSosInbox(ctx) {
   let items = [];
   let angels = [];
   let camLinks = {};
+  const clips = new Map();
   let known = null;
   let available = true;
 
@@ -113,11 +115,15 @@ export function initSosInbox(ctx) {
       const act = li.querySelector('.sx-act');
       const inc = camLinks[s.id];
       if (inc) {
-        const img = document.createElement('img');
-        img.className = 'sx-snap'; img.alt = 'Cadru din cameră'; img.loading = 'lazy';
-        img.src = `/api/cameras/snapshot/${encodeURIComponent(inc)}`;
-        img.addEventListener('error', () => img.remove());
-        li.insertBefore(img, act);
+        // 🎥 clipul din cameră; îl păstrăm între randări ca să nu se reîncarce la 2 s
+        let clip = clips.get(inc);
+        if (!clip) {
+          clip = document.createElement('div');
+          clip.className = 'sx-clip';
+          mountCamClip(clip, inc);
+          clips.set(inc, clip);
+        }
+        li.insertBefore(clip, act);
       }
       const taker = s.assignedTeam && angels.find((a) => a.teamId === s.assignedTeam);
       if (taker) li.querySelector('.sx-meta').textContent += ` · 😇 ${taker.name ?? taker.email}`;

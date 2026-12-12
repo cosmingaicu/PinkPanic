@@ -8,7 +8,7 @@ import type { Router, Request, Response } from 'express';
  *   CAMERA_URL=http://127.0.0.1:8081   CAMERA_NODE=stage-main (locul camerei pe hartă)   CAMERA_NAME=C1
  *   GET /api/cameras/status · GET /api/cameras/links (sosId -> incident) · GET /api/cameras/snapshot/:incidentId
  */
-export interface CameraIncident { id: string; label: string; score: number; timestamp?: string; verdict?: string | null }
+export interface CameraIncident { id: string; label: string; score: number; timestamp?: string; verdict?: string | null; frames?: number; fps?: number; clip_duration?: number }
 type Fetch = typeof fetch;
 
 const WHAT: Record<string, { category: string; text: string }> = {
@@ -49,6 +49,7 @@ export function startCameraBridge(opts: {
   const sosToInc = new Map<string, string>();
   const incToSos = new Map<string, string>();
   const verdictSent = new Set<string>();
+  const incInfo = new Map<string, { frames: number; fps: number; label: string; score: number; camera: string }>();
 
   let busy: Promise<void> | null = null;
   function pull() { busy ??= doPull().finally(() => { busy = null; }); return busy; }
@@ -67,6 +68,7 @@ export function startCameraBridge(opts: {
         const rec = (await res.json().catch(() => ({}))) as { id?: string };
         if (rec.id) {
           incToSos.set(inc.id, rec.id); sosToInc.set(rec.id, inc.id);
+          incInfo.set(inc.id, { frames: Math.max(0, Math.min(200, Number(inc.frames) || 0)), fps: Math.max(1, Math.min(30, Number(inc.fps) || 8)), label: inc.label, score: inc.score, camera: cameraName });
           st.incidents++; st.lastAt = new Date().toISOString();
           console.log(`📷 Incident ${inc.id} (${inc.label} ${Math.round(inc.score * 100)}%) -> ${rec.id}`);
         }
@@ -104,6 +106,23 @@ export function startCameraBridge(opts: {
     if (!base) return res.status(404).end();
     try {
       const r = await f(`${base}/api/incidents/${encodeURIComponent(String(req.params.incidentId))}/snapshot.jpg`);
+      if (!r.ok) return res.status(r.status).end();
+      res.type('image/jpeg').setHeader('Cache-Control', 'public, max-age=3600');
+      res.send(Buffer.from(await r.arrayBuffer()));
+    } catch { res.status(502).end(); }
+  });
+
+  // 🎥 clipul incidentului (cadrele salvate de pipeline-ul lui Cosmin), pentru panou și telefonul îngerului
+  opts.router.get('/api/cameras/incident/:incidentId', (req: Request, res: Response) => {
+    const info = incInfo.get(String(req.params.incidentId));
+    if (!info) return res.status(404).json({ error: 'incident necunoscut' });
+    res.json({ id: req.params.incidentId, ...info });
+  });
+  opts.router.get('/api/cameras/frame/:incidentId/:index', async (req: Request, res: Response) => {
+    const i = Number(req.params.index);
+    if (!base || !Number.isInteger(i) || i < 0 || i > 500) return res.status(404).end();
+    try {
+      const r = await f(`${base}/api/incidents/${encodeURIComponent(String(req.params.incidentId))}/frames/${i}.jpg`);
       if (!r.ok) return res.status(r.status).end();
       res.type('image/jpeg').setHeader('Cache-Control', 'public, max-age=3600');
       res.send(Buffer.from(await r.arrayBuffer()));
