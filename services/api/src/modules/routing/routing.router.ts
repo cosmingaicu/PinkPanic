@@ -15,7 +15,12 @@ export function mountRoutingRoutes(router: Router, ctx: ModuleContext, store: Ro
 
   // GET /api/routes/version — citit la reconnect (T5)
   router.get('/api/routes/version', (_req, res) => {
-    res.json({ routeVersion: store.routeVersion, closedEdges: store.closedEdges, updatedAt: store.updatedAt });
+    res.json({
+      routeVersion: store.routeVersion,
+      closedEdges: store.closedEdges,
+      reason: store.reason,
+      updatedAt: store.updatedAt,
+    });
   });
 
   // POST /api/routes/plan { from, to } — Smart Routing (EVE-05)

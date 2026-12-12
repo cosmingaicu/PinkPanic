@@ -1,0 +1,262 @@
+import { api } from './api.js';
+import { subscribeRoutes } from './realtime.js';
+
+const SVG = 'http://www.w3.org/2000/svg';
+const $ = (id) => document.getElementById(id);
+
+const ZONE_COLORS = { entrance: '#6ec6ff', stage: '#ff4fa3', food: '#ffb547', medical: '#3ddc97', info: '#b388ff' };
+const STATUS_LABEL = {
+  sharing_on: 'Partajează',
+  sharing_off: 'Locație ascunsă',
+  stale: 'Poziție veche',
+  offline: 'Offline',
+};
+const STATUS_ORDER = ['sharing_on', 'sharing_off', 'stale', 'offline'];
+
+// Crew sintetic pentru demo (fără date reale de locație).
+const state = {
+  map: null,
+  members: [
+    { id: 'me', name: 'Eu', color: '#ff4fa3', status: 'sharing_on', nodeId: 'gate' },
+    { id: 'ioana', name: 'Ioana', color: '#6ec6ff', status: 'sharing_on', nodeId: 'stage-main' },
+    { id: 'radu', name: 'Radu', color: '#ffd166', status: 'sharing_on', nodeId: 'j-north' },
+    { id: 'mara', name: 'Mara', color: '#3ddc97', status: 'sharing_on', nodeId: 'food' },
+  ],
+  selected: null,
+  mode: null, // 'meet' | 'route' | null
+  result: null,
+};
+
+const node = (id) => state.map.nodes.find((n) => n.id === id);
+const me = () => state.members.find((m) => m.id === 'me');
+
+function el(tag, attrs = {}, text) {
+  const e = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function setMsg(text, kind = '') {
+  const m = $('msg');
+  m.textContent = text;
+  m.className = 'msg ' + kind;
+}
+
+function showBanner(text) {
+  const b = $('banner');
+  b.textContent = text;
+  b.classList.remove('hidden');
+  clearTimeout(showBanner.t);
+  showBanner.t = setTimeout(() => b.classList.add('hidden'), 6000);
+}
+
+// ---------- desen hartă ----------
+function zoneOf(nodeId) {
+  return state.map.zones.find((z) => z.nodeId === nodeId);
+}
+
+function drawMap() {
+  const svg = $('map');
+  svg.replaceChildren();
+  const { nodes, edges } = state.map;
+
+  // muchii (cele închise roșu punctat)
+  for (const e of edges) {
+    const a = node(e.from), b = node(e.to);
+    svg.append(el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: 'edge' + (e.closed ? ' closed' : '') }));
+  }
+
+  // rute (sub noduri, peste muchii)
+  if (state.result) {
+    for (const r of state.result.routes) {
+      if (!r.found) continue;
+      const color = state.members.find((m) => m.id === r.memberId)?.color ?? '#fff';
+      const pts = r.nodes.map((id) => `${node(id).x},${node(id).y}`).join(' ');
+      svg.append(el('polyline', { points: pts, class: 'route', stroke: color }));
+    }
+  }
+
+  // noduri
+  for (const n of nodes) {
+    if (n.kind === 'junction') {
+      svg.append(el('circle', { cx: n.x, cy: n.y, r: 1.2, class: 'node-junction' }));
+    } else {
+      const z = zoneOf(n.id);
+      svg.append(el('circle', { cx: n.x, cy: n.y, r: 3, class: 'node-location', fill: ZONE_COLORS[z?.type] ?? '#ccc' }));
+      const below = n.y < 15;
+      svg.append(el('text', { x: n.x, y: below ? n.y + 6.5 : n.y - 4.2, 'text-anchor': 'middle', class: 'node-label' }, n.label));
+    }
+    // zonă mare de atingere (pentru mutarea membrilor)
+    const tap = el('circle', { cx: n.x, cy: n.y, r: 5, class: 'tap' });
+    tap.addEventListener('click', () => onNodeTap(n.id));
+    svg.append(tap);
+  }
+
+  // punctul de întâlnire
+  const mp = state.result?.meetingPoint;
+  if (mp) {
+    const n = node(mp.nodeId);
+    svg.append(el('circle', { cx: n.x, cy: n.y, r: 4.6, class: 'meet', 'pointer-events': 'none' }));
+    svg.append(el('text', { x: n.x, y: n.y + 1.3, 'text-anchor': 'middle', class: 'member-label', fill: '#ff4fa3', style: 'fill:#ff4fa3' }, '★'));
+  }
+
+  // membri: doar sharing_on (și stale, marcat ca vechi). sharing_off/offline NU apar (T4).
+  const visible = state.members.filter((m) => m.status === 'sharing_on' || m.status === 'stale');
+  const perNode = {};
+  for (const m of visible) {
+    const n = node(m.nodeId);
+    const k = (perNode[m.nodeId] = (perNode[m.nodeId] ?? -1) + 1);
+    const cx = n.x + 3.2 + k * 3.4, cy = n.y + 2.8;
+    svg.append(el('circle', { cx, cy, r: 2.3, fill: m.color, class: 'member' + (m.status === 'stale' ? ' stale' : ''), 'pointer-events': 'none' }));
+    svg.append(el('text', { x: cx, y: cy + 0.9, 'text-anchor': 'middle', class: 'member-label' }, m.name[0]));
+  }
+}
+
+function drawLegend() {
+  const seen = new Set();
+  $('legend').replaceChildren(
+    ...state.map.zones
+      .filter((z) => !seen.has(z.type) && seen.add(z.type))
+      .map((z) => {
+        const li = document.createElement('li');
+        li.innerHTML = `<i style="background:${ZONE_COLORS[z.type] ?? '#ccc'}"></i>${z.type === 'stage' ? 'Scene' : z.label}`;
+        return li;
+      }),
+    Object.assign(document.createElement('li'), { innerHTML: '<i style="background:#ff3b3b"></i>Alee închisă' }),
+  );
+}
+
+function drawCrew() {
+  const ul = $('crew');
+  ul.replaceChildren(
+    ...state.members.map((m) => {
+      const li = document.createElement('li');
+      li.className = state.selected === m.id ? 'selected' : '';
+      const hidden = m.status === 'sharing_off' || m.status === 'offline';
+      const where = hidden ? STATUS_LABEL[m.status] : node(m.nodeId)?.label + (m.status === 'stale' ? ' (poziție veche)' : '');
+      li.innerHTML = `
+        <span class="dot" style="background:${m.color}"></span>
+        <span class="name">${m.name}<div class="where">${where}</div></span>`;
+      li.addEventListener('click', () => {
+        state.selected = state.selected === m.id ? null : m.id;
+        drawCrew();
+      });
+      if (m.id !== 'me') {
+        // în demo putem simula stările prietenilor
+        const btn = document.createElement('button');
+        btn.className = 'status ' + m.status;
+        btn.textContent = STATUS_LABEL[m.status];
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          m.status = STATUS_ORDER[(STATUS_ORDER.indexOf(m.status) + 1) % STATUS_ORDER.length];
+          refresh();
+        });
+        li.append(btn);
+      }
+      return li;
+    }),
+  );
+  const mine = me();
+  $('btn-share').textContent = mine.status === 'sharing_on' ? 'Nu mai partaja' : 'Partajează locația';
+  $('btn-share').setAttribute('aria-pressed', String(mine.status === 'sharing_on'));
+}
+
+function fillDestinations() {
+  const sel = $('dest');
+  sel.replaceChildren(
+    ...state.map.nodes
+      .filter((n) => n.kind === 'location')
+      .map((n) => Object.assign(document.createElement('option'), { value: n.id, textContent: n.label })),
+  );
+  sel.value = 'stage-main';
+}
+
+// ---------- acțiuni ----------
+function onNodeTap(nodeId) {
+  if (!state.selected) {
+    setMsg(`${node(nodeId).label}. Alege întâi un membru din listă ca să-l muți aici.`);
+    return;
+  }
+  const m = state.members.find((x) => x.id === state.selected);
+  m.nodeId = nodeId;
+  if (m.status === 'stale') m.status = 'sharing_on';
+  state.selected = null;
+  refresh();
+}
+
+async function computeMeet() {
+  const res = await api.meetpoint(state.members.map(({ id, name, status, nodeId }) => ({ id, name, status, nodeId })));
+  if (res.status === 'ok') {
+    state.result = res;
+    const hidden = res.hidden.length ? ` · ${res.hidden.length} ascuns(i)` : '';
+    setMsg(`Ne vedem la ${res.meetingPoint.label} ★ (${res.routes.length} rute)${hidden}`, 'ok');
+  } else {
+    state.result = null;
+    setMsg(res.message, 'error'); // ex. „Nu există rută disponibilă” – fără linie falsă
+  }
+}
+
+async function computeRoute() {
+  const dest = $('dest').value;
+  const from = me().nodeId;
+  const res = await api.plan(from, dest);
+  if (res.status === 'ok') {
+    state.result = { routes: [{ memberId: 'me', ...res }], meetingPoint: null };
+    setMsg(`Spre ${node(dest).label}: ~${Math.round(res.meters)} m (schematic)`, 'ok');
+  } else {
+    state.result = null;
+    setMsg(`${res.message}. Încearcă altă destinație sau Info Point.`, 'error');
+  }
+}
+
+async function recompute() {
+  try {
+    if (state.mode === 'meet') await computeMeet();
+    else if (state.mode === 'route') await computeRoute();
+  } catch (err) {
+    setMsg(err.message, 'error');
+  }
+}
+
+async function refresh() {
+  drawCrew();
+  await recompute();
+  drawMap();
+}
+
+async function reloadMap() {
+  state.map = await api.map();
+  $('version').textContent = 'v' + state.map.routeVersion;
+}
+
+// ---------- pornire ----------
+async function main() {
+  try {
+    await reloadMap();
+  } catch {
+    setMsg('Nu pot încărca harta. Rulează npm run dev:eve.', 'error');
+    return;
+  }
+  drawLegend();
+  fillDestinations();
+  drawCrew();
+  drawMap();
+
+  $('btn-meet').addEventListener('click', () => { state.mode = 'meet'; refresh(); });
+  $('btn-go').addEventListener('click', () => { state.mode = 'route'; refresh(); });
+  $('btn-share').addEventListener('click', () => {
+    const m = me();
+    m.status = m.status === 'sharing_on' ? 'sharing_off' : 'sharing_on';
+    refresh();
+  });
+
+  subscribeRoutes(async (info) => {
+    if (info.initial && info.routeVersion === state.map.routeVersion) return;
+    await reloadMap();
+    await refresh();
+    if (!info.initial) showBanner('Traseu actualizat de organizator' + (info.reason ? ` · ${info.reason}` : ''));
+  });
+}
+
+main();

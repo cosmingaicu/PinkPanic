@@ -43,3 +43,16 @@ Starea (routeVersion, closedEdges) e în memorie până avem db.
 
 ## Graful demo
 Intrare (gate) → intersecție sud → Info Point → intersecție nord → Scena principală, cu ocoliri prin vest (Scena 2, medical) și est (Food court). Muchii e1–e14; e2/e7/e8 sunt drumul scurt spre scenă.
+
+## Aplicația de telefon (apps/mobile-web) — EVE-01, EVE-03, EVE-06
+HTML + JS simplu, fără build. `npm run dev:eve` o servește pe http://localhost:4100/.
+- Harta SVG se desenează din `GET /api/map` (aceleași coordonate ca graful); aleile închise apar roșu punctat.
+- Crew Radar: 4 membri sintetici. Butonul de stare al prietenilor ciclează sharing_on → sharing_off → stale → offline (pentru demo). Cei cu sharing_off/offline dispar de pe hartă.
+- Atinge un membru, apoi un punct de pe hartă, ca să-l muți.
+- „Reunește gașca” → meeting point ★ + rute colorate; „Du-mă acolo” → ruta mea.
+- `realtime.js`: la `route.published` reîncarcă harta, recalculează și afișează „Traseu actualizat de organizator”. Acum folosește polling pe `/api/routes/version`; când gateway-ul Anei e gata setăm `window.FESTIVAL_WS_URL` și trece pe WebSocket (deduplicare după eventId, resync la reconnect).
+
+Test rapid de blocaj (PowerShell):
+```
+Invoke-RestMethod -Method Post -Uri http://localhost:4100/api/routes/publish -ContentType 'application/json' -Body '{"closedEdges":["e2","e7"],"reason":"coridor blocat în simulare"}'
+```

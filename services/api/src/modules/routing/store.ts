@@ -12,6 +12,7 @@ export class RoutingStore {
   readonly graph: FestivalGraph;
   routeVersion = 1;
   closedEdges: string[] = [];
+  reason?: string;
   updatedAt = new Date().toISOString();
 
   constructor(graph: FestivalGraph = fixture as FestivalGraph) {
@@ -39,6 +40,7 @@ export class RoutingStore {
 
   publish(input: { closedEdges: string[]; reason?: string; affectedZones?: string[]; simulated?: boolean }) {
     this.closedEdges = [...new Set(input.closedEdges)];
+    this.reason = input.reason;
     this.routeVersion += 1;
     this.updatedAt = new Date().toISOString();
     const event: RoutePublishedEvent = {
@@ -61,6 +63,7 @@ export class RoutingStore {
   reset() {
     this.routeVersion = 1;
     this.closedEdges = [];
+    this.reason = undefined;
     this.updatedAt = new Date().toISOString();
   }
 }

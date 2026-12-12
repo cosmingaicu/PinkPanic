@@ -4,6 +4,7 @@
  * NU e backendul central; doar simulează registerModule + un eventBus în memorie.
  */
 import express from 'express';
+import { fileURLToPath } from 'node:url';
 import type { EventEnvelope } from '../../../../../packages/contracts/src/events';
 import { registerModule as registerRouting } from './index';
 import { registerModule as registerCrew } from '../crew/index';
@@ -24,10 +25,15 @@ export function createDevApp(store: RoutingStore = defaultStore) {
   registerCrew({ router, eventBus }, store);
   router.get('/dev/events', (_req, res) => res.json(events));
   app.use(router);
+  // aplicația de telefon (apps/mobile-web) servită pe același port
+  app.use(express.static(fileURLToPath(new URL('../../../../../apps/mobile-web', import.meta.url))));
   return { app, events };
 }
 
 if (process.argv[1] && /dev-server\.(ts|js)$/.test(process.argv[1])) {
   const port = Number(process.env.EVE_PORT ?? 4100);
-  createDevApp().app.listen(port, () => console.log(`Eve dev API: http://localhost:${port}/api/map`));
+  createDevApp().app.listen(port, () => {
+    console.log(`Eve dev: harta pe http://localhost:${port}/  ·  API pe http://localhost:${port}/api/map`);
+    console.log('Pe telefon (același Wi-Fi): http://<IP-ul laptopului>:' + port + '/');
+  });
 }

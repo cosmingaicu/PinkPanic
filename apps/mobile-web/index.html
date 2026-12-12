@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>FestivalOS · Connect</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">FestivalOS <span>Connect</span></div>
+    <div class="version" id="version" title="Versiunea rutelor">v–</div>
+  </header>
+
+  <div class="banner hidden" id="banner" role="status"></div>
+
+  <main>
+    <section class="map-card">
+      <svg id="map" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-label="Harta festivalului"></svg>
+      <ul class="legend" id="legend"></ul>
+    </section>
+
+    <section class="panel">
+      <div class="row">
+        <button class="btn primary" id="btn-meet">Reunește gașca</button>
+        <button class="btn" id="btn-share" aria-pressed="true">Nu mai partaja</button>
+      </div>
+
+      <div class="row">
+        <label class="sr" for="dest">Destinație</label>
+        <select id="dest" class="select"></select>
+        <button class="btn" id="btn-go">Du-mă acolo</button>
+      </div>
+
+      <p class="msg" id="msg"></p>
+
+      <h2>Crew Radar</h2>
+      <p class="hint">Atinge un membru, apoi un punct pe hartă ca să-l muți (poziții sintetice pentru demo).</p>
+      <ul class="crew" id="crew"></ul>
+    </section>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
