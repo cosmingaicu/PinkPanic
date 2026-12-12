@@ -296,3 +296,17 @@ body.pin-mode #stage { outline: 3px solid #ff4fa3; outline-offset: -3px; }
   .snap #map { padding-bottom: 0; padding-left: 400px; }
 }
 .mypin2d { font-size: 4px; pointer-events: none; filter: drop-shadow(0 0 .6px #000); }
+
+/* ---------- meniul se poate ascunde (harta pe tot ecranul) ---------- */
+.bottom-sheet { transition: height .28s cubic-bezier(.2,.8,.2,1), transform .3s cubic-bezier(.2,.8,.2,1); }
+.sheet-hide { position: absolute; top: 8px; right: 10px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid #ffffff1f; background: #ffffff10; color: var(--muted); font-size: 13px; cursor: pointer; z-index: 2; }
+.sheet-hide:hover { color: #fff; background: #ffffff22; }
+body.sheet-hidden .bottom-sheet { transform: translateY(calc(100% + 30px)); }
+body.sheet-hidden { --sheet-h: 0px !important; }
+.sheet-show { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 21; font: inherit; font-weight: 800; font-size: 14px; color: #fff; background: linear-gradient(135deg, #ff4fa3, #b14bff); border: 0; border-radius: 999px; padding: 12px 20px; box-shadow: 0 8px 26px #ff4fa366; cursor: pointer; }
+@media (min-width: 900px) {
+  body.sheet-hidden .snap .bottom-sheet, body.sheet-hidden.snap .bottom-sheet { transform: translateX(calc(-100% - 30px)); }
+  .sheet-show { left: 16px; transform: none; bottom: 24px; }
+  body.sheet-hidden.snap .friend-card, body.sheet-hidden.snap .group-card { left: 16px; }
+  body.sheet-hidden.snap #map { padding-left: 0; }
+}

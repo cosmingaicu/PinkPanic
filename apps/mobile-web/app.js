@@ -1078,6 +1078,15 @@ async function main() {
   });
   document.querySelectorAll('.near').forEach((b) => b.addEventListener('click', () => findNearest(b.dataset.cat).catch((e) => setMsg(e.message, 'error'))));
   drawMyPins();
+  // meniul se poate ascunde: harta rămâne pe tot ecranul (se ține minte)
+  const setSheetHidden = (h) => {
+    document.body.classList.toggle('sheet-hidden', h);
+    $('sheet-show').classList.toggle('hidden', !h);
+    localStorage.setItem('festivalos.sheet.hidden', h ? '1' : '0');
+  };
+  $('sheet-hide').addEventListener('click', () => setSheetHidden(true));
+  $('sheet-show').addEventListener('click', () => setSheetHidden(false));
+  if (localStorage.getItem('festivalos.sheet.hidden') === '1') setSheetHidden(true);
   // 🔦 lanterna gașcii
   $('fc-find').addEventListener('click', () => cardFor && startBeacon(cardFor));
   $('bc-stop').addEventListener('click', () => stopBeacon());
