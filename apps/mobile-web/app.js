@@ -53,7 +53,8 @@ function makeCrew() {
 
 const state = {
   map: null,
-  members: makeCrew(),
+  // prietenii inventați apar DOAR cu ?demo; altfel ești doar tu, până intri într-o gașcă reală (cod PINK-XXXX)
+  members: new URLSearchParams(location.search).has('demo') ? makeCrew() : makeCrew().slice(0, 1),
   showCrowd: false,
   showAllCrew: false,
   meetAt: null, // varianta aleasă manual
@@ -1414,6 +1415,8 @@ function drawFriendsRow() {
       b.addEventListener('click', () => openFriend(m.id, hereWith(m)));
       return b;
     }),
+    // fără prieteni (încă): bula „+” deschide gașca reală
+    ...(state.members.length < 2 ? [Object.assign(document.createElement('button'), { className: 'fr add', innerHTML: '<span class="bub">➕</span><span class="nm">Adaugă</span><span class="ago">prieteni</span>', onclick: () => openCrewDlg() })] : []),
   );
   const mine = me();
   $('btn-profile').textContent = mine.avatar.emoji;
@@ -1693,6 +1696,11 @@ function drawOptions() {
 }
 
 async function computeMeet() {
+  if (state.members.length < 2) {
+    state.result = null;
+    setMsg('👥 Încă n-ai prieteni pe hartă. Apasă „👥 Gașcă reală” și trimite-le codul.', 'warn');
+    return;
+  }
   const members = state.members.map(({ id, name, status, nodeId }) => ({ id, name, status, nodeId }));
   let res = await api.meetpoint(members, state.meetAt ?? undefined);
   if (res.status === 'no_route' && state.meetAt) {

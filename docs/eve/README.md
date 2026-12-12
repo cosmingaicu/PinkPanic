@@ -243,6 +243,7 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - API (`crew/groups.ts` + `groups.router.ts`): `POST /api/crew/groups`, `POST /:code/join`, `GET /:code?me=`, `PUT /:code/members/:id` (max 1/1,5 s), `DELETE /:code/members/:id`, `PUT /:code/pact`. Salvat în baza Anei (`db.collection('crews')`), eveniment WS `crew.updated` (doar cod + versiune, fără coordonate).
 - Confidențialitate: doar membrii văd pozițiile; 👻 mod fantomă = fără poziție; >2 min fără semnal = „veche”, >10 min = offline (poziția nu se mai arată). Id-ul din gașcă e separat de id-ul anonim al aglomerației.
 - Pactul gașcii se sincronizează la toată gașca (cel mai nou câștigă) și rămâne salvat offline pe fiecare telefon.
+- Prietenii inventați nu mai apar implicit (doar cu `?demo`); fără gașcă reală ești doar tu + bula „➕ Adaugă prieteni”. Mulțimea simulată rămâne.
 - Test real fără oameni virtuali: PowerShell `$env:CROWD_SIM="off"; npm run dev:full` (sau Stop din panoul operatorului).
 
 ## Pas 16 — 🧭 Explorează (standuri, filtre, pin-uri)
