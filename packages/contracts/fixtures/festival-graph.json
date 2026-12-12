@@ -39,7 +39,10 @@
     {"id": "charging", "label": "Încărcare telefoane", "x": 86, "y": 76, "kind": "location", "meetable": true, "crowd": 0},
     {"id": "medical2", "label": "Punct medical 2", "x": 76, "y": 82, "kind": "location", "meetable": false, "crowd": 0},
     {"id": "beach", "label": "Plaja Pink", "x": 25, "y": 30, "kind": "location", "meetable": true, "crowd": 30},
-    {"id": "lake-stage", "label": "Scena de pe lac", "x": 13, "y": 22, "kind": "location", "meetable": true, "crowd": 80}
+    {"id": "lake-stage", "label": "Scena de pe lac", "x": 13, "y": 22, "kind": "location", "meetable": true, "crowd": 80},
+    {"id": "exit-n", "label": "Ieșire de urgență Nord", "x": 60, "y": 3, "kind": "location", "meetable": false, "crowd": 0},
+    {"id": "exit-e", "label": "Ieșire de urgență Est", "x": 99, "y": 36, "kind": "location", "meetable": false, "crowd": 0},
+    {"id": "exit-nw", "label": "Ieșire de urgență Lac", "x": 6, "y": 4, "kind": "location", "meetable": false, "crowd": 0}
   ],
   "edges": [
     {"id": "e1", "from": "gate", "to": "j-south", "meters": 60, "oneWay": false, "closed": false, "crowdPenalty": 1.3},
@@ -93,7 +96,12 @@
     {"id": "e49", "from": "j-nw", "to": "beach", "meters": 65, "oneWay": false, "closed": false, "crowdPenalty": 1.0},
     {"id": "e50", "from": "beach", "to": "techno", "meters": 100, "oneWay": false, "closed": false, "crowdPenalty": 1.2},
     {"id": "e51", "from": "beach", "to": "lake-stage", "meters": 85, "oneWay": false, "closed": false, "crowdPenalty": 1.3},
-    {"id": "e52", "from": "parking", "to": "camping", "meters": 165, "oneWay": false, "closed": false, "crowdPenalty": 1.0}
+    {"id": "e52", "from": "parking", "to": "camping", "meters": 165, "oneWay": false, "closed": false, "crowdPenalty": 1.0},
+    {"id": "e53", "from": "art", "to": "exit-n", "meters": 110, "oneWay": false, "closed": false, "crowdPenalty": 1.0},
+    {"id": "e54", "from": "ferris", "to": "exit-n", "meters": 120, "oneWay": false, "closed": false, "crowdPenalty": 1.0},
+    {"id": "e55", "from": "foodstreet", "to": "exit-e", "meters": 75, "oneWay": false, "closed": false, "crowdPenalty": 1.0},
+    {"id": "e56", "from": "vip", "to": "exit-e", "meters": 95, "oneWay": false, "closed": false, "crowdPenalty": 1.0},
+    {"id": "e57", "from": "acoustic", "to": "exit-nw", "meters": 95, "oneWay": false, "closed": false, "crowdPenalty": 1.0}
   ],
   "zones": [
     {"id": "entrance", "type": "entrance", "label": "Intrare", "nodeId": "gate"},
@@ -123,7 +131,10 @@
     {"id": "charging", "type": "charging", "label": "Încărcare", "nodeId": "charging"},
     {"id": "medical2", "type": "medical", "label": "Punct medical 2", "nodeId": "medical2"},
     {"id": "beach", "type": "beach", "label": "Plaja Pink", "nodeId": "beach"},
-    {"id": "lake-stage", "type": "stage", "label": "Scena de pe lac", "nodeId": "lake-stage"}
+    {"id": "lake-stage", "type": "stage", "label": "Scena de pe lac", "nodeId": "lake-stage"},
+    {"id": "exit-n", "type": "exit", "label": "Ieșire de urgență Nord", "nodeId": "exit-n"},
+    {"id": "exit-e", "type": "exit", "label": "Ieșire de urgență Est", "nodeId": "exit-e"},
+    {"id": "exit-nw", "type": "exit", "label": "Ieșire de urgență Lac", "nodeId": "exit-nw"}
   ],
   "crowdLevels": {"edge": {"medium": 1.2, "high": 1.6}, "node": {"medium": 40, "high": 90}, "note": "date sintetice, orientative — nu pentru evacuare"},
   "areas": [

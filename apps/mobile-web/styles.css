@@ -382,3 +382,30 @@ body.sheet-hidden { --sheet-h: 0px !important; }
 .wr-actions .btn { flex: 1; min-height: 50px; font-size: 15px; }
 .wr-actions .btn.primary { background: #fff; color: #7b2cff; }
 .wr-big.wr-dur { font-size: 60px; letter-spacing: -1px; }
+
+/* ---------- 🚨 exercițiu de evacuare ---------- */
+.evac { position: fixed; inset: 0; z-index: 250; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; color: #fff; background: radial-gradient(circle at 50% 35%, #19c46b, #0b6b3a 70%, #06301b); animation: ev-bg 1.2s ease-in-out infinite; }
+@keyframes ev-bg { 50% { filter: brightness(1.18); } }
+.ev-tag { font-weight: 900; letter-spacing: 2px; font-size: 13px; background: #0005; padding: 7px 14px; border-radius: 999px; }
+.ev-zone { font-size: 15px; opacity: .9; }
+.ev-arrow { width: 150px; height: 150px; fill: #fff; filter: drop-shadow(0 6px 18px #0007); transition: transform .4s; }
+.ev-exit { font-size: 30px; font-weight: 900; line-height: 1.1; }
+.ev-dist { font-size: 20px; font-weight: 700; }
+.ev-hint { max-width: 420px; font-size: 15px; background: #0004; padding: 10px 14px; border-radius: 14px; margin: 0; }
+.evac .btn { min-height: 50px; min-width: 240px; font-size: 16px; }
+.evac-chip { position: absolute; top: calc(146px + env(safe-area-inset-top)); left: 12px; right: 74px; z-index: 8; font: inherit; font-size: 13px; font-weight: 800; color: #fff; border: 0; border-radius: 14px; padding: 10px 12px; text-align: left; cursor: pointer; background: #c62828e6; box-shadow: 0 0 20px #ff2d2d88; animation: bc-chip 1s infinite; }
+.evac-chip.go { background: #109c55e6; box-shadow: 0 0 20px #2bff8888; }
+.exit-pill { font-size: 12px; font-weight: 900; color: #04210f; background: #2bff88; border-radius: 999px; padding: 3px 9px; box-shadow: 0 0 14px #2bff88aa; white-space: nowrap; pointer-events: none; }
+.evac2d { fill: #ff2d2d; opacity: .22; animation: ev2d 1s ease-in-out infinite; pointer-events: none; }
+@keyframes ev2d { 50% { opacity: .42; } }
+.exit2d { fill: none; stroke: #2bff88; stroke-width: .8; pointer-events: none; }
+.exit2d-t { font-size: 2.6px; font-weight: 900; fill: #2bff88; pointer-events: none; }
+.zone-op { margin-top: 8px; width: 100%; background: #3a0d0d; border: 1px solid #ff4d4d88; color: #ffd6d6; }
+.evac .btn { flex: none; }
+.brand-pill { white-space: nowrap; }
+@media (max-width: 480px) {
+  .brand-pill { font-size: 13px; padding: 7px 11px; }
+  .wrap-ring { width: 34px; height: 34px; margin-left: 6px; }
+  .wrap-ring span { font-size: 15px; }
+  .live-pill { font-size: 11px; padding: 6px 9px; margin-left: 6px; }
+}

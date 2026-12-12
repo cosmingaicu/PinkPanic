@@ -31,3 +31,16 @@ export interface CrowdUpdatedPayload {
 export type CrowdUpdatedEvent = EventEnvelope<'crowd.updated', CrowdUpdatedPayload>;
 
 export const CROWD_UPDATED = 'crowd.updated' as const;
+
+// --- evacuation.drill (owner: Eve) ---
+// Exercițiu de evacuare SIMULAT, pornit de operator (date orientative, nu sistem real de siguranță).
+export interface EvacuationDrillPayload {
+  active: boolean;
+  evacuationId: string;
+  zoneNodeId: string;
+  affected: string[];
+  exits: string[];
+  reason?: string;
+}
+export type EvacuationDrillEvent = EventEnvelope<'evacuation.drill', EvacuationDrillPayload>;
+export const EVACUATION_DRILL = 'evacuation.drill' as const;

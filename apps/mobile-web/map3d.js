@@ -1269,10 +1269,77 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
   }
   ambient.push((t) => beaconAnim?.(t));
 
+  // ---------- 🚨 exercițiu de evacuare: zona în roșu, ieșirile ca stâlpi verzi cu numărători ----------
+  const evacGroup = new THREE.Group();
+  scene.add(evacGroup);
+  let evacId = null, evacAnim = null;
+  const exitLabels = new Map();
+  function setEvacuation(ev) {
+    if (!ev?.active) {
+      if (evacId) { clear(evacGroup); exitLabels.clear(); evacId = null; evacAnim = null; }
+      return;
+    }
+    if (!lastMap) return;
+    const byId = Object.fromEntries(lastMap.nodes.map((n) => [n.id, n]));
+    if (ev.id !== evacId) {
+      clear(evacGroup);
+      exitLabels.clear();
+      evacId = ev.id;
+      const domes = [];
+      for (const id of ev.affected) {
+        const n = byId[id];
+        if (!n) continue;
+        const dome = new THREE.Mesh(
+          new THREE.CylinderGeometry(9, 9, 6, 32, 1, true),
+          new THREE.MeshBasicMaterial({ color: 0xff2d2d, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }),
+        );
+        dome.position.copy(P(n)).setY(3);
+        const disc = new THREE.Mesh(new THREE.CircleGeometry(9, 32), new THREE.MeshBasicMaterial({ color: 0xff2d2d, transparent: true, opacity: 0.18, depthWrite: false }));
+        disc.rotation.x = -Math.PI / 2;
+        disc.position.copy(P(n)).setY(0.12);
+        evacGroup.add(dome, disc);
+        domes.push(dome, disc);
+      }
+      const beams = [];
+      for (const ex of ev.exitsNow ?? ev.exits.map((id) => ({ id }))) {
+        const n = byId[ex.id];
+        if (!n) continue;
+        const b = makeBeam(P(n), new THREE.Color(0x2bff88), 90, 1.4);
+        const l = label('', 'exit-pill');
+        l.position.copy(P(n)).setY(12);
+        b.add(l);
+        l.position.set(0, 12, 0);
+        exitLabels.set(ex.id, l);
+        evacGroup.add(b);
+        beams.push(b);
+      }
+      evacAnim = (t) => {
+        const k = (Math.sin(t * 5) + 1) / 2;
+        domes.forEach((d) => (d.material.opacity = 0.12 + k * 0.22));
+        beams.forEach((g) => {
+          const { outer, core, ring } = g.userData;
+          core.material.opacity = 0.6 + k * 0.4;
+          outer.material.opacity = 0.2 + k * 0.2;
+          const w = (t * 0.9) % 1;
+          ring.scale.setScalar(2 + w * 12);
+          ring.material.opacity = 0.9 * (1 - w);
+        });
+      };
+      const zone = byId[ev.zoneNodeId];
+      if (zone) flyTo(P(zone), 150);
+    }
+    for (const ex of ev.exitsNow ?? []) {
+      const l = exitLabels.get(ex.id);
+      if (l) l.element.textContent = `🚪 ${ex.label.replace('Ieșire de urgență ', 'Ieșire ')} · ${ex.people}`;
+    }
+  }
+  ambient.push((t) => evacAnim?.(t));
+
   return {
     update,
     addLayer,
     setLive,
+    setEvacuation,
     setCrowdVisible,
     setBeacon,
     focusNode(nodeId) {

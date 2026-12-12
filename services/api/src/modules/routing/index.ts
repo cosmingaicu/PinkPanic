@@ -9,6 +9,8 @@ import { ResponderStore } from './responders';
 import { PresenceStore } from './presence';
 import { CrowdSimulator } from './crowd-sim';
 import { mountPresenceRoutes, startPresenceLoop } from './presence.router';
+import { EvacuationStore } from './evacuation';
+import { mountEvacuationRoutes } from './evacuation.router';
 
 // un singur set de echipaje per RoutingStore (testele primesc store-uri proaspete)
 const respondersByStore = new WeakMap<RoutingStore, ResponderStore>();
@@ -19,12 +21,14 @@ export function respondersFor(store: RoutingStore) {
 }
 
 // aglomerație live: un PresenceStore + simulator per RoutingStore
-const presenceByStore = new WeakMap<RoutingStore, { presence: PresenceStore; sim: CrowdSimulator }>();
+const presenceByStore = new WeakMap<RoutingStore, { presence: PresenceStore; sim: CrowdSimulator; evacuation: EvacuationStore }>();
 export function presenceFor(store: RoutingStore) {
   let p = presenceByStore.get(store);
   if (!p) {
     const presence = new PresenceStore(store);
-    p = { presence, sim: new CrowdSimulator(store, presence, { count: Number(process.env.CROWD_SIM_COUNT) || undefined, speed: Number(process.env.CROWD_SIM_SPEED) || undefined }) };
+    const evacuation = new EvacuationStore(store);
+    p = { presence, evacuation, sim: new CrowdSimulator(store, presence, { count: Number(process.env.CROWD_SIM_COUNT) || undefined, speed: Number(process.env.CROWD_SIM_SPEED) || undefined }) };
+    p.sim.evacuation = p.evacuation;
     presenceByStore.set(store, p);
   }
   return p;
@@ -38,8 +42,9 @@ export function registerModule(ctx: ModuleContext, store: RoutingStore = default
   mountLineupRoutes(ctx.router, store); // EVE-08 lineup
   mountAdvisoryRoutes(ctx.router, ctx, store); // anunțuri operator -> public
   // aglomerație live din telefoane (anonim) + simulator de participanți pentru demo
-  const { presence, sim } = presenceFor(store);
+  const { presence, sim, evacuation } = presenceFor(store);
   mountPresenceRoutes(ctx.router, ctx, store, presence, sim);
+  mountEvacuationRoutes(ctx.router, ctx, store, evacuation, presence); // exercițiu de evacuare (simulat)
   // în teste nu pornim bucla; pe server da (CROWD_SIM=off oprește simularea, telefoanele reale merg oricum)
   if (!process.env.VITEST) {
     if (process.env.CROWD_SIM !== 'off') sim.start();
@@ -53,3 +58,4 @@ export { buildAdjacency, validateGraph, nearestNode } from './graph';
 export { ResponderStore, positionAt, DEFAULT_TEAMS } from './responders';
 export { PresenceStore, densityPenalty } from './presence';
 export { CrowdSimulator } from './crowd-sim';
+export { EvacuationStore, exitNodes } from './evacuation';

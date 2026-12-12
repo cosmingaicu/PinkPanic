@@ -9,7 +9,7 @@ const ZONE_COLORS = {
   entrance: '#6ec6ff', stage: '#ff4fa3', food: '#ffb547', medical: '#3ddc97', info: '#b388ff',
   wc: '#8d99ae', merch: '#f72585', bar: '#ff9e00', chill: '#4cc9f0',
   beach: '#e8d3a0', tent: '#7a5cff', camping: '#7f9a6a', parking: '#8a8d96', transport: '#c9a64a', ticket: '#d8b4a0',
-  art: '#d0c8e8', ride: '#ff9ec9', vip: '#c9a64a', water: '#4f86b8', charging: '#3ddc97', lockers: '#6c6878',
+  exit: '#2bff88', art: '#d0c8e8', ride: '#ff9ec9', vip: '#c9a64a', water: '#4f86b8', charging: '#3ddc97', lockers: '#6c6878',
 };
 const CROWD_COLORS = { low: '#3ddc97', medium: '#ffb547', high: '#ff6b3b' };
 const CROWD_LABEL = { low: 'liber', medium: 'mediu', high: 'aglomerat' };
@@ -219,6 +219,7 @@ function drawMap() {
     svg.append(g);
   }
   updateLive2d();
+  updateEvac2d();
   // 🔦 lanterna activă: unde pulsatorii peste prieten (2D)
   if (beacon) {
     const f = state.members.find((m) => m.id === beacon.id);
@@ -315,6 +316,19 @@ function openZone(id) {
         })
       : [Object.assign(document.createElement('p'), { className: 'fc-meta', textContent: 'Niciun prieten aici. Rutele te ocolesc automat dacă e plin.' })]),
   );
+  if (IS_OPERATOR) {
+    // doar pentru operator / demo (?operator): exercițiu de evacuare pornit de aici
+    const b = document.createElement('button');
+    b.className = 'btn zone-op';
+    const on = state.evac?.active;
+    b.textContent = on ? '⏹ Oprește exercițiul de evacuare' : `🚨 Exercițiu de evacuare: ${n.label}`;
+    b.addEventListener('click', async () => {
+      await fetch('/api/evacuate', on ? { method: 'DELETE' } : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ zoneNodeId: id, radiusM: 120, reason: 'exercițiu demo' }) });
+      closeFriend();
+      pollEvac();
+    });
+    $('gc-list').append(b);
+  }
   $('friend-card').classList.add('hidden');
   $('group-card').classList.remove('hidden');
   document.body.classList.add('card-open');
@@ -359,6 +373,7 @@ function onOrient(e) {
   if (h != null) {
     heading = h;
     drawBeaconArrow();
+    drawEvacArrow();
   }
 }
 function drawBeaconArrow() {
@@ -576,6 +591,81 @@ function openFindPicker() {
     }),
   );
   $('find-pick').showModal();
+}
+
+
+// ---------- 🚨 exercițiu de evacuare (SIMULAT, pornit de operator) ----------
+// Datele de aglomerație sunt orientative: asta e un exercițiu / suport de decizie, nu un sistem real de siguranță.
+const IS_OPERATOR = new URLSearchParams(location.search).has('operator');
+let evacSeen = null;
+function updateEvac2d() {
+  const svg = $('map');
+  svg.querySelector('.evac-layer')?.remove();
+  const ev = state.evac;
+  if (!ev?.active) return;
+  const g = el('g', { class: 'evac-layer' });
+  for (const id of ev.affected) { const n = node(id); if (n) g.append(el('circle', { cx: n.x, cy: n.y, r: 6, class: 'evac2d' })); }
+  for (const ex of ev.exitsNow ?? []) {
+    const n = node(ex.id);
+    if (!n) continue;
+    g.append(el('circle', { cx: n.x, cy: n.y, r: 3.4, class: 'exit2d' }));
+    g.append(el('text', { x: n.x, y: n.y - 4.2, 'text-anchor': 'middle', class: 'exit2d-t' }, `🚪 ${ex.people}`));
+  }
+  svg.insertBefore(g, svg.querySelector('.bubble2d'));
+}
+function drawEvacArrow() {
+  const r = state.evacRoute;
+  if (!r?.nodes || r.nodes.length < 2) return;
+  const a = node(r.nodes[0]), b = node(r.nodes[1]);
+  $('ev-arrow').style.transform = `rotate(${bearingTo(a, b) - (heading ?? 0)}deg)`;
+}
+async function onEvacuation(ev) {
+  const prev = state.evac;
+  state.evac = ev;
+  map3d?.setEvacuation(ev);
+  updateEvac2d();
+  if (!ev.active) {
+    if (prev?.active) {
+      $('evac').classList.add('hidden');
+      $('evac-chip').classList.add('hidden');
+      if (state.mode === 'evac') { state.mode = null; state.result = null; drawMap(); }
+      window.removeEventListener('deviceorientation', onOrient);
+      showBanner('✅ Exercițiul de evacuare s-a încheiat');
+      evacSeen = null;
+    }
+    return;
+  }
+  if (evacSeen === ev.id + me().nodeId) return; // deja tratat pentru poziția mea
+  evacSeen = ev.id + me().nodeId;
+  const r = await fetch(`/api/evacuate/route?node=${encodeURIComponent(me().nodeId)}`).then((x) => x.json()).catch(() => null);
+  if (!r?.active) return;
+  if (r.affected && r.exit) {
+    state.evacRoute = r;
+    state.mode = 'evac';
+    state.result = { routes: [{ memberId: 'me', nodes: r.nodes, edges: r.edges, meters: r.meters, found: true }], meetingPoint: null };
+    $('ev-zone').textContent = `Zona ${ev.zoneLabel} se evacuează${ev.reason ? ` · ${ev.reason}` : ''}`;
+    $('ev-exit').textContent = `➜ ${r.exitLabel}`;
+    $('ev-dist').textContent = `~${r.meters} m · ~${Math.max(1, Math.round(r.meters / 70))} min`;
+    $('evac').classList.remove('hidden');
+    $('evac-chip').className = 'evac-chip go';
+    $('evac-chip').classList.remove('hidden');
+    $('evac-chip').textContent = `🚨 Exercițiu: mergi spre ${r.exitLabel} (~${r.meters} m) · atinge pentru săgeată`;
+    navigator.vibrate?.([400, 150, 400, 150, 400]);
+    window.addEventListener('deviceorientation', onOrient);
+    drawEvacArrow();
+    setMsg(`🚨 Exercițiu de evacuare: ${r.exitLabel}, ~${r.meters} m`, 'error');
+    drawMap();
+  } else {
+    $('evac-chip').className = 'evac-chip';
+    $('evac-chip').classList.remove('hidden');
+    $('evac-chip').textContent = `⚠️ Exercițiu de evacuare: zona ${ev.zoneLabel}. Rutele o ocolesc automat.`;
+    if (state.mode === 'route') await computeRoute().catch(() => {});
+    drawMap();
+  }
+}
+async function pollEvac() {
+  const ev = await fetch('/api/evacuate').then((x) => (x.ok ? x.json() : null)).catch(() => null);
+  if (ev) await onEvacuation(ev);
 }
 
 let lastLevels = -1, lastRebuild = 0;
@@ -1142,6 +1232,10 @@ async function main() {
   setInterval(sendPresence, 10_000);
   pollLive();
   setInterval(pollLive, 3_000);
+  pollEvac();
+  setInterval(pollEvac, 3_000);
+  $('ev-map').addEventListener('click', () => $('evac').classList.add('hidden'));
+  $('evac-chip').addEventListener('click', () => state.evacRoute && state.mode === 'evac' && $('evac').classList.remove('hidden'));
 
   subscribeRoutes(async (info) => {
     if (info.initial && info.routeVersion === state.map.routeVersion) return;

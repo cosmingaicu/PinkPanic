@@ -160,6 +160,17 @@
   </div>
 
   <button class="sheet-show hidden" id="sheet-show" aria-label="Arată meniul">☰ Meniu</button>
+  <!-- 🚨 exercițiu de evacuare (simulat, pornit de operator) -->
+  <div class="evac hidden" id="evac" role="alertdialog" aria-label="Exercițiu de evacuare">
+    <div class="ev-tag">🚨 EXERCIȚIU DE EVACUARE · SIMULAT</div>
+    <div class="ev-zone" id="ev-zone"></div>
+    <svg class="ev-arrow" id="ev-arrow" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6 L82 78 L50 62 L18 78 Z" /></svg>
+    <div class="ev-exit" id="ev-exit"></div>
+    <div class="ev-dist" id="ev-dist"></div>
+    <p class="ev-hint">Mergi calm, nu alerga. Urmează săgeata și personalul festivalului. Ieșirea ți-a fost aleasă ca să nu se aglomereze toți în același loc.</p>
+    <button class="btn" id="ev-map">🗺️ Vezi ruta pe hartă</button>
+  </div>
+  <button class="evac-chip hidden" id="evac-chip"></button>
   <a class="sos-fab" href="./sos.html" aria-label="Cere ajutor (SOS)">SOS</a>
   <a class="lu-fab" href="./lineup.html" aria-label="Lineup și favorite">🎵 Lineup</a>
   <dialog id="profile" class="sheet">

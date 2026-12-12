@@ -27,6 +27,8 @@ export class RoutingStore {
    * override manual (se ia maximul dintre live și manual).
    */
   live: { nodes: Record<string, number>; edges: Record<string, number>; updatedAt: string } | null = null;
+  /** Multiplicator extra pe alei (ex. exercițiul de evacuare face zona „scumpă” pentru ceilalți). */
+  edgeMultiplier: ((e: { from: string; to: string }) => number) | null = null;
   private manualNodes = new Set<string>();
   private manualEdges = new Set<string>();
 
@@ -56,16 +58,19 @@ export class RoutingStore {
    */
   routingGraph(): FestivalGraph {
     const live = this.live;
-    if (!live) return this.graph;
+    const mult = this.edgeMultiplier;
+    if (!live && !mult) return this.graph;
     return {
       ...this.graph,
-      nodes: this.graph.nodes.map((n) => {
-        const l = live.nodes[n.id] ?? 0;
-        return { ...n, crowd: this.manualNodes.has(n.id) ? Math.max(n.crowd ?? 0, l) : l };
-      }),
+      nodes: live
+        ? this.graph.nodes.map((n) => {
+            const l = live.nodes[n.id] ?? 0;
+            return { ...n, crowd: this.manualNodes.has(n.id) ? Math.max(n.crowd ?? 0, l) : l };
+          })
+        : this.graph.nodes,
       edges: this.graph.edges.map((e) => {
-        const l = live.edges[e.id] ?? 1;
-        return { ...e, crowdPenalty: this.manualEdges.has(e.id) ? Math.max(e.crowdPenalty, l) : l };
+        const base = live ? (this.manualEdges.has(e.id) ? Math.max(e.crowdPenalty, live.edges[e.id] ?? 1) : (live.edges[e.id] ?? 1)) : e.crowdPenalty;
+        return { ...e, crowdPenalty: base * (mult ? mult(e) : 1) };
       }),
     };
   }

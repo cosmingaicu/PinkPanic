@@ -195,3 +195,11 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - 🎁 cercul colorat de lângă logo sau cardul din panou → 8 povești pe ecran plin (ca Instagram/Spotify): km + pași cu mini-harta traseului desenată animat, scena ta (bare), artistul nopții (din lineup), prietenul cu care ai stat cel mai mult + gașca, cea mai mare mulțime în care ai fost (din aglomerația live), ora până la care ai rezistat, persona (🎤 Rândul Întâi / 🦋 Fluturele Social / 🧭 Exploratorul / 🏃 Maratonistul / 🌙 Bufnița) + „📤 Share pe story” (imagine 1080×1920).
 - Tap stânga/dreapta = înapoi/înainte, ținut apăsat = pauză. `?wrapped` îl deschide direct (pentru demo).
 - Traseul tău se salvează DOAR pe telefon (localStorage). Dacă nu ai încă 2 ore de traseu, se arată o noapte demo construită din lineup-ul real. Logica: wrapped-core.js (+ teste).
+
+## Pas 10 — 🚨 Exercițiu de evacuare (SIMULAT)
+- Atenție (manual): aglomerația e orientativă, NU pentru evacuare reală. Funcția e un exercițiu / suport de decizie pentru operator, pornit doar de operator; nu atinge incidentele/guardian-ul lui Cosmin.
+- 3 ieșiri de urgență noi pe hartă: Nord, Est, Lac (zone type `exit`, e53-e57).
+- `POST /api/evacuate { zoneNodeId, radiusM?, reason? }` (operator), `DELETE /api/evacuate`, `GET /api/evacuate` (oameni în zonă + la fiecare ieșire), `GET /api/evacuate/route?node=` (telefonul). Eveniment `evacuation.drill` (simulated: true).
+- Fiecare om din zonă primește ieșirea cu cel mai mic „metri + încărcare” → mulțimea se împarte pe ieșiri. Ceilalți ocolesc zona (alei ×8).
+- Telefonul din zonă: ecran verde cu săgeată (busolă), ieșirea și distanța, vibrație; în afara zonei: avertizare și rute ocolitoare. Harta: zona roșie pulsând, stâlpi verzi la ieșiri cu câți oameni au ajuns, bulinele gri curg spre ieșiri.
+- Demo: deschide `?operator`, tap pe un loc → „🚨 Exercițiu de evacuare”. (Panoul operatorului poate apela același API.)

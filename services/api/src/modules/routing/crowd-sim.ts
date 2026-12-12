@@ -12,6 +12,7 @@ import type { RoutingStore } from './store';
 import type { PresenceStore } from './presence';
 import { buildAdjacency } from './graph';
 import { dijkstraAll } from './dijkstra';
+import type { EvacuationStore } from './evacuation';
 
 export interface SimOptions {
   count?: number; // câți oameni virtuali
@@ -30,6 +31,7 @@ interface Agent {
   ox: number; // decalaj față de centru (oamenii nu stau toți în același punct)
   oy: number;
   lane: number; // decalaj lateral pe alee
+  evac?: string; // id-ul evacuării în care e (merge spre ieșire)
 }
 
 /** Cât de mult atrage fiecare loc (restul locațiilor = 1, intersecțiile = 0). */
@@ -56,6 +58,8 @@ export class CrowdSimulator {
   private lastStep = 0;
   private rnd: () => number;
   opts: Required<SimOptions>;
+  /** exercițiul de evacuare (opțional): oamenii din zonă pleacă spre ieșirea primită */
+  evacuation: EvacuationStore | null = null;
 
   constructor(private readonly routing: RoutingStore, private readonly presence: PresenceStore, opts: SimOptions = {}) {
     const given = Object.fromEntries(Object.entries(opts).filter(([, v]) => v !== undefined)); // env lipsă -> valorile implicite
@@ -103,7 +107,9 @@ export class CrowdSimulator {
 
   private pickDestination(now: number, exclude?: string) {
     const head = this.headliner(now);
-    const nodes = this.routing.graph.nodes.filter((n) => n.kind === 'location' && n.id !== exclude);
+    const ev = this.evacuation?.current;
+    const exits = new Set(this.routing.graph.zones.filter((z) => z.type === 'exit').map((z) => z.nodeId));
+    const nodes = this.routing.graph.nodes.filter((n) => n.kind === 'location' && n.id !== exclude && !exits.has(n.id) && !ev?.affected.includes(n.id));
     const w = nodes.map((n) => (ATTRACTION[n.id] ?? 1) * (n.id === head ? 4 : 1));
     let r = this.rnd() * w.reduce((a, b) => a + b, 0);
     for (let i = 0; i < nodes.length; i++) if ((r -= w[i]) <= 0) return nodes[i].id;
@@ -121,7 +127,22 @@ export class CrowdSimulator {
     let adj: ReturnType<typeof buildAdjacency> | null = null;
     const head = this.headliner(now);
 
+    const ev = this.evacuation?.current ?? null;
     for (const a of this.agents) {
+      // exercițiu de evacuare: cine e în zonă primește o ieșire (împărțită pe ieșiri) și pleacă imediat
+      if (ev && a.evac !== ev.id && this.evacuation!.isAffected(a.at)) {
+        const r = this.evacuation!.exitFor(a.at, true);
+        if (r && r.nodes.length > 1) {
+          a.path = r.nodes.slice(1).map((to, k) => ({ to, meters: g.edges.find((e) => e.id === r.edges[k])!.meters }));
+          a.leg = 0;
+          a.done = 0;
+          a.evac = ev.id;
+        }
+      }
+      if (!ev && a.evac) {
+        a.evac = undefined;
+        if (a.stayUntil === Infinity) a.stayUntil = now + this.rnd() * 30_000;
+      }
       if (a.path.length === 0) {
         if (now >= a.stayUntil) {
           // pleacă spre o destinație nouă pe ruta cea mai bună acum (evită blocaje și aglomerație)
@@ -142,7 +163,7 @@ export class CrowdSimulator {
           } else a.stayUntil = now + 10_000; // nu există rută; mai încearcă
         }
       } else {
-        a.done += dt * metersPerMs;
+        a.done += dt * metersPerMs * (a.evac ? 1.4 : 1); // la evacuare se merge mai repede
         while (a.path.length && a.done >= a.path[a.leg].meters) {
           a.done -= a.path[a.leg].meters;
           a.at = a.path[a.leg].to;
@@ -152,7 +173,7 @@ export class CrowdSimulator {
             a.done = 0;
             // stă mai mult la headliner, mai puțin la toalete
             const base = a.at === head ? 60_000 : 25_000;
-            a.stayUntil = now + (base + this.rnd() * 50_000) / Math.max(1, this.opts.speed / 4);
+            a.stayUntil = a.evac ? Infinity : now + (base + this.rnd() * 50_000) / Math.max(1, this.opts.speed / 4);
           }
         }
       }
