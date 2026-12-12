@@ -1,3 +1,10 @@
+/* Plus Jakarta Sans (OFL, găzduit local ca să meargă și offline) */
+@font-face { font-family: "Jakarta"; font-style: normal; font-display: swap; font-weight: 200 800;
+  src: url("./fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Jakarta"; font-style: normal; font-display: swap; font-weight: 200 800;
+  src: url("./fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
 :root {
   --bg: #0f0b1a; --card: #1b1530; --ink: #f4f0ff; --muted: #a99cc9;
   --pink: #ff4fa3; --line: #4a3f6b; --closed: #ff3b3b; --ok: #3ddc97; --warn: #ffb547;
@@ -626,3 +633,83 @@ body.card-open .gps-chip:not(.cal) { display: none; }
 .route-chip.hidden { display: none; }
 @media (max-width: 600px) { .route-chip { top: calc(150px + env(safe-area-inset-top)); } }
 @media (min-width: 900px) { .route-chip { left: calc(50% + 200px); } }
+
+/* =====================================================================
+   Finisaj (Impeccable · typeset + polish). Culorile rămân; schimbăm
+   fontul, ierarhia, lizibilitatea etichetelor și detaliile de interacțiune.
+   Roluri de text: titlu 17/700 · secțiune 14/700 · corp 14-15/500 · meta 12.5/500 · cifre tabulare.
+   ===================================================================== */
+:root {
+  --font: "Jakarta", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --muted: #b7acd3; /* +contrast pe fundalul mov (≈7:1) */
+  color-scheme: dark;
+}
+html, body, button, input, select, textarea { font-family: var(--font); }
+body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; line-height: 1.4; letter-spacing: .005em; }
+::selection { background: #ff4fa366; color: #fff; }
+:focus-visible { outline: 2px solid #ff4fa3; outline-offset: 2px; border-radius: 10px; }
+h1, h2, h3, .sec-title, .fc-name, .gc-title, .lp-head { text-wrap: balance; letter-spacing: -.01em; }
+p, .hint, .lp-text, .wc-txt small { text-wrap: pretty; }
+b, .live-pill b, .hot-chip b, .bubble-count, .heat-pill, .lu-favs .tm { font-variant-numeric: tabular-nums; }
+
+/* ierarhie: mai puțin 900, mai mult contrast prin mărime și spațiu */
+.brand-pill { font-weight: 800; letter-spacing: .08em; font-size: 14px; }
+.sec-title { font-size: 14px; font-weight: 700; margin: 16px 2px 8px; color: #fff; }
+.sec-title small, .lp-head small { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.fc-name, .gc-title { font-size: 18px; font-weight: 700; }
+.fc-meta, .fr .ago, .crew .where, .ex-txt small, .ex-meta, .opt small, .pf-note, .acct small, .crew-m .nm small, .sel-bar .sel-hint { font-size: 12.5px; }
+.fr .ago { font-size: 11.5px; margin-top: -2px; }
+.fr .nm { font-size: 13px; font-weight: 600; }
+.qa { font-size: 12.5px; font-weight: 600; letter-spacing: .01em; }
+.qa-main { font-size: 14px; font-weight: 700; }
+.wc-txt b { font-size: 15.5px; font-weight: 700; letter-spacing: -.01em; }
+.wc-txt small, .pact-card small { font-size: 12.5px; line-height: 1.35; }
+.lp-text, .hint { font-size: 13px; line-height: 1.5; }
+.mode-toggle button { font-weight: 600; }
+.mode-toggle button.active { font-weight: 700; }
+.hot-chip { font-weight: 600; }
+.hot-chip em { font-size: 11.5px; font-weight: 600; }
+.crew-real-btn, .gps-chip button { font-size: 12px; font-weight: 700; }
+
+/* etichete pe hartă: pastile întunecate cu contur fin -> se citesc pe orice fundal */
+.label3d { font-size: 12px; font-weight: 650; letter-spacing: .01em; color: #fff; background: #0c0916e0; border: 1px solid #ffffff1f; padding: 3px 9px; box-shadow: 0 2px 10px #0009; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.label3d.minor { font-size: 10.5px; font-weight: 600; opacity: .85; padding: 2px 7px; color: #e6e0f5; }
+.node-label { font-weight: 700; paint-order: stroke; stroke: #0b0a12; stroke-width: .7px; stroke-linejoin: round; }
+.area-label, .edge-label { paint-order: stroke; stroke: #0b0a12; stroke-width: .5px; }
+.heat-pill { font-weight: 700; }
+@media (max-width: 600px) {
+  .label3d { font-size: 11px; padding: 2px 8px; }
+  .label3d.minor { font-size: 10px; background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0; opacity: .75; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+  .qa { font-size: 12px; }
+  .hot-chip { font-size: 12px; }
+}
+
+/* suprafețe: profunzime reală (umbră cu offset), margini fine */
+.bottom-sheet { box-shadow: 0 -1px 0 #ffffff12 inset, 0 -16px 48px #000b; }
+.friend-card, .group-card { box-shadow: 0 1px 0 #ffffff14 inset, 0 18px 50px #000c; }
+.wrap-card, .pact-card { box-shadow: 0 8px 24px #0007; }
+.fab, .brand-pill, .live-pill, .mode-toggle, .hot-chip { box-shadow: 0 1px 0 #ffffff10 inset, 0 6px 18px #0008; }
+
+/* interacțiune: răspuns fin la apăsare/hover, fără bounce */
+.btn, .qa, .fab, .near, .hot-chip, .chip-toggle, .mode-toggle button, .gc-row, .fr, .wrap-card, .pact-card, .ex-row { transition: transform .18s var(--ease-out), background-color .2s var(--ease-out), border-color .2s var(--ease-out), box-shadow .2s var(--ease-out), opacity .2s; }
+.btn:active, .fab:active, .near:active, .hot-chip:active, .wrap-card:active, .pact-card:active { transform: scale(.97); }
+@media (hover: hover) {
+  .fab:hover { border-color: #ffffff40; transform: translateY(-1px); }
+  .wrap-card:hover, .pact-card:hover { transform: translateY(-1px); }
+  .hot-chip:hover, .near:hover { border-color: #ffffff44; }
+}
+button:disabled, .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* scrollbar discret în panouri */
+.bottom-sheet, .sheet, .gc-list { scrollbar-width: thin; scrollbar-color: #ffffff2a transparent; }
+.bottom-sheet::-webkit-scrollbar, .sheet::-webkit-scrollbar { width: 6px; }
+.bottom-sheet::-webkit-scrollbar-thumb, .sheet::-webkit-scrollbar-thumb { background: #ffffff2a; border-radius: 3px; }
+
+/* intrare elegantă a cardurilor */
+@keyframes rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.friend-card:not(.hidden), .group-card:not(.hidden) { animation: rise-in .32s var(--ease-out); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

@@ -1,3 +1,9 @@
+@font-face { font-family: "Jakarta"; font-style: normal; font-display: swap; font-weight: 200 800;
+  src: url("../fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Jakarta"; font-style: normal; font-display: swap; font-weight: 200 800;
+  src: url("../fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
 :root {
   --bg: #0f0b1a; --card: #1b1530; --card2: #231b3d; --ink: #f4f0ff; --muted: #a99cc9;
   --pink: #ff4fa3; --line: #4a3f6b; --closed: #ff3b3b; --ok: #3ddc97; --warn: #ffb547; --cyan: #4cc9f0;
@@ -229,3 +235,24 @@ body.wall .legend, body.wall .map-hint { display: none; }
 .angels b { display: block; font-size: 13px; }
 .angels small { color: var(--muted); font-size: 11px; }
 .angels .btn { padding: 2px 8px; }
+
+/* ===== Finisaj (Impeccable · typeset + polish): aceleași culori, citire mai ușoară ===== */
+:root { --muted: #b7acd3; --ease-out: cubic-bezier(.22, 1, .36, 1); color-scheme: dark; }
+html, body, button, input, select, textarea { font-family: "Jakarta", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { -webkit-font-smoothing: antialiased; line-height: 1.4; }
+:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+::selection { background: #ff4fa366; }
+.brand { letter-spacing: .02em; }
+.card h2 { font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+.card h2 small { font-size: 12px; font-style: normal; }
+.kpi .kl, .compare b { font-size: 11.5px; letter-spacing: .07em; font-weight: 600; }
+.kpi .kv { font-weight: 800; letter-spacing: -.02em; font-size: 26px; }
+.kpi .ks, .muted, .missions small, .fc-nums, .fc-why, .log { font-size: 12.5px; }
+.fc-lvl { font-weight: 800; letter-spacing: .07em; }
+.missions .eta { font-weight: 800; }
+.btn { font-weight: 650; transition: transform .16s var(--ease-out), background-color .2s, border-color .2s; }
+.btn:active { transform: scale(.97); }
+/* harta operatorului: etichete mai mici cu halo, id-urile aleilor discrete */
+.node-label { font-size: 2.2px; font-weight: 650; stroke-width: 1px; stroke: #0f0b1a; stroke-linejoin: round; }
+.edge-id { font-size: 1.9px; opacity: .45; }
+svg g:hover > .edge-id { opacity: 1; fill: var(--ink); }
