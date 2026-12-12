@@ -1,6 +1,6 @@
 import { api, net, authToken } from './api.js';
 import { createVibeMeter } from './vibe.js';
-import { toMap, snapToPaths, nearestLocation, smooth } from './gps-core.js';
+import { toMap, snapToPaths, nearestLocation, smooth, fitTwoPoints } from './gps-core.js';
 import { createStepDetector, headingFrom, stepOnMap } from './pdr-core.js';
 import { planOffline } from './offline-route.js';
 import { queueMinutes, queueWord, matchStand, pinCanvas, WALK_M_PER_MIN as EX_WALK } from './explore.js';
@@ -767,7 +767,7 @@ async function pollEvac() {
 const GPS_KEY = 'festivalos.gps.v1';
 const gps = { on: false, watch: null, anchor: null, raw: null, pos: null, acc: null, err: null, calibrating: false, unsent: false, scale: 8, mode: 'auto', lastFix: 0, heading: null, steps: 0 };
 try { Object.assign(gps, JSON.parse(localStorage.getItem(GPS_KEY) ?? '{}')); gps.on = false; } catch {}
-const saveGps = () => localStorage.setItem(GPS_KEY, JSON.stringify({ anchor: gps.anchor, scale: gps.scale, mode: gps.mode, wasOn: gps.on }));
+const saveGps = () => localStorage.setItem(GPS_KEY, JSON.stringify({ anchor: gps.anchor, scale: gps.scale, custom: !!gps.custom, calA: gps.calA ?? null, mode: gps.mode, wasOn: gps.on }));
 
 // GPS-ul e „bun” dacă a venit o poziție în ultimele 8 s cu precizie sub 30 m; altfel mergem pe pași + busolă
 const gpsGood = () => gps.mode !== 'steps' && Date.now() - gps.lastFix < 8000 && (gps.acc ?? 99) <= 30;
@@ -872,7 +872,8 @@ function updateGpsChip() {
   $('gps-txt').title = off ? 'Fără internet: GPS-ul și harta merg în continuare; poziția se trimite când revine semnalul.' : 'Locația ta live din GPS';
   chip.classList.toggle('offline', off);
   // scara GPS: cât te miști pe hartă pentru 1 m mers în realitate
-  $('gps-scale').textContent = gps.scale === 1 ? '🎪 festival real' : gps.scale === 20 ? '🏠 cameră ×20' : '🏫 sală ×8';
+  chip.classList.toggle('cal', !!gps.calibrating);
+  $('gps-scale').textContent = gps.custom ? `📏 ×${gps.scale.toFixed(1)} potrivit` : gps.scale === 1 ? '🎪 festival real' : gps.scale === 20 ? '🏠 cameră ×20' : '🏫 sală ×8';
   $('gps-scale').title = gps.scale === 1 ? '1 m mers = 1 m pe hartă (la festivalul adevărat)' : `Demo: 1 m mers = ${gps.scale} m pe hartă, ca să traversezi festivalul mergând prin ${gps.scale === 20 ? 'cameră' : 'sală'}`;
   $('gps-mode').textContent = gps.mode === 'steps' ? '👣 doar pași' : '📍 auto';
   $('gps-mode').setAttribute('aria-pressed', String(gps.mode === 'steps'));
@@ -2000,12 +2001,25 @@ function onNodeTap(nodeId) {
     // locul atins = unde sunt ACUM -> de aici încolo pașii reali mișcă punctul pe hartă
     const n = node(nodeId);
     gps.calibrating = false;
-    if (gps.raw) gps.anchor = { lat: gps.raw.lat, lon: gps.raw.lon, x: n.x, y: n.y, rot: gps.anchor?.rot ?? 0 };
+    // 📏 al doilea punct (după ce ai mers): scara și rotația se calculează singure
+    const A = gps.calA && Date.now() - gps.calA.at < 30 * 60_000 && gps.calA.nodeId !== nodeId ? gps.calA : null;
+    const fit = A && gps.raw ? fitTwoPoints(A, { ...gps.raw, x: n.x, y: n.y }) : null;
+    if (fit) { gps.scale = +fit.scale.toFixed(2); gps.custom = true; }
+    if (gps.raw) {
+      gps.anchor = { lat: gps.raw.lat, lon: gps.raw.lon, x: n.x, y: n.y, rot: fit ? fit.rot : gps.anchor?.rot ?? 0 };
+      gps.calA = { lat: gps.raw.lat, lon: gps.raw.lon, x: n.x, y: n.y, nodeId, at: Date.now() };
+    }
     gps.pos = { x: n.x, y: n.y, at: Date.now() };
     saveGps();
     drawGps2d();
     me().nodeId = nodeId;
-    setMsg(`📍 Calibrat: ești la ${n.label}. Mergi și punctul albastru te urmează.`);
+    setMsg(fit
+      ? `📏 Scara s-a potrivit singură: ai mers ~${fit.meters} m, deci 1 m mers = ${gps.scale.toFixed(1)} m pe hartă. Ești la ${n.label}.`
+      : !gps.raw
+        ? `📍 Ești la ${n.label}. Încă nu am semnal GPS: punctul se mișcă după pași.`
+        : A
+          ? `📍 Ești la ${n.label}. Ai mers prea puțin pentru scară (minim ~12 m): mai mergi și calibrează din nou.`
+          : `📍 Calibrat la ${n.label}. Ca scara să se potrivească singură: mergi ~20 m până la alt loc, apasă iar 🎯 și atinge-l.`);
     updateGpsChip();
     refresh();
     return;
@@ -2269,7 +2283,8 @@ async function main() {
   $('gps-cal').addEventListener('click', () => { gps.calibrating = !gps.calibrating; updateGpsChip(); });
   $('gps-mode').addEventListener('click', () => { gps.mode = gps.mode === 'steps' ? 'auto' : 'steps'; saveGps(); updateGpsChip(); });
   $('gps-scale').addEventListener('click', () => {
-    gps.scale = gps.scale === 8 ? 20 : gps.scale === 20 ? 1 : 8;
+    gps.scale = gps.custom ? 8 : gps.scale === 8 ? 20 : gps.scale === 20 ? 1 : 8;
+    gps.custom = false;
     // păstrăm punctul pe loc: re-ancorăm la poziția curentă
     if (gps.raw && gps.pos) gps.anchor = { lat: gps.raw.lat, lon: gps.raw.lon, x: gps.pos.x, y: gps.pos.y, rot: gps.anchor?.rot ?? 0 };
     saveGps();
