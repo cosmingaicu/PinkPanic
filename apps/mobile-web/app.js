@@ -138,7 +138,28 @@ async function setView(view) {
   if (is3d) { map3d.start(); map3d.update(state); } else map3d?.stop();
 }
 
+// 📱 2D: etichetele care se calcă sau sunt sub butoane se ascund (scenele au prioritate)
+function declutter2d() {
+  const svg = $('map');
+  if (state.view === '3d' || !svg.isConnected) return;
+  const box = svg.getBoundingClientRect();
+  const placed = [...document.querySelectorAll('.fab-col, .mode-toggle, .hot-chips, .sos-fab, .lu-fab, .moment-chip, .float-top, .bottom-sheet')]
+    .map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+  const items = [...svg.querySelectorAll('.node-label, .area-label')].map((e) => (e.classList.remove('lbl-off'), { e, r: e.getBoundingClientRect(), p: Number(e.dataset.prio ?? 3) }));
+  items.sort((a, b) => a.p - b.p);
+  for (const it of items) {
+    const r = it.r;
+    const out = r.left < box.left + 2 || r.right > box.right - 2 || r.top < box.top || r.bottom > box.bottom;
+    const hit = placed.some((q) => r.left < q.right + 2 && r.right > q.left - 2 && r.top < q.bottom + 1 && r.bottom > q.top - 1);
+    if (out || hit) it.e.classList.add('lbl-off');
+    else placed.push(r);
+  }
+}
+window.addEventListener('resize', () => requestAnimationFrame(declutter2d));
+setInterval(declutter2d, 1000); // butoanele/chip-urile apar și dispar -> reverificăm
+
 function drawMap() {
+  requestAnimationFrame(declutter2d);
   if (state.view === '3d' && map3d) map3d.update(state);
   const svg = $('map');
   svg.replaceChildren();
@@ -184,7 +205,8 @@ function drawMap() {
       const z = zoneOf(n.id);
       svg.append(el('circle', { cx: n.x, cy: n.y, r: 2, class: 'node-location', fill: ZONE_COLORS[z?.type] ?? '#ccc' }));
       const below = n.y < 15;
-      svg.append(el('text', { x: n.x, y: below ? n.y + 4.6 : n.y - 3, 'text-anchor': 'middle', class: 'node-label' }, n.label));
+      const major = ['stage', 'tent', 'entrance', 'info', 'medical', 'food', 'camping', 'parking', 'beach'].includes(z?.type);
+      svg.append(el('text', { x: n.x, y: below ? n.y + 4.6 : n.y - 3, 'text-anchor': 'middle', class: 'node-label' + (major ? '' : ' minor'), 'data-prio': z?.type === 'stage' ? 0 : major ? 1 : 2 }, n.label));
     }
     // zonă mare de atingere (pentru mutarea membrilor)
     const tap = el('circle', { cx: n.x, cy: n.y, r: 3.5, class: 'tap' });
@@ -739,10 +761,20 @@ function drawMoments() {
   const ms = state.live?.moments ?? [];
   const top = ms[0];
   state.topMoment = top ?? null;
-  $('moment-chip').classList.toggle('hidden', !top || state.mapMode === 'friends' || !!state.evac?.active);
+  const chip = $('moment-chip');
+  chip.classList.toggle('hidden', !top || state.mapMode === 'friends' || !!state.evac?.active);
   if (top) {
-    const mins = top.id === me().nodeId ? 'ești chiar acolo!' : '';
-    $('moment-chip').textContent = `🔥 ${top.label.replace(' · Pink', '')} explodează acum · energie ${top.energy} · ${top.count} oameni ${mins ? '· ' + mins : '· atinge = Du-mă'}`;
+    const name = top.label.replace(' · Pink', '');
+    const here = top.id === me().nodeId;
+    const key = top.id + top.since;
+    if (chip.dataset.key !== key) {
+      // moment nou: mesajul complet câteva secunde, apoi devine o pastilă mică (să nu acopere harta)
+      chip.dataset.key = key;
+      chip.classList.remove('mini');
+      clearTimeout(chip._t);
+      chip._t = setTimeout(() => chip.classList.add('mini'), 5000);
+    }
+    chip.innerHTML = `<span class="mc-full">🔥 ${name} explodează acum · energie ${top.energy} · ${top.count} oameni ${here ? '· ești chiar acolo!' : '· atinge = Du-mă'}</span><span class="mc-mini">🔥 ${name} · ${top.energy}</span>`;
   }
   for (const m of ms) {
     if (!seenMoments.has(m.id + m.since)) {
@@ -988,7 +1020,7 @@ function closeFriend() {
 // panoul de jos: atingi mânerul = extinde/strânge; tragi = înălțime liberă
 function setupSheet() {
   const sheet = $('sheet'), root = document.body;
-  const LOW = 236, HIGH = () => Math.round(window.innerHeight * 0.78);
+  const LOW = window.innerWidth <= 600 ? 138 : 236, HIGH = () => Math.round(window.innerHeight * 0.78);
   const set = (h) => {
     root.style.setProperty('--sheet-h', h + 'px');
     sheet.classList.toggle('open', h > LOW); // scroll doar când panoul e ridicat (altfel unele browsere desenau o bandă neagră peste hartă)
@@ -1256,6 +1288,15 @@ async function main() {
   });
   $('gc-close').addEventListener('click', closeFriend);
   $('btn-recenter').addEventListener('click', () => map3d?.recenter());
+  // 📱 pe ecran mic, butoanele din dreapta stau strânse sub „⋯”
+  $('fab-more').addEventListener('click', () => {
+    const open = document.body.classList.toggle('fabs-open');
+    $('fab-more').setAttribute('aria-expanded', String(open));
+    $('fab-more').textContent = open ? '✕' : '⋯';
+  });
+  $('fab-extra').addEventListener('click', (e) => {
+    if (e.target.closest('button') && window.innerWidth <= 600) setTimeout(() => $('fab-more').click(), 250);
+  });
   setupSheet();
   drawFriendsRow();
   $('sel-edit').addEventListener('click', () => state.selected && openProfile(state.selected));

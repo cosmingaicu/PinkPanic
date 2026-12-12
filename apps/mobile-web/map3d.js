@@ -1082,6 +1082,30 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
     camera.position.copy(controls.target).addScaledVector(dir, dist);
   }
   new ResizeObserver(resize).observe(container);
+  // 📱 etichetele nu se mai suprapun: păstrăm întâi scenele/locurile mari, ascundem ce se calcă sau iese din ecran
+  let lastDeclutter = 0;
+  const LBL_PRIO = (el) => (el.classList.contains('member3d') || el.classList.contains('meet3d') ? 0 : el.classList.contains('minor') ? 2 : 1);
+  function declutter() {
+    const box = container.getBoundingClientRect();
+    const els = [...labels.domElement.querySelectorAll('.label3d')].filter((el) => el.style.display !== 'none');
+    const items = els.map((el) => ({ el, r: el.getBoundingClientRect(), p: LBL_PRIO(el) })).sort((a, b) => a.p - b.p || a.r.top - b.r.top);
+    // butoanele de peste hartă contează ca „ocupat” (eticheta de sub ele se ascunde)
+    const placed = [...document.querySelectorAll('.fab-col, .mode-toggle, .hot-chips, .sos-fab, .lu-fab, .moment-chip, .float-top, .bottom-sheet')]
+      .filter((el) => el.offsetParent !== null || getComputedStyle(el).position === 'fixed')
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0);
+    const pad = 3;
+    for (const it of items) {
+      const r = it.r;
+      if (r.width === 0) continue;
+      const out = r.left < box.left + 2 || r.right > box.right - 2 || r.top < box.top || r.bottom > box.bottom;
+      const hit = placed.some((q) => r.left < q.right + pad && r.right > q.left - pad && r.top < q.bottom + pad && r.bottom > q.top - pad);
+      const hide = it.p > 0 && (out || hit);
+      it.el.classList.toggle('lbl-off', hide);
+      if (!hide) placed.push(r);
+    }
+  }
+
   function loop() {
     if (!running) return;
     const t = now();
@@ -1095,6 +1119,7 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
     if (useBloom) composer.render();
     else renderer.render(scene, camera);
     labels.render(scene, camera);
+    if (t - lastDeclutter > 0.25) { lastDeclutter = t; declutter(); }
     requestAnimationFrame(loop);
   }
 
