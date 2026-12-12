@@ -5,3 +5,7 @@ dist/
 .DS_Store
 .idea/
 services/api/data/
+data/
+*.db
+*.db-wal
+*.db-shm

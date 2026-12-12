@@ -21,10 +21,12 @@ import { defaultStore } from './store';
 
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
-const { app, server, wss, db, eventBus } = createApp([
-  (ctx) => registerRouting(ctx as never, defaultStore),
-  (ctx) => registerCrew(ctx as never, defaultStore),
-]);
+// baza de date SQLite stă în services/api/data/ (ignorată de git), oricare ar fi folderul de pornire
+const dbPath = process.env.DB_PATH ?? here('../../../data/festival.db');
+const { app, server, wss, db, eventBus } = createApp(
+  [(ctx) => registerRouting(ctx as never, defaultStore), (ctx) => registerCrew(ctx as never, defaultStore)],
+  { dbPath },
+);
 
 // versiunea rutelor + aleile închise ajung și în starea centrală a Anei (/api/demo/state, SQLite)
 eventBus.on('route.published', (evt: { payload: { routeVersion?: number; closedEdges?: string[] } }) => {
