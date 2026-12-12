@@ -193,6 +193,8 @@ if(hostedAvatar)throw new TypeError('Avatar Mode salvează local pe acest dispoz
 async function save(){
  const before=spec,data=portable(spec);
  tell('Saving…');
+ // în aplicația FestivalOS avatarul se păstrează pe telefon și apare singur în profil și pe hartă
+ if(localPage){write(saved,data);tell('✅ Avatar salvat! Apare în aplicație · apasă „Înapoi la festival”');return data;}
  let result;
  try{
   result=portable(data.avatarId?await api('avatars/'+encodeURIComponent(data.avatarId),'PATCH',data):await api('avatars','POST',data));
