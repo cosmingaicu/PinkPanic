@@ -1175,7 +1175,7 @@ async function joinCrew(code) {
   setMsg(`👥 Ai intrat în ${realCrew.name} (${realCrew.code}).`, 'ok');
   syncAccount({ crewCode: realCrew.code });
 }
-// ---------- 🔐 cont cu email + PIN (gașca + profilul te urmează pe orice telefon) ----------
+// ---------- 🔐 cont cu email + parolă (gașca + profilul te urmează pe orice telefon) ----------
 const ACCT_KEY = 'festivalos.account.v1';
 let account = null;
 try { account = JSON.parse(localStorage.getItem(ACCT_KEY) ?? 'null'); } catch {}
@@ -1200,7 +1200,7 @@ async function loginAccount() {
   const email = $('acct-email').value.trim(), pin = $('acct-pin').value.trim();
   acctErr('');
   if (!email.includes('@')) { acctErr('Scrie emailul tău.'); return; }
-  if (!/^\d{4,6}$/.test(pin)) { acctErr('PIN-ul are 4-6 cifre.'); return; }
+  if (pin.length < 4) { acctErr('Scrie parola (cont nou: minim 6 caractere).'); return; }
   const m = me();
   const nm = ($('welcome')?.open ? $('wl-name').value : $('crew-me')?.value)?.trim();
   if (nm && nm !== m.name) { m.avatar.nickname = nm; saveAvatars(demoCrew); }
@@ -1210,13 +1210,14 @@ async function loginAccount() {
       profile: { name: m.name === 'Eu' ? undefined : m.name, emoji: m.avatar.emoji, color: m.color },
     });
     if (a.needsVerify) {
-      // cont nou (sau neconfirmat): codul de 6 cifre a plecat pe email
+      // cont nou: a plecat un mail cu butonul „Confirmă contul”; contul intră în baza de date abia după ce îl apeși
       pendingVerify = a.email;
       $('acct-verify').classList.remove('hidden');
-      $('acct-help').textContent = a.sentBy === 'email'
-        ? `✉️ Ți-am trimis un cod pe ${a.email} (verifică și Spam). Scrie-l aici:`
-        : a.sentBy === 'already' ? `✉️ Codul a plecat deja pe ${a.email}. Scrie-l aici:` : `✉️ Codul de confirmare a apărut în terminalul serverului (mod demo, fără server de mail). Scrie-l aici:`;
-      $('acct-code').focus();
+      $('acct-resend').classList.remove('hidden');
+      $('acct-help').textContent = a.sentBy === 'terminal'
+        ? `📩 Mod demo (fără server de mail): linkul și codul au apărut în terminalul serverului. Te conectăm automat după confirmare.`
+        : `📩 Ți-am trimis un mail pe ${a.email}. Deschide-l (verifică și Spam) și apasă „✅ Confirmă contul”: te conectăm automat aici. Sau scrie codul din mail:`;
+      startConfirmPoll(email, pin);
       return;
     }
     await applyAccount(a);
@@ -1224,7 +1225,24 @@ async function loginAccount() {
     acctErr(e.message === 'Failed to fetch' ? 'Fără net: încearcă când ai semnal.' : e.message);
   }
 }
-let pendingVerify = null, resetMode = false;
+let pendingVerify = null, resetMode = false, confirmPoll = null;
+// după ce omul apasă linkul din mail (pe orice dispozitiv), aplicația îl conectează singură
+function startConfirmPoll(email, password) {
+  clearInterval(confirmPoll);
+  const until = Date.now() + 15 * 60_000;
+  confirmPoll = setInterval(async () => {
+    if (account || Date.now() > until || pendingVerify !== email) return clearInterval(confirmPoll);
+    try {
+      const a = await acctReq('POST', '/api/crew/account/login', { email, password, poll: true });
+      if (a.token) {
+        clearInterval(confirmPoll);
+        pendingVerify = null;
+        $('acct-verify').classList.add('hidden'); $('acct-resend').classList.add('hidden');
+        await applyAccount({ ...a, created: true });
+      }
+    } catch { /* încă neconfirmat / fără net: reîncercăm */ }
+  }, 3000);
+}
 async function forgotPin() {
   const email = $('acct-email').value.trim();
   acctErr('');
@@ -1235,11 +1253,11 @@ async function forgotPin() {
     pendingVerify = r.email;
     $('acct-verify').classList.remove('hidden');
     $('acct-pin').value = '';
-    $('acct-pin').placeholder = 'PIN nou';
-    $('acct-confirm').textContent = 'Schimbă PIN-ul';
+    $('acct-pin').placeholder = 'Parolă nouă';
+    $('acct-confirm').textContent = 'Schimbă parola';
     $('acct-help').textContent = r.sentBy === 'terminal'
-      ? '🔑 Codul a apărut în terminalul serverului (mod demo). Scrie PIN-ul NOU sus și codul aici:'
-      : `🔑 Dacă ${r.email} are cont, ți-am trimis un cod (verifică și Spam). Scrie PIN-ul NOU sus și codul aici:`;
+      ? '🔑 Codul a apărut în terminalul serverului (mod demo). Scrie parola NOUĂ sus și codul aici:'
+      : `🔑 Dacă ${r.email} are cont, ți-am trimis un cod (verifică și Spam). Scrie parola NOUĂ sus și codul aici:`;
     $('acct-code').focus();
   } catch (e) { acctErr(e.message === 'Failed to fetch' ? 'Fără net: încearcă când ai semnal.' : e.message); }
 }
@@ -1251,14 +1269,16 @@ async function confirmAccount() {
   try {
     let a;
     if (resetMode) {
-      const pin = $('acct-pin').value.trim();
-      if (!/^\d{4,6}$/.test(pin)) { acctErr('Scrie sus PIN-ul nou (4-6 cifre).'); return; }
-      a = await acctReq('POST', '/api/crew/account/reset', { email, code, pin });
+      const password = $('acct-pin').value.trim();
+      if (password.length < 6) { acctErr('Scrie sus parola nouă (minim 6 caractere).'); return; }
+      a = await acctReq('POST', '/api/crew/account/reset', { email, code, password });
     } else a = await acctReq('POST', '/api/crew/account/verify', { email, code });
     pendingVerify = null; resetMode = false;
     $('acct-verify').classList.add('hidden');
     $('acct-code').value = '';
-    $('acct-pin').placeholder = 'PIN';
+    $('acct-pin').placeholder = 'Parolă';
+    $('acct-resend').classList.add('hidden');
+    clearInterval(confirmPoll);
     $('acct-confirm').textContent = 'Confirmă';
     await applyAccount(a);
   } catch (e) { acctErr(e.message === 'Failed to fetch' ? 'Fără net: încearcă când ai semnal.' : e.message); }
@@ -1300,7 +1320,7 @@ async function applyAccount(a) {
   drawAccount();
   if ($('welcome').open) closeWelcome(); else openCrewDlg();
   refresh();
-  showBanner(a.created ? `🔐 Cont creat: ${a.email}. Pe alt telefon intri cu același PIN.` : `👋 Bine ai revenit, ${me().name}!${a.crewCode ? ' Gașca ta e înapoi.' : ''}`);
+  showBanner(a.created ? `🔐 Cont creat: ${a.email}. Pe alt telefon intri cu același email și parolă.` : `👋 Bine ai revenit, ${me().name}!${a.crewCode ? ' Gașca ta e înapoi.' : ''}`);
 }
 async function logoutAccount() {
   await acctReq('POST', '/api/crew/account/logout').catch(() => {});
@@ -2166,6 +2186,13 @@ async function main() {
   $('acct-logout').addEventListener('click', logoutAccount);
   $('acct-confirm').addEventListener('click', confirmAccount);
   $('acct-forgot').addEventListener('click', forgotPin);
+  $('acct-resend').addEventListener('click', async () => {
+    const email = pendingVerify, password = $('acct-pin').value.trim();
+    if (!email) return;
+    if (!password) { acctErr('Scrie din nou parola sus, apoi „Retrimite”.'); return; }
+    try { const r = await acctReq('POST', '/api/crew/account/login', { email, password }); acctErr(r.sentBy === 'already' ? '⏳ Mai așteaptă puțin (30 s) și verifică Spam.' : '✉️ Am retrimis mailul.'); }
+    catch (e) { acctErr(e.message); }
+  });
   $('wl-later').addEventListener('click', closeWelcome);
   $('welcome').addEventListener('cancel', () => closeWelcome());
   $('wl-name').addEventListener('change', () => { const v = $('wl-name').value.trim(); if (v) { me().avatar.nickname = v; saveAvatars(demoCrew); refresh(); } });

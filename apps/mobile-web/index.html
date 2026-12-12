@@ -170,20 +170,21 @@
 
   <dialog id="crew-dlg" class="sheet pick">
     <h3>👥 Gașca ta reală</h3>
-    <!-- 🔐 cont: email + PIN -> gașca, numele și avatarul te urmează pe orice telefon / tab incognito -->
+    <!-- 🔐 cont: email + parolă -> gașca, numele și avatarul te urmează pe orice telefon / tab incognito -->
     <div class="acct" id="acct-out">
       <div class="acct-t">🔐 Intră cu email, ca să nu-ți pierzi gașca</div>
       <div class="acct-row">
         <input id="acct-email" type="email" inputmode="email" autocomplete="email" placeholder="email@exemplu.ro" />
-        <input id="acct-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" placeholder="PIN" />
+        <input id="acct-pin" type="password" maxlength="64" autocomplete="current-password" placeholder="Parolă" />
         <button class="btn small primary" id="acct-login" type="button">Intră</button>
       </div>
-      <button class="acct-forgot" id="acct-forgot" type="button">Am uitat PIN-ul</button>
-      <small id="acct-help">Prima dată îți alegi un PIN de 4 cifre și contul e gata. Pe alt telefon sau în incognito intri cu același email și PIN.</small>
+      <button class="acct-forgot" id="acct-forgot" type="button">Am uitat parola</button>
+      <small id="acct-help">Cont nou: alege o parolă (minim 6 caractere). Pe alt telefon sau în incognito intri cu același email și aceeași parolă.</small>
       <div class="acct-row hidden" id="acct-verify">
         <input id="acct-code" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="Codul de 6 cifre" />
         <button class="btn small primary" id="acct-confirm" type="button">Confirmă</button>
       </div>
+      <button class="acct-forgot hidden" id="acct-resend" type="button">✉️ Retrimite mailul</button>
     </div>
     <div class="acct in hidden" id="acct-in"><span id="acct-who"></span><button class="btn small ghost" id="acct-logout" type="button">Ieși din cont</button></div>
     <div id="crew-in">

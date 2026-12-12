@@ -260,3 +260,4 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - Email real: `SMTP_USER` / `SMTP_PASS` în `.env` din rădăcină (vezi `.env.example`). Fără ele, codul se afișează în terminalul `npm run dev:full`.
 - Fără SMTP (sau `EMAIL_CODE=off`) contul se face direct, fără cod; cu SMTP (sau `EMAIL_CODE=on`) se cere codul de pe email.
 - Organizatori: `/accounts.html?operator` (lista conturilor, export CSV), API `GET /api/crew/accounts` doar cu token de operator, fără PIN-uri/hash-uri.
+- Cont = email + parolă (min. 6 caractere; PIN-urile vechi de 4 cifre încă merg). Cu SMTP: mail cu buton „✅ Confirmă contul” (`GET /api/crew/account/confirm?email&code`) + cod; contul intră în baza de date DOAR după confirmare (până atunci stă în memorie 15 min). Aplicația face poll la login (`poll: true`) și te conectează singură.

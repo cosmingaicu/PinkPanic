@@ -30,7 +30,7 @@
   <header>
     <img src="/icons/icon-192.png" alt="" />
     <h1>PINK <span>PANIC</span> · Conturi</h1>
-    <div class="kpi"><div><b id="k-total">–</b>conturi</div><div><b id="k-ver">–</b>confirmate</div><div><b id="k-crew">–</b>în gașcă</div><div><b id="k-today">–</b>azi</div></div>
+    <div class="kpi"><div><b id="k-total">–</b>conturi</div><div><b id="k-ver">–</b>confirmate</div><div><b id="k-pend">–</b>așteaptă mailul</div><div><b id="k-crew">–</b>în gașcă</div><div><b id="k-today">–</b>azi</div></div>
   </header>
   <main>
     <div class="bar">
@@ -43,7 +43,7 @@
       <thead><tr><th></th><th>Email</th><th>Nume</th><th>Status</th><th>Gașcă</th><th>Locuri</th><th>Telefoane</th><th>Creat</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
-    <p class="note">Doar pentru organizatori (cere tokenul de operator). PIN-urile nu se văd nicăieri: se păstrează doar ca hash în baza de date. Se actualizează singur la 5 secunde.</p>
+    <p class="note">Doar pentru organizatori (cere tokenul de operator). Parolele nu se văd nicăieri: se păstrează doar ca hash în baza de date. Contul apare aici abia după ce omul îl confirmă din mail. Se actualizează singur la 5 secunde.</p>
   </main>
   <script type="module">
     const $ = (id) => document.getElementById(id);
@@ -72,7 +72,7 @@
         $('err').textContent = '';
         data = j.accounts;
         const today = new Date(); today.setHours(0, 0, 0, 0);
-        $('k-total').textContent = j.count; $('k-ver').textContent = j.verified;
+        $('k-total').textContent = j.count; $('k-ver').textContent = j.verified; $('k-pend').textContent = j.pending ?? 0;
         $('k-crew').textContent = data.filter((a) => a.crewCode).length;
         $('k-today').textContent = data.filter((a) => a.createdAt >= today.getTime()).length;
         draw();
