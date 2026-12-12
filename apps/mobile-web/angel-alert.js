@@ -53,8 +53,28 @@ function overlay(sos) {
   beep();
 }
 
+// 😇 pastila mereu vizibilă pe telefonul îngerului: vezi imediat dacă ești conectat
+function pill(text, ok) {
+  let el = document.getElementById('angel-pill');
+  if (!el) {
+    el = document.createElement('a');
+    el.id = 'angel-pill';
+    el.href = './inger.html';
+    el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 4px);z-index:9999;padding:4px 12px;border-radius:999px;font:700 12px system-ui,sans-serif;text-decoration:none;color:#fff;box-shadow:0 2px 10px #0008;pointer-events:auto';
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+  el.style.background = ok ? '#0f7a45' : '#a3122f';
+}
+
 async function poll() {
-  if (!me || document.hidden) return;
+  if (!me) return;
+  try {
+    const acc = JSON.parse(localStorage.getItem(ACCT_KEY) ?? 'null');
+    const hb = await fetch(BASE + '/api/angels/heartbeat', { method: 'POST', headers: { 'x-account-token': acc?.token ?? '' } });
+    if (hb.status === 401 || hb.status === 403) { pill('😇 Nu mai ești înger / intră din nou în cont', false); return; }
+  } catch { pill('😇 Fără legătură cu serverul, reîncerc…', false); return; }
+  pill(`😇 Înger conectat · aștept SOS · ${new Date().toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`, true);
   try {
     const r = await fetch(BASE + '/api/sos-crew/ping', {
       method: 'POST',
@@ -70,20 +90,30 @@ async function poll() {
   } catch { /* fără rețea: încerc data viitoare */ }
 }
 
-export async function startAngelAlerts() {
-  if (/echipaj\.html|inger\.html/.test(location.pathname)) return; // acolo alertele le are pagina
+// Verifică din nou la 10 s: contul poate fi făcut înger (sau te poți loga) după ce ai deschis aplicația.
+async function checkAngel() {
   let acc = null;
   try { acc = JSON.parse(localStorage.getItem(ACCT_KEY) ?? 'null'); } catch {}
-  if (!acc?.token) return;
+  if (!acc?.token) { me = null; return; }
   try {
     const r = await fetch(BASE + '/api/angels/me', { headers: { 'x-account-token': acc.token } });
+    if (r.status === 401 || r.status === 403) { me = null; document.getElementById('angel-pill')?.remove(); return; }
     if (!r.ok) return;
+    const was = me;
     me = await r.json();
-  } catch { return; }
+    if (!was) poll();
+  } catch { /* fără rețea: păstrăm ce știm */ }
+}
+
+export function startAngelAlerts() {
+  if (/echipaj\.html|inger\.html/.test(location.pathname)) return; // acolo alertele le are pagina
+  checkAngel();
+  setInterval(checkAngel, 10_000);
   clearInterval(timer);
   timer = setInterval(poll, 4000);
-  poll();
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkAngel(); poll(); } });
+  window.addEventListener('focus', poll);
+  window.addEventListener('storage', (e) => { if (e.key === ACCT_KEY) checkAngel(); });
 }
 
 startAngelAlerts();

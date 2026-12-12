@@ -9,6 +9,13 @@ import { DEFAULT_TEAMS } from '../routing/responders';
  */
 export interface Angel { email: string; teamId: string; addedAt: number }
 
+/** 😇 Îngerii cu aplicația deschisă acum (heartbeat la ~4 s). Serverul îi afișează în terminal la fiecare SOS. */
+export const angelPresence = new Map<string, { teamId: string; name: string | null; at: number }>();
+export const ONLINE_MS = 15_000;
+export function onlineAngels(now = Date.now()) {
+  return [...angelPresence.entries()].filter(([, v]) => now - v.at < ONLINE_MS).map(([email, v]) => ({ email, ...v }));
+}
+
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;
 const norm = (e: unknown) => (typeof e === 'string' ? e.trim().toLowerCase() : '');
 
@@ -68,6 +75,16 @@ export function mountAngelRoutes(
   router.delete('/api/angels/:email', ...guard, (req: Request, res: Response) => {
     angels.remove(req.params.email);
     res.status(204).end();
+  });
+  // telefonul îngerului spune „sunt aici” (angel-alert.js); doar ca să știm cine primește SOS-urile
+  router.post('/api/angels/heartbeat', (req: Request, res: Response) => {
+    const me = whoami(String(req.header('x-account-token') ?? ''));
+    const a = me && angels.get(me.email);
+    if (!me || !a) return res.status(me ? 403 : 401).json({ error: 'nu ești înger' });
+    const before = angelPresence.get(a.email);
+    if (!before || Date.now() - before.at > ONLINE_MS) console.log(`😇 Înger CONECTAT: ${me.name ?? ''} <${a.email}> · ${a.teamId} · aștept SOS-uri`);
+    angelPresence.set(a.email, { teamId: a.teamId, name: me.name ?? null, at: Date.now() });
+    res.json({ ok: true, teamId: a.teamId, online: onlineAngels().length });
   });
   router.get('/api/angels/me', (req: Request, res: Response) => {
     const me = whoami(String(req.header('x-account-token') ?? ''));

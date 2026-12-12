@@ -155,6 +155,19 @@ export function initSosInbox(ctx) {
   sel.replaceChildren(...locs.map((n) => new Option(n.label, n.id)));
   sel.value = locs.some((n) => n.id === 'stage-main') ? 'stage-main' : locs[0]?.id;
   $('btn-cam-sos').addEventListener('click', simulateCamera);
+  $('inbox-clean')?.addEventListener('click', async () => {
+    let n = 0;
+    for (let round = 0; round < 8 && items.length; round++) { // serverul dă max 5 pe echipaj: repetăm
+      for (const s of items) {
+        const status = s.status === 'assigned' || s.status === 'on_scene' ? 'resolved' : 'cancelled';
+        await ctx.req('PATCH', `/api/sos/${encodeURIComponent(s.id)}`, { status, by: 'operator' }).then(() => n++).catch(() => {});
+      }
+      await poll();
+    }
+    ctx.toast(`🧹 Am închis ${n} SOS-uri. Îngerii pornesc de la zero.`);
+    await poll();
+    ctx.onChange?.();
+  });
 
   render();
   poll();

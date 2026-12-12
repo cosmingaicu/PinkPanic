@@ -91,6 +91,9 @@ async function refresh() {
 }
 
 function pick(list, snapshot) {
+  // venit din alerta 😇 (echipaj.html#sos=ID): arătăm exact SOS-ul acela, nu unul vechi rămas deschis
+  const chosen = wanted && list.find((s) => s.id === wanted);
+  if (chosen) return chosen;
   const mission = snapshot.missions.find((m) => m.teamId === session.teamId);
   const mine = list.find((s) => s.assignedTeam === session.teamId) ?? (mission && list.find((s) => s.id === mission.sosId));
   if (mine) return mine;
