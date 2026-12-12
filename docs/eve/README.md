@@ -97,7 +97,7 @@ Butonul roșu **SOS** de pe hartă → `apps/mobile-web/sos.html` (sos.js, sos-c
 ## 20 prieteni + show (pas 2e)
 - Crew de 20 (Teo = sharing_off, Paul = stale, Dragoș = offline ca demo T4). Listă compactă în 2 coloane, „Arată toți”.
 - 3D: numele doar pentru „Eu” și membrul selectat; rutele celorlalți mai subțiri.
-- Show: artificii, 160 de drone (inimă → stea → „FOS” → cerc), ring de dans, intro cinematic al camerei.
+- Show: artificii, 420 de drone (inimă → stea → „PINK PANIC” → cerc), ring de dans, intro cinematic al camerei.
 - Straturi extra: `window.FestivalMap.registerLayer({ id, draw2d, init3d, update3d })` (vezi comentariul din app.js).
 
 ## SOS v2 · anti-greșeală + echipaje live (pas 4)
@@ -124,3 +124,9 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 
 **Pe telefon**: după „Echipă pe drum” apare cardul cu ETA (0:32 · 160 m) + harta live cu echipajul care vine spre tine. **În panou**: card „🚨 Dispecerat SOS” (bip + flash la SOS nou, ETA live, „Rezolvat”), echipajele libere stau la bază pe hartă, buton „Simulează SOS” pentru demo fără telefon.
 **Harta principală** poate afișa același strat: `import { createRespondersLayer } from './responders-layer.js'` → `createRespondersLayer(svg).update(await (await fetch('/api/responders')).json())`.
+
+## Avatare + profil (pas 2f)
+- `apps/mobile-web/avatar.js`: avatarul e un subset din AvatarSpec v1 (Maria): nickname, hairId, outfitId, accentColor, secondaryColor, portraitUrl + emoji. `avatarFromSpec(spec)` îl va mapa când builder-ul Mariei e gata.
+- 3D: omuleți low-poly (păr, ținută, culori din avatar) care merg/dansează, cu insignă emoji deasupra. 2D: emoji în cerc.
+- „✏️ Profilul meu” + „Editează” pe prietenul selectat: nume, emoji, culoare, păr, ținută; salvat în localStorage.
+- Dronele scriu PINK PANIC.

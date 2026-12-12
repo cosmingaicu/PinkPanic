@@ -98,3 +98,27 @@ h2 { font-size: 16px; margin: 12px 2px 4px; }
 .crew .status { width: 22px; height: 22px; min-height: 0; padding: 0; border-radius: 50%; flex: none; position: relative; }
 .crew .status::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: currentColor; }
 .btn.more { width: 100%; margin-top: 8px; min-height: 42px; flex: none; }
+
+/* profil + avatare */
+.member-emoji { font-size: 2.3px; pointer-events: none; }
+.crew-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.btn.small { flex: none; min-height: 36px; font-size: 13px; padding: 0 12px; }
+.btn.ghost { background: transparent; }
+.sel-bar { display: flex; align-items: center; gap: 8px; background: #3a1530; border: 1px solid var(--pink); border-radius: 12px; padding: 6px 8px 6px 12px; margin-bottom: 8px; font-weight: 700; }
+.sel-bar .sel-hint { flex: 1; font-size: 11px; font-weight: 400; color: var(--muted); }
+.sheet { width: min(520px, 100vw); max-height: 92vh; margin: auto auto 0; border: 0; border-radius: 20px 20px 0 0; background: var(--card); color: var(--ink); padding: 16px; overflow-y: auto; }
+.sheet::backdrop { background: #000a; }
+.pf-top { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.pf-top h3 { margin: 0; }
+.pf-preview { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-size: 30px; border: 3px solid #fff; }
+.pf-label { font-size: 12px; color: var(--muted); margin: 12px 0 6px; }
+.pf-input { width: 100%; min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 16px; padding: 0 12px; }
+.pf-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.emoji { aspect-ratio: 1; border-radius: 10px; border: 2px solid transparent; background: var(--bg); font-size: 20px; cursor: pointer; padding: 0; }
+.emoji.on { border-color: var(--pink); }
+.pf-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.swatch { width: 34px; height: 34px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
+.swatch.on { border-color: #fff; box-shadow: 0 0 0 2px var(--pink); }
+.choice { min-height: 36px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); padding: 0 14px; cursor: pointer; }
+.choice.on { background: var(--pink); border-color: var(--pink); }
+.pf-note { font-size: 11px; color: var(--muted); margin: 12px 0; }

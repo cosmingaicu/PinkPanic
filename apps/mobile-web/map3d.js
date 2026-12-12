@@ -7,6 +7,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { badgeCanvas } from './avatar.js';
 
 const CROWD = { low: 0x3ddc97, medium: 0xffb547, high: 0xff6b3b };
 const P = (n) => new THREE.Vector3(n.x - 50, 0, n.y - 50); // coordonate hartă -> lume
@@ -167,8 +168,8 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
       }
     });
 
-    // show de drone: 160 de lumini care se transformă în inimă -> stea -> „FOS” -> cerc
-    const N = 160;
+    // show de drone: 420 de lumini care se transformă în inimă -> stea -> „PINK PANIC” -> cerc
+    const N = 420;
     const sample = (fn) => Array.from({ length: N }, (_, i) => fn(i / N));
     const heart = sample((u) => {
       const a = u * Math.PI * 2;
@@ -184,25 +185,27 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
     const text = (() => {
       // „desenăm” textul pe un canvas mic și luăm pixelii
       const c = document.createElement('canvas');
-      c.width = 96; c.height = 32;
+      const W = 120, H = 56;
+      c.width = W; c.height = H;
       const g = c.getContext('2d');
       g.fillStyle = '#fff';
-      g.font = 'bold 28px system-ui, sans-serif';
+      g.font = '900 25px system-ui, Arial, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText('FOS', 48, 17);
-      const d = g.getImageData(0, 0, 96, 32).data, px = [];
-      for (let y = 0; y < 32; y += 2) for (let x = 0; x < 96; x += 2) if (d[(y * 96 + x) * 4 + 3] > 128) px.push([(x - 48) * 0.42, (16 - y) * 0.42]);
+      g.fillText('PINK', W / 2, 14);
+      g.fillText('PANIC', W / 2, 41);
+      const d = g.getImageData(0, 0, W, H).data, px = [];
+      for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (d[(y * W + x) * 4 + 3] > 128) px.push([(x - W / 2) * 0.5, (H / 2 - y) * 0.5]);
       return Array.from({ length: N }, (_, i) => px[Math.floor((i / N) * px.length)] ?? [0, 0]);
     })();
     const shapes = [
+      { pts: text, color: 0xff4fa3 },
       { pts: heart, color: 0xff4fa3 },
       { pts: star, color: 0xffd166 },
-      { pts: text, color: 0x6ec6ff },
       { pts: ring, color: 0x3ddc97 },
     ];
-    const drones = new THREE.InstancedMesh(new THREE.SphereGeometry(0.42, 6, 4), new THREE.MeshBasicMaterial({ fog: false }), N);
-    drones.position.set(0, 19, stageZ - 20);
+    const drones = new THREE.InstancedMesh(new THREE.SphereGeometry(0.34, 6, 4), new THREE.MeshBasicMaterial({ fog: false }), N);
+    drones.position.set(0, 17, stageZ - 18);
     drones.scale.setScalar(0.8);
     drones.rotation.x = -0.35; // ușor înclinat spre public
     scene.add(drones);
@@ -374,6 +377,88 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
     return g;
   }
 
+  // ---------- omuleți low-poly din avatar (hairId / outfitId / culori) ----------
+  const SKIN = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac];
+  function buildPerson(av, faded) {
+    const g = new THREE.Group();
+    const m = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, transparent: faded, opacity: faded ? 0.45 : 1 });
+    const outfit = m(av.accentColor), hairM = m(av.secondaryColor);
+    const skin = m(SKIN[(av.nickname?.charCodeAt(0) ?? 0) % SKIN.length]);
+    const pants = m(0x2a2244);
+    const limbs = [];
+    // picioare (pivot la șold)
+    for (const x of [-0.45, 0.45]) {
+      const leg = new THREE.Group();
+      const geo = new THREE.BoxGeometry(0.5, 1.8, 0.5);
+      geo.translate(0, -0.9, 0);
+      leg.add(new THREE.Mesh(geo, av.outfitId === 'dress' ? skin : pants));
+      leg.position.set(x, 1.9, 0);
+      g.add(leg);
+      limbs.push(leg);
+    }
+    // corp
+    const body = av.outfitId === 'dress'
+      ? new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.4, 2.4, 8), outfit)
+      : new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.1, 0.9), outfit);
+    body.position.y = av.outfitId === 'dress' ? 2.7 : 2.95;
+    g.add(body);
+    if (av.outfitId === 'hoodie') {
+      const hood = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.22, 6, 12), outfit);
+      hood.rotation.x = Math.PI / 2;
+      hood.position.y = 4.05;
+      g.add(hood);
+    }
+    // brațe
+    for (const x of [-0.98, 0.98]) {
+      const arm = new THREE.Group();
+      const geo = new THREE.BoxGeometry(0.4, 1.7, 0.4);
+      geo.translate(0, -0.85, 0);
+      arm.add(new THREE.Mesh(geo, av.outfitId === 'tee' || av.outfitId === 'dress' ? skin : outfit));
+      arm.position.set(x, 3.9, 0);
+      g.add(arm);
+      limbs.push(arm);
+    }
+    // cap
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.75, 12, 10), skin);
+    head.position.y = 4.75;
+    g.add(head);
+    // păr după hairId
+    const hairParts = {
+      short: () => { const h = new THREE.Mesh(new THREE.SphereGeometry(0.8, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), hairM); h.position.y = 4.85; return [h]; },
+      long: () => {
+        const top = new THREE.Mesh(new THREE.SphereGeometry(0.82, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), hairM); top.position.y = 4.85;
+        const back = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.6, 0.4), hairM); back.position.set(0, 4.1, -0.5);
+        return [top, back];
+      },
+      mohawk: () => { const h = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.8, 1.4), hairM); h.position.y = 5.55; return [h]; },
+      bun: () => {
+        const top = new THREE.Mesh(new THREE.SphereGeometry(0.8, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), hairM); top.position.y = 4.85;
+        const bun = new THREE.Mesh(new THREE.SphereGeometry(0.4, 8, 6), hairM); bun.position.set(0, 5.6, -0.3);
+        return [top, bun];
+      },
+      cap: () => {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.82, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), hairM); cap.position.y = 4.9;
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.12, 0.8), hairM); visor.position.set(0, 4.95, 0.75);
+        return [cap, visor];
+      },
+    };
+    (hairParts[av.hairId] ?? hairParts.short)().forEach((h) => g.add(h));
+    g.scale.setScalar(0.85);
+    g.userData.limbs = limbs;
+    return g;
+  }
+
+  const badgeCache = new Map();
+  function badgeTexture(av, highlight) {
+    const key = [av.emoji, av.accentColor, av.portraitUrl, highlight].join('|');
+    if (!badgeCache.has(key)) {
+      const tex = new THREE.CanvasTexture(badgeCanvas(av, 128, highlight));
+      tex.colorSpace = THREE.SRGBColorSpace;
+      badgeCache.set(key, tex);
+    }
+    return badgeCache.get(key);
+  }
+
   function label(text, cls = 'label3d') {
     const div = document.createElement('div');
     div.className = cls;
@@ -536,41 +621,46 @@ export function createMap3D(container, { zoneColors, onNodeTap }) {
       const home = P(byId[m.nodeId]).add(new THREE.Vector3(Math.cos(ang) * rad, 0, Math.sin(ang) * rad));
       const curve = curves[m.id];
       const slot = arrived.indexOf(m.id);
-      const avatar = new THREE.Mesh(
-        new THREE.SphereGeometry(1.2, 16, 12),
-        new THREE.MeshStandardMaterial({
-          color: m.color, emissive: m.color, emissiveIntensity: 0.35,
-          transparent: m.status === 'stale', opacity: m.status === 'stale' ? 0.4 : 1,
-        }),
-      );
-      const pin = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.6, 8), avatar.material);
-      pin.rotation.x = Math.PI;
+      const person = buildPerson(m.avatar, m.status === 'stale');
+      const badge = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: badgeTexture(m.avatar, m.id === 'me' || m.id === state.selected), depthTest: false, transparent: true,
+        opacity: m.status === 'stale' ? 0.45 : 1,
+      }));
+      badge.renderOrder = 10;
+      const big = m.id === 'me' || m.id === state.selected;
+      badge.scale.setScalar(big ? 4.2 : 3.2);
       const glow = new THREE.Mesh(new THREE.CircleGeometry(1.8, 16), additive(m.color, 0.45));
       glow.rotation.x = -Math.PI / 2;
       const tag = label(m.name, 'label3d member3d');
       tag.element.style.borderColor = m.color;
-      dynGroup.add(avatar, pin, glow, tag);
+      dynGroup.add(person, badge, glow, tag);
       const phase = Math.random() * 6;
-      const tmp = new THREE.Vector3();
+      const tmp = new THREE.Vector3(), prev = new THREE.Vector3();
       animated.push((t) => {
+        prev.copy(tmp);
+        let walking = false;
         if (curve) {
           // merge pe traseu, apoi se așază în cerc în jurul punctului de întâlnire
           const p = ease(Math.min(1, Math.max(0, (t - walkStart) / WALK_SECONDS)));
+          walking = p > 0 && p < 1;
           curve.getPointAt(p, tmp);
           const a = (slot / arrived.length) * Math.PI * 2 + t * 0.4;
           const spread = p * p * (2.5 + arrived.length * 0.18);
           tmp.x += Math.cos(a) * spread;
           tmp.z += Math.sin(a) * spread;
         } else tmp.copy(home);
-        const hop = curve && t - walkStart < WALK_SECONDS ? Math.abs(Math.sin(t * 9 + phase)) * 0.8 : 0;
-        const y = 3.2 + Math.sin(t * 2 + phase) * 0.35 + hop;
-        avatar.position.copy(tmp).setY(y);
-        pin.position.copy(tmp).setY(y - 1.4);
+        const hop = walking ? Math.abs(Math.sin(t * 9 + phase)) * 0.5 : Math.max(0, Math.sin(t * 4.4 + phase)) * 0.25; // dansează pe loc
+        person.position.copy(tmp).setY(hop);
+        if (walking && tmp.distanceToSquared(prev) > 1e-4) person.rotation.y = Math.atan2(tmp.x - prev.x, tmp.z - prev.z);
+        else if (!walking) person.rotation.y += 0.01;
+        // mers: brațele și picioarele se balansează
+        const swing = walking ? Math.sin(t * 12 + phase) * 0.7 : Math.sin(t * 4.4 + phase) * 0.25;
+        person.userData.limbs.forEach((l, i) => (l.rotation.x = i % 2 ? swing : -swing));
+        badge.position.copy(tmp).setY(7.2 + hop + Math.sin(t * 2 + phase) * 0.25);
         glow.position.copy(tmp).setY(0.35);
-        tag.position.copy(tmp).setY(y + 2.2);
-        // după sosire ascundem numele (ar fi suprapuse); culorile rămân
+        tag.position.copy(tmp).setY(9.6 + hop);
         // cu 20 de oameni arătăm numele doar pentru „Eu” și pentru cel selectat
-        tag.visible = (m.id === 'me' || m.id === state.selected) && (!curve || t - walkStart < WALK_SECONDS + 3);
+        tag.visible = big && (!curve || t - walkStart < WALK_SECONDS + 3);
       });
     }
 

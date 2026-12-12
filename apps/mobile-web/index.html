@@ -54,7 +54,16 @@
         <div class="options-list" id="options-list"></div>
       </div>
 
-      <h2>Crew Radar <span class="crew-count" id="crew-count"></span></h2>
+      <div class="crew-head">
+        <h2>Crew Radar <span class="crew-count" id="crew-count"></span></h2>
+        <button class="btn small" id="btn-profile">✏️ Profilul meu</button>
+      </div>
+      <div class="sel-bar hidden" id="sel-bar">
+        <span id="sel-name"></span>
+        <span class="sel-hint">atinge un loc ca să-l muți</span>
+        <button class="btn small" id="sel-edit">Editează</button>
+        <button class="btn small ghost" id="sel-clear" aria-label="Deselectează">✕</button>
+      </div>
       <p class="hint">Atinge un membru, apoi un punct pe hartă ca să-l muți (poziții sintetice pentru demo).</p>
       <ul class="crew" id="crew"></ul>
       <button class="btn more" id="btn-all-crew"></button>
@@ -62,6 +71,31 @@
   </main>
 
   <a class="sos-fab" href="./sos.html" aria-label="Cere ajutor (SOS)">SOS</a>
+  <dialog id="profile" class="sheet">
+    <form method="dialog" onsubmit="return false">
+      <div class="pf-top">
+        <div class="pf-preview" id="pf-preview"></div>
+        <h3 id="pf-title">Profilul meu</h3>
+      </div>
+      <label class="pf-label" for="pf-name">Nume</label>
+      <input id="pf-name" class="pf-input" maxlength="16" autocomplete="off" />
+      <div class="pf-label">Emoji</div>
+      <div class="pf-grid" id="pf-emoji"></div>
+      <div class="pf-label">Culoarea mea</div>
+      <div class="pf-row" id="pf-color"></div>
+      <div class="pf-label">Păr</div>
+      <div class="pf-row" id="pf-hair"></div>
+      <div class="pf-row" id="pf-haircolor"></div>
+      <div class="pf-label">Ținută</div>
+      <div class="pf-row" id="pf-outfit"></div>
+      <p class="pf-note">Când e gata builder-ul de avatare al Mariei, aici se va încărca avatarul ei.</p>
+      <div class="row">
+        <button class="btn" id="pf-cancel" type="button">Renunță</button>
+        <button class="btn primary" id="pf-save" type="button">Salvează</button>
+      </div>
+    </form>
+  </dialog>
+
   <script type="module" src="./app.js"></script>
 </body>
 </html>

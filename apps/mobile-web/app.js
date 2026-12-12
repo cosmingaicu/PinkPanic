@@ -1,5 +1,6 @@
 import { api } from './api.js';
 import { subscribeRoutes } from './realtime.js';
+import { defaultAvatar, loadSaved, saveAvatars, ACCENTS, HAIR_COLORS, EMOJIS, HAIR, OUTFITS } from './avatar.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const $ = (id) => document.getElementById(id);
@@ -24,15 +25,20 @@ function makeCrew() {
     'Matei', 'Delia', 'Luca', 'Ilinca', 'Sebi', 'Carla', 'Paul', 'Alexia', 'Dragoș', 'Teo'];
   const spots = ['gate', 'stage-main', 'j-north', 'food', 'stage-second', 'bar', 'stage-main', 'merch', 'chill',
     'info', 'stage-main', 'food', 'j-west', 'stage-second', 'bar', 'j-east', 'gate', 'chill', 'stage-main', 'food'];
-  return names.map((name, i) => ({
-    id: i === 0 ? 'me' : name.toLowerCase().normalize('NFD').replace(/[^a-z]/g, ''),
-    name,
-    // unghiul de aur -> 20 de culori bine separate; „Eu” rămâne roz
-    color: i === 0 ? '#ff4fa3' : `hsl(${Math.round((i * 137.5) % 360)}, 85%, 62%)`,
-    // câteva stări diferite ca să se vadă consimțământul (T4) în demo
-    status: name === 'Teo' ? 'sharing_off' : name === 'Paul' ? 'stale' : name === 'Dragoș' ? 'offline' : 'sharing_on',
-    nodeId: spots[i],
-  }));
+  const saved = loadSaved();
+  return names.map((name, i) => {
+    const id = i === 0 ? 'me' : name.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '');
+    return {
+      id,
+      avatar: { ...defaultAvatar(name, i), ...(saved[id] ?? {}) },
+      // name/color vin din avatar (editabile din profil)
+      get name() { return this.avatar.nickname; },
+      get color() { return this.avatar.accentColor; },
+      // câteva stări diferite ca să se vadă consimțământul (T4) în demo
+      status: name === 'Teo' ? 'sharing_off' : name === 'Paul' ? 'stale' : name === 'Dragoș' ? 'offline' : 'sharing_on',
+      nodeId: spots[i],
+    };
+  });
 }
 
 const state = {
@@ -191,7 +197,7 @@ function drawMap() {
     const cx = n.x + Math.cos(a) * rad, cy = n.y + Math.sin(a) * rad;
     if (m.id === state.selected || m.id === 'me') svg.append(el('circle', { cx, cy, r: 3.1, fill: 'none', stroke: '#fff', 'stroke-width': 0.5 }));
     svg.append(el('circle', { cx, cy, r: 1.9, fill: m.color, class: 'member' + (m.status === 'stale' ? ' stale' : ''), 'pointer-events': 'none' }));
-    svg.append(el('text', { x: cx, y: cy + 0.9, 'text-anchor': 'middle', class: 'member-label' }, m.name[0]));
+    svg.append(el('text', { x: cx, y: cy + 0.95, 'text-anchor': 'middle', class: 'member-emoji' }, m.avatar.emoji || m.name[0]));
   }
   for (const l of layers) {
     try { l.draw2d?.(svg, { state, node, el }); } catch (err) { console.warn('layer', l.id, err); }
@@ -225,7 +231,7 @@ function drawCrew() {
       const hidden = m.status === 'sharing_off' || m.status === 'offline';
       const where = hidden ? STATUS_LABEL[m.status] : node(m.nodeId)?.label + (m.status === 'stale' ? ' · veche' : '');
       li.innerHTML = `
-        <span class="dot" style="background:${m.color}">${m.name[0]}</span>
+        <span class="dot" style="background:${m.color}">${m.avatar.emoji || m.name[0]}</span>
         <span class="name">${m.name}<span class="where">${where}</span></span>`;
       li.addEventListener('click', () => {
         state.selected = state.selected === m.id ? null : m.id;
@@ -248,10 +254,84 @@ function drawCrew() {
       return li;
     }),
   );
+  drawSelectionBar();
   $('btn-all-crew').textContent = state.showAllCrew ? 'Arată mai puțini' : `Arată toți (${state.members.length})`;
   const mine = me();
   $('btn-share').textContent = mine.status === 'sharing_on' ? 'Nu mai partaja' : 'Partajează locația';
   $('btn-share').setAttribute('aria-pressed', String(mine.status === 'sharing_on'));
+}
+
+// ---------- profil / avatar ----------
+function drawSelectionBar() {
+  const bar = $('sel-bar');
+  const m = state.members.find((x) => x.id === state.selected);
+  bar.classList.toggle('hidden', !m);
+  if (!m) return;
+  $('sel-name').textContent = `${m.avatar.emoji} ${m.name}`;
+}
+
+function swatches(container, colors, current, onPick) {
+  container.replaceChildren(
+    ...colors.map((c) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'swatch' + (c === current ? ' on' : '');
+      b.style.background = c;
+      b.setAttribute('aria-label', c);
+      b.addEventListener('click', () => onPick(c));
+      return b;
+    }),
+  );
+}
+
+function choices(container, items, current, onPick) {
+  container.replaceChildren(
+    ...items.map((it) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'choice' + (it.id === current ? ' on' : '');
+      b.textContent = it.label;
+      b.addEventListener('click', () => onPick(it.id));
+      return b;
+    }),
+  );
+}
+
+function openProfile(memberId) {
+  const m = state.members.find((x) => x.id === memberId);
+  const draft = { ...m.avatar };
+  const dlg = $('profile');
+  const render = () => {
+    $('pf-title').textContent = m.id === 'me' ? 'Profilul meu' : `Profil: ${m.name}`;
+    $('pf-preview').textContent = draft.emoji;
+    $('pf-preview').style.background = draft.accentColor;
+    $('pf-name').value = draft.nickname;
+    $('pf-emoji').replaceChildren(
+      ...EMOJIS.map((e) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'emoji' + (e === draft.emoji ? ' on' : '');
+        b.textContent = e;
+        b.addEventListener('click', () => { draft.emoji = e; render(); });
+        return b;
+      }),
+    );
+    swatches($('pf-color'), ACCENTS, draft.accentColor, (c) => { draft.accentColor = c; render(); });
+    choices($('pf-hair'), HAIR, draft.hairId, (id) => { draft.hairId = id; render(); });
+    swatches($('pf-haircolor'), HAIR_COLORS, draft.secondaryColor, (c) => { draft.secondaryColor = c; render(); });
+    choices($('pf-outfit'), OUTFITS, draft.outfitId, (id) => { draft.outfitId = id; render(); });
+  };
+  $('pf-name').oninput = (e) => { draft.nickname = e.target.value.slice(0, 16); };
+  $('pf-save').onclick = () => {
+    draft.nickname = draft.nickname.trim() || m.avatar.nickname;
+    m.avatar = draft;
+    saveAvatars(state.members);
+    dlg.close();
+    refresh();
+  };
+  $('pf-cancel').onclick = () => dlg.close();
+  render();
+  dlg.showModal();
 }
 
 function fillDestinations() {
@@ -369,6 +449,9 @@ async function main() {
   drawCrew();
   drawMap();
 
+  $('btn-profile').addEventListener('click', () => openProfile('me'));
+  $('sel-edit').addEventListener('click', () => state.selected && openProfile(state.selected));
+  $('sel-clear').addEventListener('click', () => { state.selected = null; drawCrew(); drawMap(); });
   $('btn-all-crew').addEventListener('click', () => { state.showAllCrew = !state.showAllCrew; drawCrew(); });
   $('btn-2d').addEventListener('click', () => setView('2d'));
   $('btn-3d').addEventListener('click', () => setView('3d'));
