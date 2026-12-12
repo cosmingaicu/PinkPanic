@@ -341,6 +341,9 @@ async function main() {
     refresh();
   });
 
+  // 3D implicit pentru „wow”; dacă dispozitivul nu poate, setView rămâne pe 2D
+  if (!new URLSearchParams(location.search).has('2d')) setView('3d');
+
   subscribeRoutes(async (info) => {
     if (info.initial && info.routeVersion === state.map.routeVersion) return;
     await reloadMap();

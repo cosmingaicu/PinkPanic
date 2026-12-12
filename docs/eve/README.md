@@ -88,3 +88,8 @@ Butonul roșu **SOS** de pe hartă → `apps/mobile-web/sos.html` (sos.js, sos-c
 - `POST /api/sos` cu `clientRequestId` + header `idempotency-key` (reîncercarea nu dublează). Contract propus în `packages/contracts/src/sos.ts` — **de aprobat de Cosmin**.
 - Dacă `/api/sos` încă nu există (404/405/501) → **MOD DEMO** marcat clar („cererea NU a ajuns la nicio echipă”), cu statusuri simulate. Fără rețea → eroare explicită + reîncercare, NU mock. Forțezi demo cu `window.FESTIVAL_SOS_MOCK = true`.
 - Status: `sos.updated` pe WebSocket (`window.FESTIVAL_WS_URL`) sau polling `GET /api/sos/:id`. Timeline: Trimis → Primit de echipă → Echipă pe drum → Rezolvat.
+
+## 3D „wow” (pas 2d)
+- 3D e implicit (adaugă `?2d` în URL pentru 2D). Cer înstelat, glow (bloom, se oprește singur dacă telefonul e lent), lasere pe scene, gard cu beculețe animate, copaci.
+- „Reunește gașca”: camera zboară la punctul de întâlnire, prietenii merg pe trasee (~4.5 s), apoi confetti.
+- Aleea nou blocată: camera zboară la ea.
