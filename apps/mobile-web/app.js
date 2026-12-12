@@ -1,5 +1,6 @@
 import { api } from './api.js';
 import { createVibeMeter } from './vibe.js';
+import { toMap, snapToPaths, nearestLocation, smooth } from './gps-core.js';
 import { subscribeRoutes } from './realtime.js';
 import { defaultAvatar, loadSaved, saveAvatars, ACCENTS, HAIR_COLORS, EMOJIS, HAIR, OUTFITS } from './avatar.js';
 
@@ -286,9 +287,17 @@ async function sendPresence() {
   if (!shareAnon() || me().status !== 'sharing_on' && me().status !== 'stale') return;
   const n = node(me().nodeId);
   if (!n) return;
-  // poziția mea (pe telefonul real ar veni din GPS); serverul o păstrează doar 90 s
+  // poziția mea: din GPS dacă e pornit, altfel locul ales pe hartă; serverul o păstrează doar 90 s
   const energy = vibe?.running ? vibe.value : null; // 🔊 doar numărul, calculat pe telefon
-  await api.presence(deviceId(), n.x + (Math.random() - 0.5) * 2, n.y + (Math.random() - 0.5) * 2, energy).catch(() => {});
+  const live = gps.pos && Date.now() - gps.pos.at < 60_000 ? gps.pos : null;
+  const [x, y] = live ? [live.x, live.y] : [n.x + (Math.random() - 0.5) * 2, n.y + (Math.random() - 0.5) * 2];
+  try {
+    await api.presence(deviceId(), x, y, energy);
+    gps.unsent = false;
+  } catch {
+    gps.unsent = true; // fără semnal: trimitem când revine netul
+  }
+  updateGpsChip();
 }
 
 const CROWD_WORD = { low: 'liber', medium: 'se umple', high: 'plin' };
@@ -698,6 +707,127 @@ async function pollEvac() {
   if (ev) await onEvacuation(ev);
 }
 
+
+// ---------- 📍 LOCAȚIE LIVE (GPS, merge și fără internet) ----------
+const GPS_KEY = 'festivalos.gps.v1';
+const gps = { on: false, watch: null, anchor: null, raw: null, pos: null, acc: null, err: null, calibrating: false, unsent: false, scale: 8 };
+try { Object.assign(gps, JSON.parse(localStorage.getItem(GPS_KEY) ?? '{}')); gps.on = false; } catch {}
+const saveGps = () => localStorage.setItem(GPS_KEY, JSON.stringify({ anchor: gps.anchor, scale: gps.scale }));
+
+function toggleGps() {
+  if (gps.on) return stopGps();
+  if (!('geolocation' in navigator)) return setMsg('Telefonul ăsta nu are GPS în browser.', 'warn');
+  gps.on = true;
+  gps.err = null;
+  document.body.classList.add('gps-on');
+  $('fab-gps').setAttribute('aria-pressed', 'true');
+  updateGpsChip();
+  gps.watch = navigator.geolocation.watchPosition(onGpsFix, onGpsErr, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+}
+function stopGps() {
+  if (gps.watch != null) navigator.geolocation.clearWatch(gps.watch);
+  Object.assign(gps, { on: false, watch: null, pos: null, raw: null, focused: false });
+  document.body.classList.remove('gps-on');
+  $('fab-gps').setAttribute('aria-pressed', 'false');
+  updateGpsChip();
+  drawGps2d();
+}
+function onGpsErr(e) {
+  gps.err = e.code === 1 ? (window.isSecureContext ? 'Ai refuzat accesul la locație (Setări → Safari → Locație).' : 'Locația merge doar pe https (linkul cu :4443).') : 'Încă nu am semnal GPS… ieși mai aproape de o fereastră.';
+  updateGpsChip();
+}
+function onGpsFix(p) {
+  const { latitude: lat, longitude: lon, accuracy } = p.coords;
+  gps.raw = { lat, lon };
+  gps.acc = Math.round(accuracy);
+  gps.err = null;
+  // prima poziție: o legăm de locul tău de pe hartă (o poți recalibra oricând)
+  if (!gps.anchor) {
+    const n = node(me().nodeId) ?? node('gate');
+    gps.anchor = { lat, lon, x: n.x, y: n.y, rot: 0 };
+    saveGps();
+  }
+  const target = toMap({ ...gps.anchor, scale: gps.scale }, lat, lon);
+  const s = snapToPaths(state.map, target.x, target.y);
+  const pt = s.d < 6 ? { x: s.x, y: s.y } : target; // prea departe de alei (ex. pe câmp) -> punctul real
+  const sm = smooth(gps.pos, pt, accuracy);
+  gps.pos = { ...sm, at: Date.now() };
+  // locul cel mai apropiat devine „unde sunt” (rute, punct de întâlnire, Aproape de mine)
+  const near = nearestLocation(state.map, gps.pos.x, gps.pos.y);
+  const nodeNow = near && near.d < 5 ? near.id : snapToPaths(state.map, gps.pos.x, gps.pos.y).nodeId;
+  if (nodeNow && nodeNow !== me().nodeId) {
+    me().nodeId = nodeNow;
+    if (me().status === 'stale') me().status = 'sharing_on';
+    refresh();
+  }
+  if (!gps.focused) { gps.focused = true; map3d?.focusNode(me().nodeId); }
+  drawGps2d();
+  updateGpsChip();
+}
+function updateGpsChip() {
+  const chip = $('gps-chip');
+  if (!chip) return;
+  chip.classList.toggle('hidden', !gps.on);
+  if (!gps.on) return;
+  const off = !navigator.onLine || gps.unsent;
+  const where = node(me().nodeId)?.label.replace(' · Pink', '') ?? '';
+  $('gps-txt').textContent = gps.err
+    ? '📍 ' + gps.err
+    : gps.calibrating
+      ? '🎯 Atinge pe hartă locul unde ești acum'
+      : !gps.pos
+        ? '📍 Caut GPS…'
+        : `${off ? '📴 Offline · ' : '📍 '}${where}${gps.acc ? ' · ±' + gps.acc + ' m' : ''}`;
+  $('gps-txt').title = off ? 'Fără internet: GPS-ul și harta merg în continuare; poziția se trimite când revine semnalul.' : 'Locația ta live din GPS';
+  chip.classList.toggle('offline', off);
+  $('gps-scale').textContent = gps.scale === 1 ? '×1 real' : '×' + gps.scale + ' sală';
+}
+function drawGps2d() {
+  const svg = $('map');
+  let g = svg.querySelector('#gps2d');
+  if (!gps.pos) return g?.remove();
+  if (!g) {
+    g = document.createElementNS(SVG, 'g');
+    g.id = 'gps2d';
+    g.innerHTML = '<circle class="gps-acc" r="4"/><circle class="gps-pulse" r="2"/><circle class="gps-dot" r="1.5"/>';
+    svg.append(g);
+  }
+  g.setAttribute('transform', `translate(${gps.pos.x.toFixed(2)} ${gps.pos.y.toFixed(2)})`);
+  g.querySelector('.gps-acc').setAttribute('r', Math.min(12, Math.max(2, ((gps.acc ?? 10) * gps.scale) / 6)).toFixed(1));
+}
+// 3D: un punct albastru cu inel pulsatoriu, care alunecă lin spre poziția nouă
+window.FestivalMap.registerLayer({
+  id: 'gps-live',
+  draw2d() { drawGps2d(); },
+  init3d({ THREE, scene, P, animate }) {
+    const grp = new THREE.Group();
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(1.6, 20, 14), new THREE.MeshBasicMaterial({ color: 0x3aa0ff }));
+    dot.position.y = 2.2;
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(2.3, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 }));
+    halo.position.y = 2.2;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(2, 2.6, 40), new THREE.MeshBasicMaterial({ color: 0x3aa0ff, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.3;
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 30, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0x3aa0ff, transparent: true, opacity: 0.35, depthWrite: false }));
+    beam.position.y = 15;
+    grp.add(halo, dot, ring, beam);
+    grp.visible = false;
+    scene.add(grp);
+    const target = new THREE.Vector3();
+    animate((t) => {
+      grp.visible = !!gps.pos;
+      if (!gps.pos) return;
+      target.copy(P(gps.pos));
+      if (grp.position.distanceTo(target) > 40) grp.position.copy(target);
+      else grp.position.lerp(target, 0.12);
+      const k = (t * 0.8) % 1;
+      ring.scale.setScalar(1 + k * 3);
+      ring.material.opacity = 0.8 * (1 - k);
+    });
+  },
+});
+window.addEventListener('online', () => { gps.unsent = false; sendPresence(); updateGpsChip(); });
+window.addEventListener('offline', updateGpsChip);
 
 // ---------- 🔊 VIBE RADAR ----------
 let vibe = null, vibeUi = 0, vibeSend = 0;
@@ -1141,6 +1271,21 @@ function fillDestinations() {
 // ---------- acțiuni ----------
 function onNodeTap(nodeId) {
   if (pinMode) return savePin(pinMode, nodeId);
+  if (gps.calibrating) {
+    // locul atins = unde sunt ACUM -> de aici încolo pașii reali mișcă punctul pe hartă
+    const n = node(nodeId);
+    gps.calibrating = false;
+    if (gps.raw) {
+      gps.anchor = { lat: gps.raw.lat, lon: gps.raw.lon, x: n.x, y: n.y, rot: gps.anchor?.rot ?? 0 };
+      gps.pos = { x: n.x, y: n.y, at: Date.now() };
+      saveGps();
+    }
+    me().nodeId = nodeId;
+    setMsg(`📍 Calibrat: ești la ${n.label}. Mergi și punctul albastru te urmează.`);
+    updateGpsChip();
+    refresh();
+    return;
+  }
   if (!state.selected) {
     // tap pe un loc = cardul locului (câtă lume e, cine din gașcă e acolo, Du-mă)
     if (node(nodeId)?.kind === 'location' && state.live) openZone(nodeId);
@@ -1297,6 +1442,15 @@ async function main() {
   });
   $('gc-close').addEventListener('click', closeFriend);
   $('btn-recenter').addEventListener('click', () => map3d?.recenter());
+  $('fab-gps').addEventListener('click', toggleGps);
+  $('gps-cal').addEventListener('click', () => { gps.calibrating = !gps.calibrating; updateGpsChip(); });
+  $('gps-scale').addEventListener('click', () => {
+    gps.scale = gps.scale === 8 ? 20 : gps.scale === 20 ? 1 : 8;
+    // păstrăm punctul pe loc: re-ancorăm la poziția curentă
+    if (gps.raw && gps.pos) gps.anchor = { lat: gps.raw.lat, lon: gps.raw.lon, x: gps.pos.x, y: gps.pos.y, rot: gps.anchor?.rot ?? 0 };
+    saveGps();
+    updateGpsChip();
+  });
   // 📱 pe ecran mic, butoanele din dreapta stau strânse sub „⋯”
   $('fab-more').addEventListener('click', () => {
     const open = document.body.classList.toggle('fabs-open');

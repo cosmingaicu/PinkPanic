@@ -480,3 +480,17 @@ body:not(.vibe-mode) .vibe2d { display: none; }
 .node-label.lbl-off, .area-label.lbl-off { opacity: 0; }
 .vb-perm { margin-top: 8px; width: auto; padding: 8px 16px; }
 .vb-diag { display: block; margin-top: 6px; opacity: .6; font-size: 11px; }
+
+/* ---------- 📍 locație live ---------- */
+.fab-gps[aria-pressed="true"] { background: #3aa0ff; border-color: #fff; box-shadow: 0 0 16px #3aa0ffaa; }
+.gps-chip { position: fixed; left: 12px; right: 76px; bottom: calc(var(--sheet-h, 0px) + 12px); z-index: 15; display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; background: #0f1a2ee6; backdrop-filter: blur(8px); border: 1px solid #3aa0ff88; color: #dcecff; border-radius: 16px; padding: 7px 8px 7px 12px; font-size: 12px; font-weight: 700; max-width: 520px; transition: bottom .28s; }
+.gps-chip.offline { border-color: #ffb547; background: #2a1f08e6; color: #ffe2a8; }
+.gps-chip span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gps-chip button { flex: none; }
+.gps-chip button { font: inherit; font-size: 11px; font-weight: 800; color: #fff; background: #ffffff1a; border: 1px solid #ffffff2a; border-radius: 999px; padding: 5px 9px; cursor: pointer; }
+#gps2d .gps-dot { fill: #3aa0ff; stroke: #fff; stroke-width: .6; }
+#gps2d .gps-acc { fill: #3aa0ff22; stroke: #3aa0ff66; stroke-width: .2; }
+#gps2d .gps-pulse { fill: none; stroke: #3aa0ff; stroke-width: .4; transform-origin: center; transform-box: fill-box; animation: gps-pulse 1.6s ease-out infinite; }
+#gps2d { pointer-events: none; transition: transform .6s ease-out; }
+@keyframes gps-pulse { from { transform: scale(1); opacity: .9; } to { transform: scale(3.2); opacity: 0; } }
+@media (min-width: 900px) { .gps-chip { left: calc(var(--panel-w, 380px) + 28px); bottom: 16px; } }

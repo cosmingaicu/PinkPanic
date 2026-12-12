@@ -40,6 +40,7 @@
         <button id="btn-3d" class="seg" aria-pressed="false">3D</button>
         <button id="btn-2d" class="seg active" aria-pressed="true">2D</button>
       </div>
+      <button class="fab fab-gps" id="fab-gps" aria-pressed="false" title="Locația mea live (GPS, merge și fără internet)">📍</button>
       <button class="fab fab-more" id="fab-more" aria-expanded="false" title="Mai multe butoane">⋯</button>
       <div class="fab-extra" id="fab-extra">
       <button class="fab" id="btn-crowd" aria-pressed="false" title="Aglomerație">🔥</button>
@@ -165,6 +166,11 @@
     </div>
   </div>
 
+  <div class="gps-chip hidden" id="gps-chip" role="status">
+    <span id="gps-txt">📍 Caut GPS…</span>
+    <button id="gps-cal" title="Atinge apoi pe hartă locul unde ești">🎯 Calibrează</button>
+    <button id="gps-scale" title="Scara: în sala de hackathon pașii tăi contează mai mult">×8</button>
+  </div>
   <button class="sheet-show hidden" id="sheet-show" aria-label="Arată meniul">☰ Meniu</button>
   <!-- 🔊 Vibe Radar: telefonul simte cât de tare dansezi -->
   <div class="vibe hidden" id="vibe" role="dialog" aria-label="Vibe Radar">
