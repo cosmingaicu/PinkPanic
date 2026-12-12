@@ -103,4 +103,18 @@ describe('🔦 lanterna sincronizată', () => {
     v = g.get(code, eve.id, T0 + 2000 + STALE_MS + 1000);
     expect(v.ok && v.group.members.find((m) => m.id === ana.id)!.status).toBe('stale');
   });
+  it('🔦 lanternă de grup: Eve caută 2 prieteni deodată, amândoi o văd', () => {
+    const g = new CrewGroups(new RoutingStore());
+    const c = g.create('X', eve, T0);
+    const code = c.ok ? c.group.code : '';
+    const mir = { ...ana, id: 'phone-mir-03', name: 'Miruna' };
+    const dan = { ...ana, id: 'phone-dan-04', name: 'Dan' };
+    g.join(code, ana, T0); g.join(code, mir, T0); g.join(code, dan, T0);
+    expect(g.setBeacon(code, eve.id, { to: [ana.id, mir.id, eve.id] }, T0 + 1000).ok).toBe(true);
+    const seen = (who: string) => { const v = g.get(code, who, T0 + 2000); return v.ok ? v.group.beacons : []; };
+    expect(seen(ana.id)).toHaveLength(1);
+    expect(seen(mir.id)[0].to).toEqual([ana.id, mir.id]);
+    expect(seen(dan.id)).toHaveLength(0);
+    expect(g.setBeacon(code, eve.id, { to: ['phone-strain'] }, T0).ok).toBe(false);
+  });
 });

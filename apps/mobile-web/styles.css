@@ -464,7 +464,8 @@ body:not(.vibe-mode) .vibe2d { display: none; }
   .fab { width: 42px; height: 42px; font-size: 18px; }
   .fab-more { display: block; }
   .fab-extra { display: none; }
-  body.fabs-open .fab-extra { display: flex; flex-direction: column; gap: 8px; animation: fab-in .18s ease-out; }
+  /* ⋯ deschide butoanele pe orizontală, la stânga lui (nu mai cad peste 🎵 și SOS) */
+  body.fabs-open .fab-extra { display: flex; flex-direction: row-reverse; gap: 8px; position: absolute; right: 50px; bottom: 0; padding: 4px; border-radius: 999px; background: #0b0a12b3; backdrop-filter: blur(8px); animation: fab-in .18s ease-out; }
   .snap .sos-fab { width: 54px; height: 54px; font-size: 14px; right: 10px; bottom: calc(var(--sheet-h) + 10px); }
   .snap .lu-fab { width: 42px; height: 42px; right: 16px; bottom: calc(var(--sheet-h) + 72px); }
   .snap .lu-fab::before { font-size: 18px; }
@@ -580,3 +581,10 @@ body.sheet-hidden .gps-chip { bottom: calc(76px + env(safe-area-inset-bottom)); 
 .no-server span { font-weight: 800; color: #ff8cc6; }
 .no-server small { opacity: .85; line-height: 1.4; }
 .no-server code { background: #ffffff18; padding: 1px 5px; border-radius: 6px; }
+/* 🔦 lanternă de grup: alegi mai mulți prieteni */
+.pick .fr { position: relative; border-radius: 14px; }
+.pick .fr .tick { position: absolute; top: 0; right: 2px; font-size: 11px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; border: 2px solid #ffffff44; color: transparent; font-weight: 900; }
+.pick .fr.on { outline: 2px solid #ff4fa3; background: #ff4fa31a; }
+.pick .fr.on .tick { background: #ff4fa3; border-color: #fff; color: #fff; }
+#pick-all { margin: 0 0 8px; }
+#pick-go:disabled { opacity: .5; }

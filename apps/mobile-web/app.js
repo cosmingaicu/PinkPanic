@@ -252,9 +252,11 @@ function drawMap() {
   updateEvac2d();
   // 🔦 lanterna activă: unde pulsatorii peste prieten (2D)
   if (beacon) {
-    const f = state.members.find((m) => m.id === beacon.id);
-    const n = f && node(f.nodeId);
-    if (n) for (let i = 0; i < 3; i++) svg.append(el('circle', { cx: n.x, cy: n.y, r: 3, class: 'beacon2d', style: `stroke:${beacon.code[0]};animation-delay:${i * 0.5}s` }));
+    for (const id of beacon.ids ?? [beacon.id]) {
+      const f = state.members.find((m) => m.id === id);
+      const n = f && node(f.nodeId);
+      if (n) for (let i = 0; i < 3; i++) svg.append(el('circle', { cx: n.x, cy: n.y, r: 3, class: 'beacon2d', style: `stroke:${beacon.code[0]};animation-delay:${i * 0.5}s` }));
+    }
   }
   for (const l of layers) {
     try { l.draw2d?.(svg, { state, node, el }); } catch (err) { console.warn('layer', l.id, err); }
@@ -396,9 +398,9 @@ function setMapMode(mode) {
 // săgeata arată direcția, iar pe hartă apare un stâlp de lumină deasupra prietenului.
 const BEACON_COLORS = ['#ff4fa3', '#36e0ff', '#ffe14d', '#7cff6b', '#b46bff', '#ff8a3d'];
 let beacon = null;
-function beaconCode(a, b) {
+function beaconCode(...ids) {
   let h = 7;
-  for (const ch of [a, b].sort().join('|')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  for (const ch of ids.sort().join('|')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const code = [];
   for (let i = 0; i < 3; i++) {
     let c = BEACON_COLORS[(h >>> (i * 4)) % BEACON_COLORS.length];
@@ -433,23 +435,32 @@ function drawBeaconArrow() {
   if (here) $('bc-dist').textContent = 'Sunteți în același loc! Uită-te după culoarea asta 👀';
 }
 
-async function startBeacon(id, { incoming = false } = {}) {
+async function startBeacon(idOrIds, { incoming = false, group = null } = {}) {
+  // idOrIds: un prieten sau mai mulți (lanternă de grup). La „incoming”, group = toți cei din căutare.
+  const ids = (Array.isArray(idOrIds) ? idOrIds : [idOrIds]).filter((x) => x !== 'me' && state.members.some((m) => m.id === x));
+  const id = ids[0];
   const f = state.members.find((m) => m.id === id);
-  if (!f || f.id === 'me') return;
+  if (!f) return;
   if (beacon) stopBeacon(false, { silent: true });
   closeFriend();
-  // în gașca reală codul vine din id-urile reale -> ambele telefoane calculează EXACT aceleași culori
-  const code = f.real ? beaconCode(crewId(), f.id) : beaconCode(me().id + me().name, f.id + f.name);
-  const b = (beacon = { id, code, step: 0, incoming, foundAt0: lastFound.get(id) ?? 0 });
+  // în gașca reală codul vine din id-urile reale ale TUTUROR celor din căutare -> toate telefoanele calculează aceleași culori
+  const everyone = group ?? [crewId(), ...ids];
+  const code = f.real ? beaconCode(...everyone) : beaconCode(me().id + me().name, ...ids.map((x) => x + (state.members.find((m) => m.id === x)?.name ?? '')));
+  const names = ids.map((x) => state.members.find((m) => m.id === x)?.name).filter(Boolean);
+  const others = (group ?? []).filter((x) => x !== crewId() && x !== id).map((x) => state.members.find((m) => m.id === x)?.name).filter(Boolean);
+  const label = names.length > 1 ? (names.length > 3 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', ')) : f.name;
+  const b = (beacon = { id, ids, code, step: 0, incoming, foundAt0: Math.max(0, ...ids.map((x) => lastFound.get(x) ?? 0)), foundIds: new Set() });
   const alive = () => beacon === b; // dacă între timp ai închis lanterna, nu mai pornim nimic
-  if (f.real && !incoming && realCrew) crewReq('PUT', `/api/crew/groups/${realCrew.code}/beacon`, { me: crewId(), to: f.id }).catch(() => {});
-  $('bc-avatar').textContent = f.avatar.emoji;
+  if (f.real && !incoming && realCrew) crewReq('PUT', `/api/crew/groups/${realCrew.code}/beacon`, { me: crewId(), to: ids.length > 1 ? ids : f.id }).catch(() => {});
+  $('bc-avatar').textContent = ids.length > 1 ? '👥' : f.avatar.emoji;
   $('bc-avatar').style.background = f.color;
-  $('bc-name').textContent = incoming ? `${f.name} te caută!` : f.name;
+  $('bc-name').textContent = incoming ? `${f.name} te caută!${others.length ? ` (cu ${others.join(', ')})` : ''}` : label;
   $('bc-code').replaceChildren(...code.map((c) => Object.assign(document.createElement('i'), { style: `background:${c}` })));
   $('bc-hint').textContent = incoming
-    ? `Ridică telefonul deasupra capului: ${f.name} caută exact culorile astea în mulțime.`
-    : `Ține telefonul sus deasupra capului. ${f.name} vede pe ecranul ei/lui exact același cod de culori care clipește.`;
+    ? `Ridică telefonul deasupra capului: ${others.length ? 'toți din grup caută' : f.name + ' caută'} exact culorile astea în mulțime.`
+    : ids.length > 1
+      ? `Ține telefonul sus. Toți ${ids.length + 1} vedeți același cod de culori: căutați-vă după el.`
+      : `Ține telefonul sus deasupra capului. ${f.name} vede pe ecranul ei/lui exact același cod de culori care clipește.`;
   $('bc-dist').textContent = '…';
   $('beacon').classList.remove('hidden');
   // ecranul clipește în codul vostru: culoare, culoare, culoare, pauză
@@ -478,7 +489,7 @@ async function startBeacon(id, { incoming = false } = {}) {
         : 'Nu găsesc rută acum; urmărește lumina de pe hartă';
     }
   }
-  if (alive()) $('beacon-chip').textContent = `🔦 Lanterna activă · ${f.name}`;
+  if (alive()) $('beacon-chip').textContent = `🔦 Lanterna activă · ${label}`;
 }
 function hideBeaconScreen() {
   $('beacon').classList.add('hidden');
@@ -492,6 +503,7 @@ function stopBeacon(found = false, { silent = false, remote = false } = {}) {
   // anunțăm și telefonul prietenului (dacă nu tocmai el a oprit-o)
   if (f?.real && realCrew && !remote) crewReq('PUT', `/api/crew/groups/${realCrew.code}/beacon`, { me: crewId(), to: null, ...(found ? { found: true } : {}) }).catch(() => {});
   if (f?.real) beaconSeen.add(f.id + ':' + (beaconIn.get(f.id) ?? ''));
+  const groupNames = (beacon.ids ?? []).length > 1 ? beacon.ids.map((x) => state.members.find((m) => m.id === x)?.name).filter(Boolean).join(', ') : null;
   beacon = null;
   if (silent) { window.removeEventListener('deviceorientationabsolute', onOrient); window.removeEventListener('deviceorientation', onOrient); map3d?.setBeacon(null); return; }
   window.removeEventListener('deviceorientationabsolute', onOrient);
@@ -501,7 +513,7 @@ function stopBeacon(found = false, { silent = false, remote = false } = {}) {
   map3d?.setBeacon(null);
   drawMap();
   if (found) {
-    showBanner(`🎉 Te-ai găsit cu ${f?.name ?? 'gașca'}!`);
+    showBanner(`🎉 Te-ai găsit cu ${groupNames ?? f?.name ?? 'gașca'}!`);
     navigator.vibrate?.([80, 60, 80, 60, 300]);
     for (let i = 0; i < 26; i++) {
       const e = document.createElement('div');
@@ -638,15 +650,28 @@ window.FestivalMap.registerLayer({
 // 🔦 alegi pe cine cauți (buton mare pe hartă + în panou)
 function openFindPicker() {
   const list = state.members.filter((m) => m.id !== 'me' && (m.status === 'sharing_on' || m.status === 'stale'));
+  const sel = new Set();
+  const go = $('pick-go');
+  const upd = () => {
+    go.disabled = sel.size === 0;
+    go.textContent = sel.size > 1 ? `🔦 Caută-vă toți ${sel.size + 1}` : '🔦 Pornește lanterna';
+    $('pick-list').querySelectorAll('.fr').forEach((b) => b.classList.toggle('on', sel.has(b.dataset.id)));
+    $('pick-all').textContent = sel.size === list.length ? 'Niciunul' : `👥 Toată gașca (${list.length})`;
+  };
   $('pick-list').replaceChildren(
     ...list.map((m) => {
       const b = document.createElement('button');
       b.className = 'fr';
-      b.innerHTML = `<span class="bub" style="background:${m.color}">${m.avatar.emoji}</span><span class="nm">${m.name}</span><span class="ago">${node(m.nodeId).label.replace(' · Pink', '')}</span>`;
-      b.addEventListener('click', () => { $('find-pick').close(); startBeacon(m.id); });
+      b.dataset.id = m.id;
+      b.innerHTML = `<span class="bub" style="background:${m.color}">${m.avatar.emoji}</span><span class="nm">${m.name}</span><span class="ago">${node(m.nodeId).label.replace(' · Pink', '')}</span><span class="tick">✓</span>`;
+      b.addEventListener('click', () => { sel.has(m.id) ? sel.delete(m.id) : sel.add(m.id); upd(); });
       return b;
     }),
   );
+  $('pick-all').classList.toggle('hidden', list.length < 2);
+  $('pick-all').onclick = () => { if (sel.size === list.length) sel.clear(); else list.forEach((m) => sel.add(m.id)); upd(); };
+  go.onclick = () => { if (!sel.size) return; $('find-pick').close(); startBeacon([...sel]); };
+  upd();
   $('find-pick').showModal();
 }
 
@@ -1099,14 +1124,21 @@ function handleBeacons(list) {
   const mine = crewId();
   for (const x of list) if (x.found) lastFound.set(x.from, x.at);
   // eu caut, iar prietenul a apăsat „Ne-am găsit!” -> sărbătorim la amândoi
-  if (beacon && !beacon.incoming && (lastFound.get(beacon.id) ?? 0) > beacon.foundAt0) return stopBeacon(true);
-  const incoming = list.filter((b) => b.to === mine);
+  if (beacon && !beacon.incoming) {
+    // lanternă de grup: fiecare care apasă „Ne-am găsit” iese din căutare; când i-ai găsit pe toți -> sărbătoare
+    for (const x of beacon.ids) if ((lastFound.get(x) ?? 0) > beacon.foundAt0 && !beacon.foundIds.has(x)) {
+      beacon.foundIds.add(x);
+      if (beacon.foundIds.size < beacon.ids.length) showBanner(`✅ ${state.members.find((m) => m.id === x)?.name ?? 'Un prieten'} te-a găsit! Mai cauți ${beacon.ids.length - beacon.foundIds.size}.`);
+    }
+    if (beacon.foundIds.size >= beacon.ids.length) return stopBeacon(true);
+  }
+  const incoming = list.filter((b) => b.to === mine || (Array.isArray(b.to) && b.to.includes(mine)));
   beaconIn.clear();
   for (const b of incoming) beaconIn.set(b.from, b.at);
   const b = incoming.sort((x, y) => y.at - x.at)[0];
   if (b && !beaconSeen.has(b.from + ':' + b.at) && beacon?.id !== b.from && state.members.some((m) => m.id === b.from)) {
     beaconSeen.add(b.from + ':' + b.at);
-    startBeacon(b.from, { incoming: true });
+    startBeacon(b.from, { incoming: true, group: Array.isArray(b.to) ? [b.from, ...b.to] : null });
   }
   // prietenul a oprit lanterna (sau v-ați găsit) -> o oprim și la noi
   if (beacon?.incoming && !beaconIn.has(beacon.id)) {

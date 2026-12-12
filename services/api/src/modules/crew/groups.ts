@@ -33,7 +33,7 @@ export interface CrewGroup {
   pact?: CrewPact;
   beacons?: Record<string, CrewBeacon>;
 }
-export interface CrewBeacon { from: string; to: string | null; at: number; found?: boolean }
+export interface CrewBeacon { from: string; to: string | string[] | null; at: number; found?: boolean }
 export const BEACON_TTL_MS = 10 * 60_000;
 
 export interface CollectionLike<T> {
@@ -120,8 +120,11 @@ export class CrewGroups {
     if (!g) return { ok: false as const, status: 404, error: 'Nu există gașcă cu acest cod' };
     if (!g.members[memberId]) return { ok: false as const, status: 403, error: 'Nu ești în această gașcă' };
     const b = (body ?? {}) as Record<string, unknown>;
-    const to = typeof b.to === 'string' ? b.to : null;
-    if (to && !g.members[to]) return { ok: false as const, status: 400, error: 'prietenul nu e în gașcă' };
+    // 🔦 un prieten (string) sau mai mulți (listă) -> toți văd același cod de culori
+    const raw = typeof b.to === 'string' ? [b.to] : Array.isArray(b.to) ? b.to.filter((x): x is string => typeof x === 'string') : [];
+    const list = [...new Set(raw)].filter((x) => x !== memberId).slice(0, 12);
+    if (list.some((x) => !g.members[x])) return { ok: false as const, status: 400, error: 'prietenul nu e în gașcă' };
+    const to = list.length === 0 ? null : list.length === 1 && typeof b.to === 'string' ? list[0] : list;
     g.beacons ??= {};
     g.beacons[memberId] = { from: memberId, to, at: now, ...(b.found === true ? { found: true } : {}) };
     return { ok: true as const, group: this.view(this.save(g), memberId, now) };
@@ -143,7 +146,7 @@ export class CrewGroups {
       return m.sharing && status !== 'offline' ? { ...base, nodeId: m.nodeId, x: m.x, y: m.y, energy: m.energy } : base;
     });
     // doar lanternele care te privesc (tu cauți / ești căutat / tocmai s-a oprit una a ta), cele recente
-    const beacons = Object.values(g.beacons ?? {}).filter((b) => now - b.at < BEACON_TTL_MS && (b.from === _viewer || b.to === _viewer || b.to === null));
+    const beacons = Object.values(g.beacons ?? {}).filter((b) => now - b.at < BEACON_TTL_MS && (b.from === _viewer || b.to === _viewer || b.to === null || (Array.isArray(b.to) && b.to.includes(_viewer))));
     return { code: g.code, name: g.name, version: g.version, members, pact: g.pact ?? null, beacons };
   }
 
