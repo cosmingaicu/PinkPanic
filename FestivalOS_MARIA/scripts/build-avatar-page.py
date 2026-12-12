@@ -17,7 +17,7 @@ for relative in files:
  shutil.copyfile(module / relative,target)
 studio=destination / 'apps/avatar-studio/js/studio.js'
 source=studio.read_text(encoding='utf-8')
-source=source.replace("'../../../../packages/contracts/", "'../../../../../packages/contracts/")
+source=source.replace("'../packages/contracts/", "'../../../packages/contracts/")
 source=source.replace("'../apps/avatar-studio/js/", "'./")
 source=source.replace("'../apps/avatar-studio/js/studio/", "'./studio/")
 studio.write_text(source,encoding='utf-8')
