@@ -2111,6 +2111,28 @@ async function computeRoute() {
   }
 }
 
+// ✕ anulează traseul / punctul de întâlnire (apăsat din greșeală sau vrei doar să vezi unde ești)
+function drawRouteChip() {
+  const chip = $('route-chip');
+  if (!chip) return;
+  const on = (state.mode === 'route' || state.mode === 'meet') && !!state.result;
+  chip.classList.toggle('hidden', !on);
+  if (!on) return;
+  const dest = state.mode === 'meet' ? node(state.result.meetingPoint?.nodeId) : node($('dest').value);
+  $('route-chip-txt').textContent = `${state.mode === 'meet' ? '✨ Întâlnire' : '🧭 Spre'} ${dest?.label.replace(' · Pink', '') ?? ''}`;
+}
+function clearRoute() {
+  state.mode = null;
+  state.result = null;
+  state.routeNote = null;
+  state.meetAt = null;
+  setMsg('Traseu anulat. Ești aici 📍');
+  drawRouteChip();
+  drawOptions();
+  drawMap();
+  map3d?.focusNode(me().nodeId);
+}
+
 async function recompute() {
   try {
     if (state.mode === 'meet') await computeMeet();
@@ -2171,6 +2193,7 @@ async function refresh() {
   await recompute();
   drawMap();
   drawOptions();
+  drawRouteChip();
 }
 
 async function reloadMap() {
@@ -2325,6 +2348,8 @@ async function main() {
   $('btn-2d').addEventListener('click', () => setView('2d'));
   $('btn-3d').addEventListener('click', () => setView('3d'));
   $('btn-meet').addEventListener('click', () => { state.mode = 'meet'; state.meetAt = null; refresh(); });
+  $('route-chip-x').addEventListener('click', clearRoute);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]') && state.mode && state.mode !== 'evac') clearRoute(); });
   $('btn-crowd').addEventListener('click', () => {
     state.showCrowd = !state.showCrowd;
     $('btn-crowd').setAttribute('aria-pressed', String(state.showCrowd));

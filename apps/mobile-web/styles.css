@@ -619,3 +619,10 @@ body.card-open .gps-chip:not(.cal) { display: none; }
 .angel-chip { position: fixed; top: calc(118px + env(safe-area-inset-top)); right: 76px; z-index: 14; background: #fff; color: #15112a; font-weight: 800; font-size: 13px; text-decoration: none; padding: 8px 12px; border-radius: 999px; box-shadow: 0 4px 14px #0008; border: 2px solid #ffd166; }
 .angel-chip.hidden, #acct-angel.hidden { display: none; }
 #acct-angel { text-decoration: none; display: inline-flex; align-items: center; }
+/* 🧭 traseu activ: ✕ îl anulează */
+.route-chip { position: fixed; top: calc(118px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 16; display: flex; align-items: center; gap: 8px; background: #15112af2; border: 2px solid var(--pink); color: #fff; font-weight: 800; font-size: 14px; padding: 6px 6px 6px 14px; border-radius: 999px; box-shadow: 0 6px 18px #000a; max-width: calc(100vw - 110px); }
+.route-chip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.route-chip button { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--pink); color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; }
+.route-chip.hidden { display: none; }
+@media (max-width: 600px) { .route-chip { top: calc(150px + env(safe-area-inset-top)); } }
+@media (min-width: 900px) { .route-chip { left: calc(50% + 200px); } }
