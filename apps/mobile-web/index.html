@@ -18,11 +18,13 @@
 
     <header class="float-top">
       <div class="brand-pill">PINK <span>PANIC</span></div>
+      <div class="live-pill hidden" id="live-pill" title="Participanți activi acum (anonim)"><i></i>LIVE · <b id="live-total">0</b></div>
       <div class="top-right">
         <div class="version" id="version" title="Versiunea rutelor">v–</div>
         <button class="me-btn" id="btn-profile" aria-label="Profilul meu"></button>
       </div>
     </header>
+    <div class="hot-chips" id="hot-chips" aria-label="Unde e lume acum"></div>
     <div class="banner hidden" id="banner" role="status"></div>
 
     <div class="fab-col">
@@ -71,6 +73,12 @@
     </div>
     <div class="friends-row" id="friends-row" aria-label="Prietenii tăi"></div>
 
+    <div class="live-panel">
+      <div class="lp-head">👥 Mulțimea, live <small id="lp-sub"></small></div>
+      <p class="lp-text">Bulinele gri sunt oamenii din festival, anonimi. Aglomerația se calculează singură din ele, iar rutele ocolesc zonele pline.</p>
+      <label class="lp-share"><input type="checkbox" id="share-anon" checked /> 📡 Trimit anonim unde sunt (fără nume, uitat după 90 s)</label>
+    </div>
+
     <div class="sheet-more">
       <div class="row">
         <label class="sr" for="dest">Destinație</label>
@@ -94,7 +102,7 @@
         <li><i style="background:#3ddc97"></i>Liber</li>
         <li><i style="background:#ffb547"></i>Mediu</li>
         <li><i style="background:#ff6b3b"></i>Aglomerat</li>
-        <li class="note">Date sintetice, orientative</li>
+        <li class="note">Calculat live din telefoane (anonim)</li>
       </ul>
     </div>
   </section>

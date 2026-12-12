@@ -21,6 +21,15 @@ export class RoutingStore {
   /** Copia inițială, ca reset() să readucă și aglomerația la valorile din fixture. */
   private readonly initialGraph: FestivalGraph;
 
+  /**
+   * Aglomerația LIVE, calculată din locațiile anonime trimise de telefoane (presence.ts).
+   * Când există, înlocuiește valorile demo din fixture; sliderele operatorului rămân
+   * override manual (se ia maximul dintre live și manual).
+   */
+  live: { nodes: Record<string, number>; edges: Record<string, number>; updatedAt: string } | null = null;
+  private manualNodes = new Set<string>();
+  private manualEdges = new Set<string>();
+
   constructor(graph: FestivalGraph = fixture as FestivalGraph) {
     const errors = validateGraph(graph);
     if (errors.length) throw new Error('Graf invalid: ' + errors.join('; '));
@@ -36,17 +45,44 @@ export class RoutingStore {
     return this.graph.nodes.some((n) => n.id === id);
   }
 
+  /** Setează aglomerația live (din presence). null = înapoi la valorile demo. */
+  setLive(live: { nodes: Record<string, number>; edges: Record<string, number> } | null) {
+    this.live = live ? { ...live, updatedAt: new Date().toISOString() } : null;
+  }
+
+  /**
+   * Graful folosit la rutare și pe hartă: costurile includ aglomerația live.
+   * Fără date live = exact this.graph (comportamentul vechi, testele rămân valabile).
+   */
+  routingGraph(): FestivalGraph {
+    const live = this.live;
+    if (!live) return this.graph;
+    return {
+      ...this.graph,
+      nodes: this.graph.nodes.map((n) => {
+        const l = live.nodes[n.id] ?? 0;
+        return { ...n, crowd: this.manualNodes.has(n.id) ? Math.max(n.crowd ?? 0, l) : l };
+      }),
+      edges: this.graph.edges.map((e) => {
+        const l = live.edges[e.id] ?? 1;
+        return { ...e, crowdPenalty: this.manualEdges.has(e.id) ? Math.max(e.crowdPenalty, l) : l };
+      }),
+    };
+  }
+
   /** Graful cu starea curentă aplicată (pentru GET /api/map). */
   currentMap() {
     const closed = new Set(this.closedEdges);
+    const g = this.routingGraph();
     return {
-      ...this.graph,
+      ...g,
       routeVersion: this.routeVersion,
-      nodes: this.graph.nodes.map((n) => ({ ...n, crowdLevel: nodeCrowdLevel(this.graph, n) })),
-      edges: this.graph.edges.map((e) => ({
+      crowdSource: this.live ? ('live' as const) : ('demo' as const),
+      nodes: g.nodes.map((n) => ({ ...n, crowdLevel: nodeCrowdLevel(g, n) })),
+      edges: g.edges.map((e) => ({
         ...e,
         closed: e.closed || closed.has(e.id),
-        crowdLevel: edgeCrowdLevel(this.graph, e),
+        crowdLevel: edgeCrowdLevel(g, e),
       })),
     };
   }
@@ -67,6 +103,7 @@ export class RoutingStore {
     if (input.edgeId !== undefined && input.crowdPenalty !== undefined) {
       const e = this.graph.edges.find((x) => x.id === input.edgeId)!;
       e.crowdPenalty = input.crowdPenalty;
+      this.manualEdges.add(e.id);
       const a = this.graph.nodes.find((n) => n.id === e.from)!;
       const b = this.graph.nodes.find((n) => n.id === e.to)!;
       label = `${a.label} – ${b.label}: ${CROWD_RO[edgeCrowdLevel(this.graph, e)]}`;
@@ -74,6 +111,7 @@ export class RoutingStore {
     } else if (input.nodeId !== undefined && input.crowd !== undefined) {
       const n = this.graph.nodes.find((x) => x.id === input.nodeId)!;
       n.crowd = input.crowd;
+      this.manualNodes.add(n.id);
       label = `${n.label}: ${CROWD_RO[nodeCrowdLevel(this.graph, n)]}`;
       affectedZones = this.zonesFor([n.id]);
     }
@@ -91,6 +129,8 @@ export class RoutingStore {
   }
 
   private restoreCrowd() {
+    this.manualNodes.clear();
+    this.manualEdges.clear();
     this.graph.edges.forEach((e, i) => (e.crowdPenalty = this.initialGraph.edges[i].crowdPenalty));
     this.graph.nodes.forEach((n, i) => {
       const orig = this.initialGraph.nodes[i].crowd;

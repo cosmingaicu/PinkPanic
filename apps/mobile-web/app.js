@@ -217,8 +217,121 @@ function drawMap() {
     g.addEventListener('click', (ev) => { ev.stopPropagation(); openPlace(ms.map((m) => m.id)); });
     svg.append(g);
   }
+  updateLive2d();
   for (const l of layers) {
     try { l.draw2d?.(svg, { state, node, el }); } catch (err) { console.warn('layer', l.id, err); }
+  }
+}
+
+// ---------- mulțimea LIVE (toți participanții, anonim) ----------
+// un singur <path> cu mii de cercuri mici gri: rapid chiar și pe telefoane slabe
+function updateLive2d() {
+  const svg = $('map');
+  svg.querySelector('.live-dots')?.remove();
+  const d = state.live?.dots;
+  if (!d?.length) return;
+  const r = 0.42;
+  let path = '';
+  for (let i = 0; i < d.length; i += 2) path += `M${d[i] - r} ${d[i + 1]}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+  const p = el('path', { d: path, class: 'live-dots' });
+  svg.insertBefore(p, svg.querySelector('.bubble2d'));
+}
+
+const DEVICE_KEY = 'festivalos.device.v1';
+const SHARE_KEY = 'festivalos.presence.v1';
+function deviceId() {
+  let id = localStorage.getItem(DEVICE_KEY);
+  if (!id) {
+    id = 'dev-' + [...crypto.getRandomValues(new Uint8Array(10))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem(DEVICE_KEY, id);
+  }
+  return id;
+}
+const shareAnon = () => localStorage.getItem(SHARE_KEY) !== 'off';
+
+async function sendPresence() {
+  if (!shareAnon() || me().status !== 'sharing_on' && me().status !== 'stale') return;
+  const n = node(me().nodeId);
+  if (!n) return;
+  // poziția mea (pe telefonul real ar veni din GPS); serverul o păstrează doar 90 s
+  await api.presence(deviceId(), n.x + (Math.random() - 0.5) * 2, n.y + (Math.random() - 0.5) * 2).catch(() => {});
+}
+
+const CROWD_WORD = { low: 'liber', medium: 'se umple', high: 'plin' };
+function drawLivePanel() {
+  const h = state.live;
+  $('live-pill').classList.toggle('hidden', !h || !h.total);
+  if (!h || !h.total) return;
+  $('live-total').textContent = h.total.toLocaleString('ro-RO');
+  // chip-uri „trending” sus pe hartă: unde e plin acum și unde vine lumea
+  const nodesById = Object.fromEntries(h.nodes.map((n) => [n.id, n]));
+  const rising = h.nodes
+    .filter((n) => node(n.id)?.kind === 'location' && n.trend >= 20 && !h.hot.some((x) => x.id === n.id))
+    .sort((a, b) => b.trend - a.trend)
+    .slice(0, 1);
+  const chips = [...h.hot.slice(0, 3), ...rising.map((n) => ({ ...n, label: node(n.id).label }))];
+  $('hot-chips').replaceChildren(
+    ...chips.map((c) => {
+      const n = nodesById[c.id] ?? c;
+      const b = document.createElement('button');
+      b.className = 'hot-chip lvl-' + n.level;
+      const arrow = n.trend >= 15 ? `<em>↑ ${n.trend}</em>` : n.trend <= -15 ? `<em class="down">↓ ${-n.trend}</em>` : '';
+      b.innerHTML = `<i></i>${c.label.replace(' · Pink', '')} <b>${n.count}</b>${arrow}`;
+      b.title = `${c.label}: ${n.count} oameni, ${CROWD_WORD[n.level]}`;
+      b.addEventListener('click', () => openZone(c.id));
+      return b;
+    }),
+  );
+  $('lp-sub').textContent = `${h.real} telefon(oane) reale${h.simulated ? ` + ${h.simulated.toLocaleString('ro-RO')} simulate (demo)` : ''}`;
+}
+
+// card pentru o zonă: câtă lume e, cum evoluează, „Du-mă” / ocolește
+function openZone(id) {
+  const c = state.live?.nodes.find((n) => n.id === id);
+  const n = node(id);
+  if (!c || !n) return;
+  const friends = state.members.filter((m) => m.nodeId === id && (m.status === 'sharing_on' || m.status === 'stale'));
+  $('gc-title').textContent = `🔥 ${n.label}`;
+  const trend = c.trend >= 15 ? ` · vin oameni (+${c.trend} în 2 min)` : c.trend <= -15 ? ` · se golește (${c.trend})` : '';
+  $('gc-meta').textContent = `${c.count} oameni acum · ${CROWD_WORD[c.level]}${trend}`;
+  $('gc-go').classList.toggle('hidden', id === me().nodeId);
+  $('gc-go').onclick = () => { closeFriend(); routeToNode(id); };
+  $('gc-list').replaceChildren(
+    ...(friends.length
+      ? friends.map((m) => {
+          const b = document.createElement('button');
+          b.className = 'gc-row';
+          b.innerHTML = `<span class="bub" style="background:${m.color}">${m.avatar.emoji}<i style="background:${STATUS_DOT[m.status]}"></i></span>
+            <b>${m.id === 'me' ? `${m.name} (tu)` : m.name}</b><small>${ago(m)}</small><span class="chev">›</span>`;
+          b.addEventListener('click', () => openFriend(m.id, hereWith(m)));
+          return b;
+        })
+      : [Object.assign(document.createElement('p'), { className: 'fc-meta', textContent: 'Niciun prieten aici. Rutele te ocolesc automat dacă e plin.' })]),
+  );
+  $('friend-card').classList.add('hidden');
+  $('group-card').classList.remove('hidden');
+  document.body.classList.add('card-open');
+  map3d?.focusNode(id);
+}
+
+let lastLevels = -1, lastRebuild = 0;
+async function pollLive() {
+  try {
+    const h = await api.heat();
+    state.live = h;
+    map3d?.setLive(h, state.map, { dur: 3 });
+    updateLive2d();
+    drawLivePanel();
+    // s-a schimbat culoarea unei zone -> harta + ruta mea se actualizează singure (max. o dată la 12 s)
+    if (h.levelsVersion !== lastLevels && Date.now() - lastRebuild > 12_000) {
+      lastLevels = h.levelsVersion;
+      lastRebuild = Date.now();
+      await reloadMap();
+      if (state.mode === 'route') await computeRoute().catch(() => {});
+      if (state.showCrowd || state.mode === 'route') drawMap();
+    }
+  } catch {
+    /* serverul nu are încă /api/presence -> fără strat live */
   }
 }
 
@@ -673,6 +786,18 @@ async function main() {
     await routeToNode(go);
     map3d?.focusNode?.(go);
   }
+
+  // aglomerație live: trimit anonim unde sunt (la 10 s) și citesc harta mulțimii (la 3 s)
+  $('share-anon').checked = shareAnon();
+  $('share-anon').addEventListener('change', (e) => {
+    localStorage.setItem(SHARE_KEY, e.target.checked ? 'on' : 'off');
+    if (e.target.checked) sendPresence();
+    else api.forgetMe(deviceId()).catch(() => {});
+  });
+  sendPresence();
+  setInterval(sendPresence, 10_000);
+  pollLive();
+  setInterval(pollLive, 3_000);
 
   subscribeRoutes(async (info) => {
     if (info.initial && info.routeVersion === state.map.routeVersion) return;

@@ -17,4 +17,8 @@ export const api = {
   version: () => req('GET', '/api/routes/version'),
   plan: (from, to) => req('POST', '/api/routes/plan', { from, to }),
   meetpoint: (members, meetAt) => req('POST', '/api/crew/meetpoint', { members, meetAt }),
+  // aglomerație live: telefonul trimite anonim unde e; harta primește doar numere + puncte gri
+  presence: (deviceId, x, y) => req('POST', '/api/presence', { deviceId, x, y }),
+  forgetMe: (deviceId) => fetch(BASE + '/api/presence/' + encodeURIComponent(deviceId), { method: 'DELETE' }),
+  heat: () => req('GET', '/api/presence/heat'),
 };

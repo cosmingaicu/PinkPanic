@@ -32,7 +32,7 @@ export function mountRoutingRoutes(router: Router, ctx: ModuleContext, store: Ro
     if (!store.hasNode(from) || !store.hasNode(to)) {
       return res.status(404).json({ error: 'nod necunoscut', from, to });
     }
-    const path = shortestPath(buildAdjacency(store.graph, store.closedEdges), from, to);
+    const path = shortestPath(buildAdjacency(store.routingGraph(), store.closedEdges), from, to);
     if (!path.found) {
       return res.json({ status: 'no_route', message: NO_ROUTE_MESSAGE, routeVersion: store.routeVersion });
     }

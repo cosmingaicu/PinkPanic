@@ -35,7 +35,7 @@ export function mountCrewRoutes(router: Router, store: RoutingStore) {
       }
     }
     // nu trimitem înapoi coordonate pentru membrii ascunși
-    const result = computeMeetpoint(store.graph, members, store.closedEdges, { meetAt });
+    const result = computeMeetpoint(store.routingGraph(), members, store.closedEdges, { meetAt });
     res.json({ routeVersion: store.routeVersion, ...result });
   });
 }

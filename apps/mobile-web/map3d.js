@@ -724,7 +724,8 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
     }
 
     // pete discrete de căldură (aglomerație) pe sol, mereu vizibile
-    for (const n of map.nodes) {
+    // (cu date live de la telefoane, căldura e desenată dinamic de setLive)
+    for (const n of map.crowdSource === 'live' ? [] : map.nodes) {
       if (n.kind !== 'location' || !n.crowdLevel || n.crowdLevel === 'low') continue;
       const big = n.crowdLevel === 'high';
       const heat = new THREE.Mesh(
@@ -763,8 +764,8 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
           halo.position.copy(P(n)).setY(high ? 2.5 : 1.5);
           staticGroup.add(halo);
           animated.push((t) => (halo.material.opacity = 0.15 + (Math.sin(t * 3) + 1) * 0.08));
-          // „mulțimea”: puncte mici în jurul locului
-          const count = high ? 60 : 25;
+          // „mulțimea”: puncte mici în jurul locului (doar fără date live; altfel sunt bulinele reale)
+          const count = map.crowdSource === 'live' ? 0 : high ? 60 : 25;
           const pos = new Float32Array(count * 3);
           for (let i = 0; i < count; i++) {
             const r = Math.sqrt(Math.random()) * (high ? 9 : 6), a = Math.random() * Math.PI * 2;
@@ -1089,9 +1090,114 @@ export function createMap3D(container, { zoneColors, onNodeTap, onFriendTap = ()
     requestAnimationFrame(loop);
   }
 
+  // ---------- mulțimea LIVE: buline gri anonime (telefoanele participanților) + căldură ----------
+  const MAXP = 4000;
+  const bodyGeo = new THREE.CylinderGeometry(0.34, 0.42, 1.1, 6);
+  bodyGeo.translate(0, 0.55, 0);
+  const headGeo = new THREE.SphereGeometry(0.3, 8, 6);
+  headGeo.translate(0, 1.42, 0);
+  const crowdMat = new THREE.MeshStandardMaterial({ color: 0xd2cfe0, emissive: 0x5a5770, roughness: 0.8 });
+  const crowdBodies = new THREE.InstancedMesh(bodyGeo, crowdMat, MAXP);
+  const crowdHeads = new THREE.InstancedMesh(headGeo, crowdMat, MAXP);
+  for (const m of [crowdBodies, crowdHeads]) {
+    m.count = 0;
+    m.frustumCulled = false;
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    scene.add(m);
+  }
+  const liveFrom = new Float32Array(MAXP * 2), liveTo = new Float32Array(MAXP * 2), liveCur = new Float32Array(MAXP * 2);
+  const liveBounce = new Uint8Array(MAXP);
+  let liveN = 0, liveT0 = 0, liveDur = 3;
+  const dummy = new THREE.Object3D();
+  const heatPool = new Map(); // nodeId -> { mesh, pill, target }
+  const LIVE_HEAT = { low: 0x3ddc97, medium: 0xffa040, high: 0xff5a3d };
+
+  function heatFor(n) {
+    let h = heatPool.get(n.id);
+    if (!h) {
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1, 1),
+        new THREE.MeshBasicMaterial({ map: heatTexture(), color: 0xffa040, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }),
+      );
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.copy(P(n)).setY(0.1);
+      const pill = label('', 'heat-pill');
+      pill.position.copy(P(n)).setY(3.2);
+      pill.visible = false;
+      scene.add(mesh, pill);
+      h = { mesh, pill, op: 0, sc: 10, opT: 0, scT: 10 };
+      heatPool.set(n.id, h);
+    }
+    return h;
+  }
+
+  ambient.push((t) => {
+    if (!liveN) return;
+    const k = Math.min(1, (t - liveT0) / liveDur);
+    const far = camera.position.distanceTo(controls.target);
+    const sc = THREE.MathUtils.clamp(far / 120, 1, 2.2); // de departe bulinele cresc, ca să se vadă mulțimea
+    for (let i = 0; i < liveN; i++) {
+      const x = liveFrom[i * 2] + (liveTo[i * 2] - liveFrom[i * 2]) * k;
+      const z = liveFrom[i * 2 + 1] + (liveTo[i * 2 + 1] - liveFrom[i * 2 + 1]) * k;
+      liveCur[i * 2] = x;
+      liveCur[i * 2 + 1] = z;
+      // la scene, lumea „sare” pe ritm
+      const y = liveBounce[i] ? Math.abs(Math.sin(t * 7 + i * 0.37)) * 0.45 : 0;
+      dummy.position.set(x, y, z);
+      dummy.rotation.y = i;
+      dummy.scale.setScalar(sc);
+      dummy.updateMatrix();
+      crowdBodies.setMatrixAt(i, dummy.matrix);
+      crowdHeads.setMatrixAt(i, dummy.matrix);
+    }
+    crowdBodies.instanceMatrix.needsUpdate = true;
+    crowdHeads.instanceMatrix.needsUpdate = true;
+    for (const h of heatPool.values()) {
+      h.op += (h.opT - h.op) * 0.05;
+      h.sc += (h.scT - h.sc) * 0.05;
+      h.mesh.material.opacity = h.op * (0.85 + Math.sin(t * 1.6 + h.sc) * 0.15);
+      h.mesh.scale.setScalar(h.sc);
+    }
+  });
+
+  /** heat = răspunsul GET /api/presence/heat; map = harta (pentru coordonatele locurilor). */
+  function setLive(heat, map, { dur = 3 } = {}) {
+    if (!heat || !map) return;
+    const stages = map.nodes.filter((n) => ['stage', 'tent'].includes(map.zones.find((z) => z.nodeId === n.id)?.type));
+    const n = Math.min(MAXP, heat.dots.length / 2);
+    const sameCrowd = n === liveN;
+    for (let i = 0; i < n; i++) {
+      const mx = heat.dots[i * 2], my = heat.dots[i * 2 + 1];
+      const x = (mx - 50) * S, z = (my - 50) * S;
+      // pornim de unde e acum (mișcare lină); la primul set sau când s-a schimbat numărul, apar direct
+      liveFrom[i * 2] = sameCrowd ? liveCur[i * 2] : x;
+      liveFrom[i * 2 + 1] = sameCrowd ? liveCur[i * 2 + 1] : z;
+      liveTo[i * 2] = x;
+      liveTo[i * 2 + 1] = z;
+      liveBounce[i] = stages.some((s) => Math.hypot(s.x - mx, s.y - my) < 3.4) ? 1 : 0;
+    }
+    liveN = n;
+    crowdBodies.count = crowdHeads.count = n;
+    liveT0 = now();
+    liveDur = dur;
+    const byId = Object.fromEntries(map.nodes.map((k) => [k.id, k]));
+    for (const c of heat.nodes) {
+      const node = byId[c.id];
+      if (!node || node.kind !== 'location') continue;
+      const h = heatFor(node);
+      const f = Math.min(1, c.count / 140);
+      h.opT = c.count < 8 ? 0 : 0.15 + f * 0.5;
+      h.scT = 12 + f * 26;
+      h.mesh.material.color.setHex(LIVE_HEAT[c.level]);
+      h.pill.visible = c.level === 'high';
+      if (h.pill.visible) h.pill.element.textContent = `🔥 ${c.count}${c.trend >= 15 ? ' ↑' : ''}`;
+    }
+  }
+
   return {
     update,
     addLayer,
+    setLive,
     focusNode(nodeId) {
       const n = lastMap?.nodes.find((x) => x.id === nodeId);
       if (n) flyTo(P(n), 75);

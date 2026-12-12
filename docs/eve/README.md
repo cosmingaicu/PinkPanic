@@ -156,3 +156,11 @@ Evenimente: `responder.dispatched`, `responder.rerouted`. Integrare Cosmin: cân
 - Tap pe un pin „+N” (2D sau 3D) → lista cu toți cei de acolo; tap pe un nume → cardul lui, cu „‹ Toți” înapoi la listă.
 - Pin-uri grupate în 3D („Ioana +2”) când mai mulți prieteni sunt în același loc.
 - Lineup: `./?go=<nodeId>` pornește ruta direct; butonul 🎵 deschide `lineup.html?from=<locul meu>`.
+
+## Pas 6 — aglomerație LIVE din telefoane (nu din panou)
+- Fiecare telefon trimite anonim, la 10 s, unde e: `POST /api/presence { deviceId, x, y }` (id aleator, fără nume). Serverul păstrează doar ultima poziție, 90 s. Opt-out: bifa „Trimit anonim” din panou (`DELETE /api/presence/:deviceId`).
+- `GET /api/presence/heat`: total, oameni pe fiecare loc/alee, nivel (liber/mediu/plin), trend pe 2 min, top zone, puncte gri anonime (cele reale „mișcate” ~1 unitate).
+- Aglomerația intră direct în rutare și în punctul de întâlnire (`store.routingGraph()`). Sliderele operatorului rămân override (maximul dintre live și manual). Fără niciun telefon conectat, revin valorile demo.
+- Demo: simulator cu 1.600 de oameni virtuali (`crowd-sim.ts`), headliner-ul se mută între scene la 2 min. `CROWD_SIM=off` îl oprește, `CROWD_SIM_COUNT`, `CROWD_SIM_SPEED`; `POST /api/presence/sim { running, count, speed }`.
+- Eveniment nou `crowd.updated` (doar numere agregate) când o zonă își schimbă culoarea.
+- Pe hartă: buline gri (oameni) care se mișcă live, care sar la scene, căldură pe zone, „🔥 312” peste zonele pline, pastila „LIVE · 1.601”, chip-uri cu zonele pline sus (tap = card zonă).
