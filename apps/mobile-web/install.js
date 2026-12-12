@@ -1,6 +1,6 @@
 // 📲 Aplicație instalabilă (PWA): iconiță pe ecran, se deschide full-screen, merge offline.
 // Android/Chrome: butonul „Instalează” (beforeinstallprompt). iPhone: Safari -> Distribuie -> „Adaugă pe ecranul principal”.
-const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || !!window.Capacitor?.isNativePlatform?.(); // aplicația nativă = deja instalată
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let deferred = null;
 if (standalone) document.body.classList.add('is-app');

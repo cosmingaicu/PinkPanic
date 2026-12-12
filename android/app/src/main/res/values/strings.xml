@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="app_name">PINK PANIC</string>
-    <string name="title_activity_main">PINK PANIC</string>
-    <string name="package_name">ro.pinkpanic.festivalos</string>
-    <string name="custom_url_scheme">ro.pinkpanic.festivalos</string>
-</resources>
