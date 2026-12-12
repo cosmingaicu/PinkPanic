@@ -478,3 +478,5 @@ body:not(.vibe-mode) .vibe2d { display: none; }
 }
 @keyframes fab-in { from { opacity: 0; transform: translateY(-6px); } }
 .node-label.lbl-off, .area-label.lbl-off { opacity: 0; }
+.vb-perm { margin-top: 8px; width: auto; padding: 8px 16px; }
+.vb-diag { display: block; margin-top: 6px; opacity: .6; font-size: 11px; }

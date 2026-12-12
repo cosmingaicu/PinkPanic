@@ -11,8 +11,11 @@ export function createVibeMeter() {
   let lastT = performance.now();
 
   let lastG = null;
+  let permission = '-';
   let events = 0;
   function onMotion(e) {
+    const a0 = e.acceleration, g0 = e.accelerationIncludingGravity;
+    if (!(a0 && a0.x != null) && !(g0 && g0.x != null)) return; // unele browsere trimit evenimente goale
     events++;
     let dev = 0;
     const a = e.acceleration;
@@ -47,8 +50,11 @@ export function createVibeMeter() {
     /** Pe iPhone: TREBUIE apelat direct din tap (înainte de orice await). */
     requestPermission() {
       if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
-        return DeviceMotionEvent.requestPermission().then((r) => r === 'granted').catch(() => false);
+        return DeviceMotionEvent.requestPermission()
+          .then((r) => ((permission = r), r === 'granted'))
+          .catch((e) => ((permission = 'eroare: ' + (e?.name ?? e)), false));
       }
+      permission = 'nu e nevoie';
       return Promise.resolve(true);
     },
     async start(permission) {
@@ -84,6 +90,7 @@ export function createVibeMeter() {
     get micOn() { return !!audio; },
     get running() { return running; },
     get sensorEvents() { return events; },
+    get permission() { return permission; },
     /** energia 0-100: mișcarea contează cel mai mult, volumul adaugă până la 25 */
     get value() {
       return Math.round(Math.min(100, Math.max(motion, taps) * 85 + mic * 25));

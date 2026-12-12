@@ -735,13 +735,22 @@ function setVibeSensor(st) {
   const msg = {
     '…': '📳 Pornesc senzorul de mișcare…',
     ok: '📳 Senzor activ: sari sau scutură telefonul!',
-    denied: '📳 Ai refuzat accesul la mișcare. Închide și redeschide 🔊 și apasă „Permite”.',
+    denied: '📳 Telefonul n-a dat voie la senzorul de mișcare. Apasă butonul de mai jos și alege „Permite”. Pe iPhone, dacă nu apare fereastra: închide complet Safari (glisezi în sus) și deschide din nou linkul.',
     insecure: `📳 Telefonul blochează senzorul pe http. Deschide <a href="${httpsUrl}">${httpsUrl.replace(/\?.*$/, '')}</a> (Avansat → Continuă).`,
     unsupported: '📳 Browserul ăsta nu are senzor de mișcare. Folosește tap-uri în ritm.',
     silent: /Mobi|Android|iPhone/i.test(navigator.userAgent) ? '📳 Nu primesc date de la senzor. Scutură o dată telefonul sau verifică setările browserului (Mișcare și orientare).' : '💻 Pe laptop nu există senzor: dă click sau apasă SPAȚIU în ritm.',
   }[st];
-  el.innerHTML = msg ?? '';
+  const needsTap = st !== 'ok' && st !== '…' && st !== 'insecure' && typeof DeviceMotionEvent !== 'undefined';
+  const diag = `https: ${window.isSecureContext ? 'da' : 'NU'} · permisiune: ${vibe?.permission ?? '-'} · date senzor: ${vibe?.sensorEvents ?? 0}`;
+  el.innerHTML = (msg ?? '') + (needsTap ? '<br><button class="btn vb-perm" id="vb-perm">📳 Pornește senzorul</button>' : '') + (st !== 'ok' ? `<small class="vb-diag">${diag}</small>` : '');
   el.className = 'vb-sensor ' + (st === 'ok' ? 'ok' : st === '…' ? '' : 'warn');
+  // iPhone: un tap NOU direct pe buton e cel mai sigur mod de a primi fereastra „Permite mișcarea”
+  $('vb-perm')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const perm = vibe.requestPermission();
+    setVibeSensor('…');
+    perm.then((ok) => vibe.start(ok)).then(setVibeSensor);
+  });
   // dacă senzorul pornește mai târziu (ex. după prima scuturare), actualizăm mesajul
   if (st !== "ok" && st !== "…") {
     const n0 = vibe.sensorEvents;
@@ -1332,7 +1341,11 @@ async function main() {
   setMapMode(['friends', 'vibe'].includes(localStorage.getItem(MODE_KEY)) ? localStorage.getItem(MODE_KEY) : 'all');
   $('mode-friends').addEventListener('click', () => setMapMode('friends'));
   $('mode-all').addEventListener('click', () => setMapMode('all'));
-  $('mode-vibe').addEventListener('click', () => setMapMode('vibe'));
+  $('mode-vibe').addEventListener('click', () => {
+    setMapMode('vibe');
+    // prima dată: deschidem și ecranul Vibe (tot din tap, ca iPhone-ul să ceară permisiunea pentru mișcare)
+    if (!vibe?.running) openVibe();
+  });
   // 🔊 Vibe Radar
   $('fab-vibe').addEventListener('click', openVibe);
   $('vb-close').addEventListener('click', closeVibe);
