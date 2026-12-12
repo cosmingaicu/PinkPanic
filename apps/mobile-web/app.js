@@ -1,4 +1,4 @@
-import { api } from './api.js';
+import { api, net } from './api.js';
 import { createVibeMeter } from './vibe.js';
 import { toMap, snapToPaths, nearestLocation, smooth } from './gps-core.js';
 import { subscribeRoutes } from './realtime.js';
@@ -769,7 +769,7 @@ function updateGpsChip() {
   if (!chip) return;
   chip.classList.toggle('hidden', !gps.on);
   if (!gps.on) return;
-  const off = !navigator.onLine || gps.unsent;
+  const off = !navigator.onLine || gps.unsent || net.offline;
   const where = node(me().nodeId)?.label.replace(' · Pink', '') ?? '';
   $('gps-txt').textContent = gps.err
     ? '📍 ' + gps.err
@@ -827,6 +827,7 @@ window.FestivalMap.registerLayer({
   },
 });
 window.addEventListener('online', () => { gps.unsent = false; sendPresence(); updateGpsChip(); });
+net.listeners.add((off) => { document.body.classList.toggle('net-off', off); gps.unsent = off || gps.unsent; updateGpsChip(); });
 window.addEventListener('offline', updateGpsChip);
 
 // ---------- 🔊 VIBE RADAR ----------
@@ -1329,7 +1330,7 @@ async function computeMeet() {
     state.result = res;
     const hidden = res.hidden.length ? ` · ${res.hidden.length} ascuns(i)` : '';
     const lvl = CROWD_LABEL[res.meetingPoint.crowdLevel];
-    setMsg(`Ne vedem la ${res.meetingPoint.label} ★ (${res.routes.length} rute, ${lvl})${hidden}`, 'ok');
+    setMsg(`Ne vedem la ${res.meetingPoint.label} ★ (${res.routes.length} rute, ${lvl})${hidden}${res.offline ? ' · 📴 calculat pe telefon, fără net' : ''}`, 'ok');
   } else {
     state.result = null;
     setMsg(res.message, 'error'); // ex. „Nu există rută disponibilă” – fără linie falsă
@@ -1344,7 +1345,7 @@ async function computeRoute() {
     state.result = { routes: [{ memberId: 'me', ...res }], meetingPoint: null };
     // „Aproape de mine” / „Locurile mele” își păstrează mesajul și după recalculări live
     const note = state.routeNote?.dest === dest ? state.routeNote.text : null;
-    setMsg(note ?? `Spre ${node(dest).label}: ~${Math.round(res.meters)} m (schematic)`, 'ok');
+    setMsg((note ?? `Spre ${node(dest).label}: ~${Math.round(res.meters)} m (schematic)`) + (res.offline ? ' · 📴 fără net' : ''), 'ok');
   } else {
     state.result = null;
     setMsg(`${res.message}. Încearcă altă destinație sau Info Point.`, 'error');
