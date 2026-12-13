@@ -4,33 +4,31 @@
 >
 > *A festival companion app: live 3D map, friends on the map, smart routing and SOS from the app, AI cameras and fall sensors, plus an operator command center.* Built in one weekend at **HackStage 2026**.
 
-![Command Center](docs/eve/screenshot-reroute.png)
-
 ## Ce face
 
 **Pentru participanți** (`apps/mobile-web`, PWA, merge și ca „aplicație” pe ecranul telefonului)
-- 🗺️ **Hartă 3D live** a festivalului: scene, mâncare, toalete, aglomerație în timp real, căutare de standuri.
-- 👥 **Gașca ta**: creezi un grup cu un cod (`PINK-XXXX`), prietenii apar pe hartă cu avatarul lor; „Reunește gașca” calculează cel mai bun loc de întâlnire.
-- 🔦 **Lanterna gașcii**: toți prietenii primesc aceleași culori pe ecran ca să vă găsiți în mulțime.
-- 📍 **GPS + mod fără semnal**: harta, traseele și întâlnirea merg și offline; pașii sunt numărați când GPS-ul nu prinde.
-- 🔊 **Vibe Radar**: energia mulțimii (anonim) colorează harta și anunță „momentele” de la scene.
-- 🆘 **SOS fără greșeli**: glisezi, ai 5 secunde să anulezi; gașca și echipajele primesc locul tău.
-- 📳 **Detecție cădere**: dacă telefonul simte o cădere și nu răspunzi în 15 s, pleacă SOS automat.
-- 🎁 **Festival Wrapped**: povestea nopții tale, gata de share.
+- **Hartă 3D live** a festivalului: scene, mâncare, toalete, aglomerație în timp real, căutare de standuri.
+- **Gașca ta**: creezi un grup cu un cod (`PINK-XXXX`), prietenii apar pe hartă cu avatarul lor; „Reunește gașca” calculează cel mai bun loc de întâlnire.
+- **Lanterna gașcii**: toți prietenii primesc aceleași culori pe ecran ca să vă găsiți în mulțime.
+- **GPS + mod fără semnal**: harta, traseele și întâlnirea merg și offline; pașii sunt numărați când GPS-ul nu prinde.
+- **Vibe Radar**: energia mulțimii (anonim) colorează harta și anunță „momentele” de la scene.
+- **SOS fără greșeli**: glisezi, ai 5 secunde să anulezi; gașca și echipajele primesc locul tău.
+- **Detecție cădere**: dacă telefonul simte o cădere și nu răspunzi în 15 s, pleacă SOS automat.
+- **Festival Wrapped**: povestea nopții tale, gata de share.
 
 **Pentru organizatori** (`apps/command-center`)
-- 📊 **Festival Ops**: KPI-uri live, heatmap, prognoză 15 minute, recomandări (deviere, stewarzi, anunțuri).
-- 📥 **SOS primite** din aplicație, de la camere și de la senzori, cu trimiterea celui mai apropiat echipaj dintr-un click.
-- 😇 **Îngeri**: voluntari/echipaje care primesc alerta pe telefon și pornesc spre persoană (`echipaj.html`, `inger.html`).
-- 🚧 **Închideri de rute**: închizi o alee, telefoanele primesc imediat traseele noi.
-- 🖥️ **Wall mode** (`/?wall`): ecranul mare cu harta 3D, alertele și clipul camerei.
+- **Festival Ops**: KPI-uri live, heatmap, prognoză 15 minute, recomandări (deviere, stewarzi, anunțuri).
+- **SOS primite** din aplicație, de la camere și de la senzori, cu trimiterea celui mai apropiat echipaj dintr-un click.
+- **Îngeri**: voluntari/echipaje care primesc alerta pe telefon și pornesc spre persoană (`echipaj.html`, `inger.html`).
+- **Închideri de rute**: închizi o alee, telefoanele primesc imediat traseele noi.
+- **Wall mode** (`/?wall`): ecranul mare cu harta 3D, alertele și clipul camerei.
 
 **Cele 3 surse de SOS**
-1. 📱 Aplicația (`apps/mobile-web/sos.html`)
-2. 📷 Camere cu detecție de bătaie / îmbulzeală (`gaicu/`, legate prin `CAMERA_URL`)
-3. 📳 Senzorul de cădere (`apps/mobile-web/fall.js`, pornit din FallGuard: `FestivalOS_FALLGUARD/`)
+1. Aplicația (`apps/mobile-web/sos.html`)
+2. Camere cu detecție de bătaie / îmbulzeală (`gaicu/`, legate prin `CAMERA_URL`)
+3. Senzorul de cădere (`apps/mobile-web/fall.js`, pornit din FallGuard: `FestivalOS_FALLGUARD/`)
 
-> ⚠️ Proiect de hackathon. Aglomerația, echipajele și o parte din participanți sunt **simulate** pentru demo. Nu e un sistem de siguranță real: într-o urgență reală sună la **112**.
+> Proiect de hackathon. Aglomerația, echipajele și o parte din participanți sunt **simulate** pentru demo. Nu e un sistem de siguranță real: într-o urgență reală sună la **112**.
 
 ## Pornire rapidă
 
