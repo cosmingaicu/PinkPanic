@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createFallDetector, simulateFall } from './fall-core.js';
+import { createFallDetector, simulateFall, simulateToss } from './fall-core.js';
 
 const run = (samples, opts) => {
   const d = createFallDetector(opts);
@@ -12,6 +12,10 @@ describe('fall-core (FallGuard adaptat)', () => {
     expect(ev).toHaveLength(1);
     expect(ev[0].type).toBe('fall');
     expect(ev[0].peak).toBeGreaterThan(24);
+  });
+
+  it('detectează și telefonul aruncat pe pat (ca în FallGuard)', () => {
+    expect(run(simulateToss())).toHaveLength(1);
   });
 
   it('NU declanșează când omul sare și continuă să danseze', () => {
