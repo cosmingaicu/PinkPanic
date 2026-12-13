@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: pinkpanic
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm install --include=dev && npm --prefix services/api install --include=dev
+    startCommand: npx tsx services/api/src/modules/routing/full-server.ts
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.22.0
+      - key: EVE_HTTPS_PORT
+        value: "10443"
