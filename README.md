@@ -28,8 +28,6 @@
 2. Camere cu detecție de bătaie / îmbulzeală (`gaicu/`, legate prin `CAMERA_URL`)
 3. Senzorul de cădere (`apps/mobile-web/fall.js`, pornit din FallGuard: `FestivalOS_FALLGUARD/`)
 
-> Proiect de hackathon. Aglomerația, echipajele și o parte din participanți sunt **simulate** pentru demo. Nu e un sistem de siguranță real: într-o urgență reală sună la **112**.
-
 ## Pornire rapidă
 
 Ai nevoie de **Node.js 22.13+** (pentru `node:sqlite`).
@@ -49,6 +47,21 @@ Apoi deschide:
 | Program (lineup) | http://localhost:4000/lineup.html |
 
 Pe telefon (același Wi-Fi) folosește adresa `https://<IP-laptop>:4443/` afișată în terminal (HTTPS e necesar pentru GPS și senzori).
+
+### Pe orice telefon, prin tunel (fără același Wi-Fi)
+
+Cu un tunel Cloudflare, aplicația primește un link public HTTPS, deci merg GPS-ul, senzorii și instalarea ca aplicație pe telefon.
+
+1. Instalează `cloudflared` (Windows: `winget install Cloudflare.cloudflared`, macOS: `brew install cloudflared`).
+2. Cu serverul pornit (`npm run dev:full`), într-un al doilea terminal:
+
+   ```sh
+   cloudflared tunnel --url http://localhost:4000
+   ```
+
+3. Deschide pe telefon linkul `https://....trycloudflare.com` afișat în terminal (panoul e la `.../command-center/`).
+
+**Test offline:** deschide aplicația o dată cu net (se salvează harta), apoi pune telefonul pe modul avion. Harta, traseele, punctul de întâlnire și locația (GPS / pași) merg mai departe, iar SOS-ul se pune la coadă și pleacă singur când revine semnalul.
 
 Opțional, în `.env` din rădăcină (vezi `.env.example`): `SMTP_USER` / `SMTP_PASS` pentru mailul de confirmare a contului, `CAMERA_URL` pentru camerele reale, `CROWD_SIM=off` ca să oprești mulțimea simulată.
 
@@ -77,13 +90,3 @@ docs/                   documentație pe module
 ```
 
 Fiecare folder are propriul README cu detalii.
-
-## Echipa PINK PANIC
-
-| Cine | Ce a construit |
-|---|---|
-| Eve | Harta 3D, gașca, trasee, aplicația participantului, panoul organizatorului, SOS |
-| Ana | Backend-ul central: baza de date, autentificare, WebSocket, SOS și îngeri |
-| Cosmin | Detecția pe camere și legătura camere → SOS |
-| Maria | Avatar Studio și avatarele din aplicație |
-| Miruna | Show-ul Unity cu robotul care dansează |
