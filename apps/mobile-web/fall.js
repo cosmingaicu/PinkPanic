@@ -16,14 +16,32 @@ function me() {
   return st?.members?.find((m) => m.id === 'me');
 }
 
+// diagnostic live: arată că senzorii chiar trimit date și cât de tare a fost ultimul șoc
+const diag = { n: 0, peak: 0, peakAt: 0, last: 0 };
 function onMotion(e) {
   const a = e.accelerationIncludingGravity;
   if (!a || a.x == null) return;
   const r = e.rotationRate;
   const rot = r ? Math.hypot(r.alpha ?? 0, r.beta ?? 0, r.gamma ?? 0) : 0;
-  const ev = detector.push({ t: performance.now(), ax: a.x, ay: a.y, az: a.z, rot });
+  const t = performance.now();
+  diag.n++; diag.last = t;
+  const mag = Math.hypot(a.x, a.y, a.z);
+  if (mag > diag.peak || t - diag.peakAt > 5000) { diag.peak = mag; diag.peakAt = t; }
+  const ev = detector.push({ t, ax: a.x, ay: a.y, az: a.z, rot });
   if (ev) askOk(ev);
 }
+setInterval(() => {
+  if (!listening) return;
+  const n = $('fall-note'); if (!n) return;
+  const now = performance.now();
+  if (!diag.n || now - diag.last > 3000) {
+    n.textContent = window.isSecureContext
+      ? 'Nu primesc date de la senzori. Pe iPhone: debifează și bifează din nou, apoi apasă „Permite”.'
+      : 'Senzorii merg doar pe linkul https (tunel), nu pe http://IP.';
+    return;
+  }
+  n.textContent = `Activ · senzori OK · ultimul șoc ${diag.peak.toFixed(0)} m/s²${detector.armed ? ' · aștept să stea nemișcat…' : ''}`;
+}, 500);
 
 async function start(fromClick) {
   if (typeof DeviceMotionEvent === 'undefined') { note('Telefonul nu are senzori de mișcare disponibili aici.'); return false; }
