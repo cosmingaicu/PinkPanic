@@ -1364,7 +1364,10 @@ async function applyAccount(a) {
     try { await joinCrew(a.crewCode); } catch { /* gașca a expirat: rămâi fără */ }
   } else if (!a.crewCode && realCrew) syncAccount({ crewCode: realCrew.code });
   drawAccount();
-  if ($('welcome').open) closeWelcome(); else openCrewDlg();
+  // ✨ după login: se aprind luminile (intro-ul PINK PANIC), apoi harta
+  if ($('welcome').open) closeWelcome();
+  if ($('crew-dlg').open) $('crew-dlg').close();
+  window.playIntro?.();
   refresh();
   showBanner(a.created ? `🔐 Cont creat: ${a.email}. Pe alt telefon intri cu același email și parolă.` : `👋 Bine ai revenit, ${me().name}!${a.crewCode ? ' Gașca ta e înapoi.' : ''}`);
 }
@@ -2540,7 +2543,7 @@ async function main() {
     try { const r = await acctReq('POST', '/api/crew/account/login', { email, password }); acctErr(r.sentBy === 'already' ? '⏳ Mai așteaptă puțin (30 s) și verifică Spam.' : '✉️ Am retrimis mailul.'); }
     catch (e) { acctErr(e.message); }
   });
-  $('wl-later').addEventListener('click', closeWelcome);
+  $('wl-later').addEventListener('click', () => { closeWelcome(); window.playIntro?.(); });
   $('welcome').addEventListener('cancel', () => closeWelcome());
   $('wl-name').addEventListener('change', () => { const v = $('wl-name').value.trim(); if (v) { me().avatar.nickname = v; saveAvatars(demoCrew); refresh(); } });
   $('acct-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') confirmAccount(); });
